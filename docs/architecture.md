@@ -30,7 +30,7 @@
 
 ## 3. Key Decision: Where Does the Git Data Come From?
 
-**ADR-001: Use the GitHub API (Octokit) for MVP; defer Simple-Git.**
+**ADR-001: Use Octokit for the MVP. Defer Simple-Git until local repository support.**
 
 | Option                                      | Result                    |
 | ------------------------------------------- | ------------------------- |

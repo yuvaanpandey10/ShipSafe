@@ -4,19 +4,19 @@
 
 ## Stack Summary
 
-| Category        | Technology                   | Role in ShipSafe                                              |
-| --------------- | ---------------------------- | ------------------------------------------------------------- |
-| Language        | TypeScript                   | One typed language across frontend, backend, and shared logic |
-| Frontend        | React + Tailwind CSS         | Release dashboard, readiness checks, changelog editor         |
-| Backend         | Node.js + Express.js         | REST API, release logic, GitHub integration                   |
-| Database        | PostgreSQL                   | Users, repositories, release records, check results           |
-| ORM             | Prisma                       | Typed database access and migrations                          |
-| Authentication  | GitHub OAuth                 | Sign-in and authorization to act on the user's repositories   |
-| Git integration | Simple-Git                   | Local Git operations (history, branch, status) where needed   |
-| GitHub API      | Octokit                      | Branches, commits, tags, CI status, creating releases         |
-| Testing         | Vitest + Playwright          | Unit/integration tests and end-to-end browser tests           |
-| CI/CD           | GitHub Actions               | Lint, test, build on every PR; release automation             |
-| Documentation   | Markdown + Swagger (OpenAPI) | Project docs and interactive API reference                    |
+| Category        | Technology                   | Role in ShipSafe                                                             |
+| --------------- | ---------------------------- | ---------------------------------------------------------------------------- |
+| Language        | TypeScript                   | One typed language across frontend, backend, and shared logic                |
+| Frontend        | React + Tailwind CSS         | Release dashboard, readiness checks, changelog editor                        |
+| Backend         | Node.js + Express.js         | REST API, release logic, GitHub integration                                  |
+| Database        | PostgreSQL                   | Users, repositories, release records, check results                          |
+| ORM             | Prisma                       | Typed database access and migrations                                         |
+| Authentication  | GitHub OAuth                 | Sign-in and authorization to act on the user's repositories                  |
+| Git integration | Simple-Git                   | Reserved for future local repository support; not required by the hosted MVP |
+| GitHub API      | Octokit                      | Branches, commits, tags, CI status, creating releases                        |
+| Testing         | Vitest + Playwright          | Unit/integration tests and end-to-end browser tests                          |
+| CI/CD           | GitHub Actions               | Lint, test, build on every PR; release automation                            |
+| Documentation   | Markdown + Swagger (OpenAPI) | Project docs and interactive API reference                                   |
 
 ## Why Each Choice Fits
 
@@ -37,6 +37,15 @@
 **GitHub Actions.** Lives next to the code, is free for public repositories, and lets ShipSafe release itself.
 
 **Markdown + Swagger.** Markdown keeps docs in the repo and reviewable in pull requests. Swagger (OpenAPI) produces an interactive, always-current API reference.
+
+## Tooling Decisions
+
+- **Frontend build tool.** Vite
+- **Package manager.** pnpm
+- **Linting.** ESLint
+- **Formatting.** Prettier
+- **Input validation.** Zod
+- **Repository structure.** pnpm monorepo
 
 ## Key Architectural Question (Open)
 

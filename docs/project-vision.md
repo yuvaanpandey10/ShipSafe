@@ -1,13 +1,26 @@
 # ShipSafe: Project Vision
 
-> **Status:** Draft v0.2. Scope and north-star decisions are accepted. Items marked `TODO (author)` (personal experience, competitor research) are pending and must be completed before the first public release.
+> **Status:** Draft v0.3. Product scope and north-star decisions are accepted. Final review is pending until research evidence and competitor findings are documented.
 
 ## Accepted Product Decisions
 
-| #   | Decision                                                                                                                            | Rationale                                                                                                                |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| D1  | **Scope:** ShipSafe validates commits and proposes a version and changelog. It never publishes without explicit human confirmation. | Keeps the project buildable by one person and gives it a safety-first identity.                                          |
-| D2  | **North star failure:** releasing while CI is failing or still running.                                                             | Most damaging failure, reliably checkable via the GitHub API, easy to test and demo. The MVP is built around this check. |
+| #   | Decision | Rationale |
+| --- | -------- | --------- |
+
+## Decisions Deferred Beyond v1.0.0 |
+
+- Local repository support using Simple-Git.
+- GitLab and Bitbucket integration.
+- Advanced team collaboration and permissions. | Most damaging failure, reliably checkable via the GitHub API, easy to test and demo. The MVP is built around this check. |
+
+## Research Evidence
+
+| Research                                 | Source                 | Finding                |
+| ---------------------------------------- | ---------------------- | ---------------------- |
+| Release mistake reported by a maintainer | TODO: GitHub issue URL | TODO: One-line summary |
+| semantic-release complaint               | TODO: GitHub issue URL | TODO: One-line summary |
+| release-please complaint                 | TODO: GitHub issue URL | TODO: One-line summary |
+| changesets complaint                     | TODO: GitHub issue URL | TODO: One-line summary |
 
 ## 1. Project Overview
 
@@ -58,7 +71,7 @@ Existing tools automate versioning and changelogs, but they typically require st
 
 > Illustrative personas. Validate them with real users during beta (see success criteria).
 
-**Maya, solo maintainer (primary).** Maintains a small TypeScript library on GitHub. Releases every few weeks by tagging locally and typing release notes by hand. Has once tagged from the wrong branch. Wants a quick checklist she can trust, not a new config file to learn.
+**Maya, solo maintainer (primary).** Maintains a small TypeScript library on GitHub. Releases every few weeks by tagging locally and typing release notes by hand. Worries about accidentally tagging from the wrong branch. Wants a quick checklist she can trust, not a new config file to learn.
 
 **Daniel, open-source team lead (secondary).** Leads a project with five regular contributors, two of whom can release. Wants releases to follow the same steps every time and wants to see a history of who released what.
 
@@ -77,15 +90,15 @@ Existing tools automate versioning and changelogs, but they typically require st
 
 ## 8. Key Product Capabilities
 
-| Capability               | Behavior                                                                                  |
-| ------------------------ | ----------------------------------------------------------------------------------------- |
-| GitHub sign-in           | Authenticate with GitHub OAuth and choose a repository                                    |
-| Release readiness checks | Verify branch, clean/pushed state, CI status, and tag conflicts                           |
-| Commit analysis          | Parse commit history and _report_ conventional-commit compliance (does not block commits) |
-| Version proposal         | Suggest next semver bump with reasoning; user can override                                |
-| Changelog draft          | Generate editable release notes grouped by change type                                    |
-| Guided release           | Review, confirm, then create the tag and GitHub Release                                   |
-| Release history          | Persistent record of releases, checks, and who performed them                             |
+| Capability               | Behavior                                                                                                                             |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| GitHub sign-in           | Authenticate with GitHub OAuth and choose a repository                                                                               |
+| Release readiness checks | Verify that the target commit is the latest commit on the default branch, CI is passing, and the proposed tag does not already exist |
+| Commit analysis          | Parse commit history and _report_ conventional-commit compliance (does not block commits)                                            |
+| Version proposal         | Suggest next semver bump with reasoning; user can override                                                                           |
+| Changelog draft          | Generate editable release notes grouped by change type                                                                               |
+| Guided release           | Review, confirm, then create the tag and GitHub Release                                                                              |
+| Release history          | Persistent record of releases, checks, and who performed them                                                                        |
 
 ## 9. What Makes ShipSafe Different
 
