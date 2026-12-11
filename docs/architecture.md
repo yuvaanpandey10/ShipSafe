@@ -13,7 +13,7 @@
 
 ## 2. High-Level View
 
-```
+```text
 ┌──────────────────┐   HTTPS (JSON)   ┌────────────────────────────┐
 │   React SPA      │ ───────────────► │  Express API (Node.js)     │
 │   Tailwind CSS   │ ◄─────────────── │                            │
@@ -50,7 +50,7 @@
 
 Single repository (monorepo with workspaces):
 
-```
+```text
 shipsafe/
 ├── apps/
 │   ├── api/                  Express backend
