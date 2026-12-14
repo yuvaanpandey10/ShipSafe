@@ -6,3 +6,41 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+/// A person who signed in with GitHub.
+model User {
+  id             String       @id @default(uuid())
+  /// GitHub's numeric user id (BigInt: GitHub ids will outgrow 32 bits).
+  githubId       BigInt       @unique
+  username       String
+  avatarUrl      String
+  /// AES-256-GCM payload (iv, auth tag, ciphertext). Never the plain token.
+  encryptedToken String
+  createdAt      DateTime     @default(now())
+  sessions       Session[]
+  repositories   Repository[]
+}
+
+/// Server-side login session. The id is a SHA-256 hash of the cookie token.
+model Session {
+  id        String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+/// A repository the user selected. Saved on selection, never bulk-synced.
+model Repository {
+  id            String @id @default(uuid())
+  githubRepoId  BigInt
+  fullName      String
+  defaultBranch String
+  ownerUserId   String
+  owner         User   @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+
+  @@unique([ownerUserId, githubRepoId])
+}
