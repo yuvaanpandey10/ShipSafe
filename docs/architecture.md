@@ -71,7 +71,6 @@ shipsafe/
 ├── packages/
 │   └── shared/               Types and schemas shared by api and web
 ├── docs/                     ADRs, guides
-├── prisma/                   schema and migrations
 └── .github/                  workflows, templates
 ```
 
@@ -105,12 +104,13 @@ Each check is a small function with the same shape: it takes repository context 
 | ----------- | ------------------------------------------------------------------------------------------------- |
 | User        | id, githubId, username, avatarUrl, encryptedToken, createdAt                                      |
 | Repository  | id, githubRepoId, fullName, defaultBranch, ownerUserId                                            |
+| Session     | id (hash of the session token), userId, expiresAt, createdAt                                      |
 | Release     | id, repositoryId, userId, version, tag, commitSha, changelog, status, githubReleaseUrl, createdAt |
 | CheckResult | id, releaseId, checkId, status, severity, message, runAt                                          |
 
 Release `status`: `draft`, `publishing`, `published`, `failed`.
 
-Rules: unique constraint on (repositoryId, tag) to prevent duplicate releases; tokens encrypted with a key from the environment.
+Rules: unique constraint on (repositoryId, tag) to prevent duplicate releases; tokens encrypted with a key from the environment. Repository is unique per (ownerUserId, githubRepoId) and is saved when the user selects it. Session ids are stored hashed. Prisma lives in apps/api/prisma.
 
 ## 8. API Surface (v1, documented with OpenAPI/Swagger)
 
@@ -141,7 +141,7 @@ Rules: unique constraint on (repositoryId, tag) to prevent duplicate releases; t
 - GitHub OAuth Authorization Code flow with a `state` parameter against CSRF.
 - Server-side sessions in an HTTP-only, Secure, SameSite cookie.
 - GitHub access token stored encrypted (AES-256-GCM, key from environment); never sent to the browser.
-- Minimum scopes (initially `repo` for private repositories, or `public_repo` only if public-only mode is chosen).
+- Minimum scopes: `public_repo` for v1 (public repositories only). Private repository support is a later, deliberate decision (ADR-006).
 - Input validation with Zod on every route.
 - Rate limiting on auth and write endpoints; security headers via Helmet.
 - Secrets only in environment variables; `.env.example` committed, `.env` never.
@@ -166,16 +166,17 @@ Rules: unique constraint on (repositoryId, tag) to prevent duplicate releases; t
 
 | Environment     | Purpose                                                                                             |
 | --------------- | --------------------------------------------------------------------------------------------------- |
-| Local           | Docker Compose for PostgreSQL; run API and web with hot reload                                      |
+| Local           | Hosted PostgreSQL (Neon) through DATABASE_URL, no Docker required; run API and web with hot reload  |
 | CI              | GitHub Actions: lint, type-check, test, build on every PR                                           |
 | Production demo | Managed hosting for API, static hosting for web, managed PostgreSQL (provider chosen in roadmap M6) |
 
 ## 14. Architecture Decision Records
 
-| ADR     | Decision                                                              | Status   |
-| ------- | --------------------------------------------------------------------- | -------- |
-| ADR-001 | API-first via Octokit; Simple-Git deferred                            | Accepted |
-| ADR-002 | Monorepo with npm/pnpm workspaces                                     | Accepted |
-| ADR-003 | Layered backend with pure domain layer                                | Accepted |
-| ADR-004 | Server-side sessions with encrypted token storage                     | Accepted |
-| ADR-005 | Human confirmation and re-validation required before any GitHub write | Accepted |
+| ADR     | Decision                                                                                                                      | Status   |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------- | -------- |
+| ADR-001 | API-first via Octokit; Simple-Git deferred                                                                                    | Accepted |
+| ADR-002 | Monorepo with npm/pnpm workspaces                                                                                             | Accepted |
+| ADR-003 | Layered backend with pure domain layer                                                                                        | Accepted |
+| ADR-004 | Server-side sessions with encrypted token storage                                                                             | Accepted |
+| ADR-005 | Human confirmation and re-validation required before any GitHub write                                                         | Accepted |
+| ADR-006 | M1 auth and repository decisions: public_repo scope, Session table, per-user repository ownership, OpenAPI generated from Zod | Accepted |

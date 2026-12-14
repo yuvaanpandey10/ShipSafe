@@ -26,7 +26,7 @@
 - Add GitHub Actions CI (lint, type-check, test, build).
 - Create issue and PR templates, labels, milestones, and a project board.
 - Enable branch protection on `main`.
-- Local PostgreSQL via Docker Compose and Prisma initialized.
+- Hosted PostgreSQL (Neon) and Prisma initialized (no Docker; see ADR-006).
 
 **Done when:** a pull request with a trivial change runs CI green and is merged under protection rules.
 
