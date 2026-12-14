@@ -1,7 +1,23 @@
+import { config as loadDotenv } from "dotenv";
 import { createApp } from "./app.js";
+import { ConfigError, loadConfig } from "./config/env.js";
 
-const port = Number(process.env.PORT ?? 3000);
+loadDotenv({ quiet: true });
 
-createApp().listen(port, () => {
-  console.log(`ShipSafe API listening on http://localhost:${port}`);
-});
+try {
+  const config = loadConfig();
+  createApp().listen(config.port, () => {
+    console.log(`ShipSafe API listening on http://localhost:${config.port}`);
+  });
+} catch (error) {
+  if (error instanceof ConfigError) {
+    console.error(
+      "Invalid configuration. Fix these environment variables (values are never printed):",
+    );
+    for (const problem of error.problems) {
+      console.error(`  - ${problem.name}: ${problem.message}`);
+    }
+    process.exit(1);
+  }
+  throw error;
+}
