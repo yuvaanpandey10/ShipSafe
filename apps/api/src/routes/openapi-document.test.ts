@@ -24,6 +24,7 @@ describe("buildOpenApiDocument", () => {
       "GET /api/me",
       "GET /api/repositories",
       "POST /api/repositories/select",
+      "GET /api/commits",
       "GET /api/readiness",
       "POST /api/readiness/recheck",
     ];

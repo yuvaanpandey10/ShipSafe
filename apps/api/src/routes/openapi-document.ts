@@ -215,6 +215,25 @@ export function buildOpenApiDocument(): OpenApiDocument {
           },
         },
       },
+      "/api/commits": {
+        get: {
+          tags: ["Commits"],
+          summary: "Analyze selected repository commit history",
+          description:
+            "Reads commits since the latest release tag, or bounded available history when no release exists. Non-conventional commits are warnings only.",
+          security: signedIn,
+          parameters: [
+            { name: "githubRepoId", in: "query", required: true, schema: { type: "string" } },
+          ],
+          responses: {
+            "200": { description: "Commit analysis and compliance summary." },
+            "400": errorResponse("Invalid query."),
+            "401": unauthorized,
+            "404": errorResponse("Repository is not selected or accessible."),
+            "502": githubFailure,
+          },
+        },
+      },
       "/api/readiness": {
         get: {
           tags: ["Readiness"],

@@ -6,6 +6,7 @@ import { createDocsRouter } from "./routes/docs-routes.js";
 import { errorHandler, notFoundHandler } from "./routes/error-handlers.js";
 import { createReadinessRouter } from "./routes/readiness-routes.js";
 import { createAuthRateLimiter } from "./routes/rate-limit.js";
+import type { CommitHistoryService } from "./services/commit-history-service.js";
 import type { AuthService } from "./services/auth-service.js";
 import type { ReadinessService } from "./services/readiness-service.js";
 import type { RepositoryService } from "./services/repository-service.js";
@@ -16,6 +17,7 @@ export interface AppDeps {
   readonly sessionService: SessionService;
   readonly repositoryService: RepositoryService;
   readonly readinessService?: ReadinessService;
+  readonly commitHistoryService?: CommitHistoryService;
   readonly webBaseUrl: string;
   readonly secureCookies: boolean;
   /** Number of trusted reverse-proxy hops. Defaults to 0 (no proxy trust). */

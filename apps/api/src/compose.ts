@@ -13,6 +13,7 @@ import {
 import { createGitHubOAuthClient } from "./integrations/github/oauth-client.js";
 import { TokenCipher } from "./security/token-cipher.js";
 import { createAuthService } from "./services/auth-service.js";
+import { createCommitHistoryService } from "./services/commit-history-service.js";
 import { createReadinessService } from "./services/readiness-service.js";
 import { createRepositoryService } from "./services/repository-service.js";
 import { createSessionPurgeScheduler } from "./services/session-purge-scheduler.js";
@@ -51,6 +52,13 @@ export function composeApp(config: Config): Express {
     githubFor,
   });
 
+  const commitHistoryService = createCommitHistoryService({
+    tokens,
+    selections,
+    cipher,
+    githubFor,
+  });
+
   const readinessService = createReadinessService({
     tokens,
     selections,
@@ -64,6 +72,7 @@ export function composeApp(config: Config): Express {
     sessionService,
     repositoryService,
     readinessService,
+    commitHistoryService,
     webBaseUrl: config.webBaseUrl,
     trustProxyHops: config.trustProxyHops,
     // Plain http://localhost cannot carry Secure cookies in every browser, so only production is Secure.

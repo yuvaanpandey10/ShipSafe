@@ -5,6 +5,35 @@
   avatarUrl: string;
 }
 
+export interface CommitAnalysis {
+  repository: { githubRepoId: string; fullName: string; defaultBranch: string };
+  latestReleaseTag: string | null;
+  commits: Array<{
+    sha: string;
+    message: string;
+    authorName: string | null;
+    authoredAt: string | null;
+    url: string;
+    header: string;
+    compliance: string;
+    parseStatus: string;
+    type: string | null;
+    scope: string | null;
+    description: string | null;
+    isBreaking: boolean;
+    breakingChangeDescriptions: string[];
+    reason: string | null;
+  }>;
+  summary: {
+    total: number;
+    conventional: number;
+    nonConventional: number;
+    compliancePercent: number;
+    breaking: number;
+  };
+  truncated: boolean;
+  totalAvailable: number;
+}
 export interface Repository {
   githubRepoId: string;
   fullName: string;
@@ -65,6 +94,8 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
 export const api = {
   getMe: () => request<User>("/api/me"),
+  getCommitAnalysis: (id: string) =>
+    request<CommitAnalysis>("/api/commits?githubRepoId=" + encodeURIComponent(id)),
 
   getRepositories: (query = "") => {
     const params = new URLSearchParams();
