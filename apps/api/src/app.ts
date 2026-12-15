@@ -15,11 +15,15 @@ export interface AppDeps {
   readonly repositoryService: RepositoryService;
   readonly webBaseUrl: string;
   readonly secureCookies: boolean;
+  /** Number of trusted reverse-proxy hops. Defaults to 0 (no proxy trust). */
+  readonly trustProxyHops?: number;
 }
 
 export function createApp(deps: AppDeps): Express {
   const app = express();
 
+  // Must be set before the auth rate limiter so Express derives req.ip safely.
+  app.set("trust proxy", deps.trustProxyHops ?? 0);
   app.disable("x-powered-by");
   app.use(helmet());
   app.use(express.json());
