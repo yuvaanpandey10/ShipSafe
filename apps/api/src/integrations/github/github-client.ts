@@ -1,4 +1,5 @@
 import { Octokit } from "@octokit/rest";
+import { z } from "zod";
 import { GitHubReadCache, githubTokenFingerprint } from "./github-read-cache.js";
 import type { GitHubUser } from "./oauth-client.js";
 import { githubRepositorySchema } from "./repository-schema.js";
@@ -6,30 +7,49 @@ import { githubUserSchema } from "./user-schema.js";
 
 const TIMEOUT_MS = 10_000;
 const REPOSITORIES_PER_PAGE = 100;
-/** Hard cap: at most 300 repositories are read for one request. */
 const MAX_REPOSITORY_PAGES = 3;
+
 const repositoryCache = new GitHubReadCache<readonly GitHubRepository[]>();
 
-/** Invalidate one identity's cached repository list before a fresh re-check. */
-export function invalidateGitHubReadCache(accessToken: string): void {
-  repositoryCache.delete(`repositories:${githubTokenFingerprint(accessToken)}`);
-}
+const githubBranchSchema = z.object({
+  commit: z.object({
+    sha: z.string().regex(/^[0-9a-f]{40}$/i),
+  }),
+});
 
-export type GitHubApiErrorCode = "token_revoked" | "rate_limited" | "github_unavailable";
+const githubCheckRunsSchema = z.object({
+  check_runs: z.array(
+    z.object({
+      status: z.enum(["queued", "in_progress", "completed", "waiting", "requested", "pending"]),
+      conclusion: z.string().nullable(),
+    }),
+  ),
+});
 
-/**
- * Every failure of a GitHub API call. The message holds only the code: never
- * the access token or anything GitHub sent back.
- */
+const githubCombinedStatusSchema = z.object({
+  state: z.enum(["pending", "success", "failure", "error"]),
+  statuses: z.array(
+    z.object({
+      state: z.enum(["pending", "success", "failure", "error"]),
+    }),
+  ),
+});
+
+const githubReleaseSchema = z.object({
+  tag_name: z.string().min(1),
+});
+
+const githubComparisonSchema = z.object({
+  total_commits: z.number().int().nonnegative().safe(),
+});
+
 export interface GitHubRateLimitInfo {
   readonly resetAt: Date | null;
   readonly retryAfterSeconds: number | null;
 }
 
-/**
- * Every failure of a GitHub API call. Messages never contain tokens or
- * untrusted GitHub response text.
- */
+export type GitHubApiErrorCode = "token_revoked" | "rate_limited" | "github_unavailable";
+
 export class GitHubApiError extends Error {
   readonly code: GitHubApiErrorCode;
   readonly rateLimit: GitHubRateLimitInfo | null;
@@ -46,20 +66,31 @@ export interface GitHubRepository {
   readonly githubRepoId: bigint;
   readonly fullName: string;
   readonly defaultBranch: string;
-  /** True when the user may push (push, maintain or admin). Releasing needs this. */
   readonly canPush: boolean;
 }
 
+export interface GitHubCommitCi {
+  readonly checkRuns: readonly {
+    readonly status: "queued" | "in_progress" | "completed" | "waiting" | "requested" | "pending";
+    readonly conclusion: string | null;
+  }[];
+  readonly commitStatuses: readonly {
+    readonly state: "pending" | "success" | "failure" | "error";
+  }[];
+}
+
 export interface GitHubClient {
-  /** Throws GitHubApiError code "token_revoked" when GitHub answers 401. */
   getAuthenticatedUser(): Promise<GitHubUser>;
-  /** The user's repositories, at most 300 (3 pages of 100). Throws GitHubApiError. */
   listRepositories(): Promise<GitHubRepository[]>;
+  getBranchHead(owner: string, repo: string, branch: string): Promise<string>;
+  getCommitCi(owner: string, repo: string, commitSha: string): Promise<GitHubCommitCi>;
+  getLatestReleaseTag(owner: string, repo: string): Promise<string | null>;
+  releaseTagExists(owner: string, repo: string, tag: string): Promise<boolean>;
+  compareCommitCount(owner: string, repo: string, base: string, head: string): Promise<number>;
 }
 
 export interface GitHubClientOptions {
   readonly accessToken: string;
-  /** Injectable for tests. Defaults to the global fetch. */
   readonly fetch?: typeof fetch;
 }
 
@@ -74,14 +105,17 @@ function readRateLimitRemaining(error: unknown): string | undefined {
   if (typeof error !== "object" || error === null || !("response" in error)) {
     return undefined;
   }
+
   const response = error.response;
   if (typeof response !== "object" || response === null || !("headers" in response)) {
     return undefined;
   }
+
   const headers = response.headers;
   if (typeof headers !== "object" || headers === null || !("x-ratelimit-remaining" in headers)) {
     return undefined;
   }
+
   const value = headers["x-ratelimit-remaining"];
   return typeof value === "string" ? value : undefined;
 }
@@ -146,16 +180,24 @@ function toGitHubApiError(error: unknown): GitHubApiError {
   return new GitHubApiError("github_unavailable");
 }
 
+export function invalidateGitHubReadCache(accessToken: string): void {
+  repositoryCache.delete(`repositories:${githubTokenFingerprint(accessToken)}`);
+}
+
 /** The only place in ShipSafe that talks to Octokit. */
 export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
   const repositoryCacheKey = `repositories:${githubTokenFingerprint(options.accessToken)}`;
   const fetchFn = options.fetch ?? fetch;
+
   const octokit = new Octokit({
     auth: options.accessToken,
     userAgent: "ShipSafe",
     request: {
       fetch: (input: string | URL | Request, init?: RequestInit) =>
-        fetchFn(input, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) }),
+        fetchFn(input, {
+          ...init,
+          signal: AbortSignal.timeout(TIMEOUT_MS),
+        }),
     },
   });
 
@@ -167,14 +209,27 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
     }
   }
 
+  async function callWithNotFound<T>(operation: () => Promise<T>, notFoundValue: T): Promise<T> {
+    try {
+      return await operation();
+    } catch (error) {
+      if (readStatus(error) === 404) {
+        return notFoundValue;
+      }
+      throw toGitHubApiError(error);
+    }
+  }
+
   return {
     getAuthenticatedUser() {
       return call(async () => {
         const { data } = await octokit.rest.users.getAuthenticated();
         const parsed = githubUserSchema.safeParse(data);
+
         if (!parsed.success) {
           throw new GitHubApiError("github_unavailable");
         }
+
         return {
           githubId: BigInt(parsed.data.id),
           username: parsed.data.login,
@@ -185,6 +240,7 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
 
     listRepositories() {
       const cached = repositoryCache.get(repositoryCacheKey);
+
       if (cached !== undefined) {
         return Promise.resolve(cached.map((repository) => ({ ...repository })));
       }
@@ -192,17 +248,22 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
       return call(async () => {
         const repositories: GitHubRepository[] = [];
         let pages = 0;
+
         const iterator = octokit.paginate.iterator(octokit.rest.repos.listForAuthenticatedUser, {
           per_page: REPOSITORIES_PER_PAGE,
           sort: "full_name",
         });
+
         for await (const response of iterator) {
           for (const item of response.data) {
             const parsed = githubRepositorySchema.safeParse(item);
+
             if (!parsed.success) {
               throw new GitHubApiError("github_unavailable");
             }
+
             const permissions = parsed.data.permissions;
+
             repositories.push({
               githubRepoId: BigInt(parsed.data.id),
               fullName: parsed.data.full_name,
@@ -213,16 +274,116 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
                 permissions?.admin === true,
             });
           }
+
           pages += 1;
+
           if (pages >= MAX_REPOSITORY_PAGES) {
             break;
           }
         }
+
         repositoryCache.set(
           repositoryCacheKey,
           repositories.map((repository) => ({ ...repository })),
         );
+
         return repositories;
+      });
+    },
+
+    getBranchHead(owner, repo, branch) {
+      return call(async () => {
+        const { data } = await octokit.rest.repos.getBranch({
+          owner,
+          repo,
+          branch,
+        });
+
+        const parsed = githubBranchSchema.safeParse(data);
+
+        if (!parsed.success) {
+          throw new GitHubApiError("github_unavailable");
+        }
+
+        return parsed.data.commit.sha;
+      });
+    },
+
+    getCommitCi(owner, repo, commitSha) {
+      return call(async () => {
+        const [checksResponse, statusResponse] = await Promise.all([
+          octokit.rest.checks.listForRef({
+            owner,
+            repo,
+            ref: commitSha,
+            per_page: 100,
+          }),
+          octokit.rest.repos.getCombinedStatusForRef({
+            owner,
+            repo,
+            ref: commitSha,
+          }),
+        ]);
+
+        const parsedChecks = githubCheckRunsSchema.safeParse(checksResponse.data);
+        const parsedStatus = githubCombinedStatusSchema.safeParse(statusResponse.data);
+
+        if (!parsedChecks.success || !parsedStatus.success) {
+          throw new GitHubApiError("github_unavailable");
+        }
+
+        return {
+          checkRuns: parsedChecks.data.check_runs,
+          commitStatuses: parsedStatus.data.statuses.map(({ state }) => ({ state })),
+        };
+      });
+    },
+
+    getLatestReleaseTag(owner, repo) {
+      return callWithNotFound(async () => {
+        const { data } = await octokit.rest.repos.getLatestRelease({
+          owner,
+          repo,
+        });
+
+        const parsed = githubReleaseSchema.safeParse(data);
+
+        if (!parsed.success) {
+          throw new GitHubApiError("github_unavailable");
+        }
+
+        return parsed.data.tag_name;
+      }, null);
+    },
+
+    releaseTagExists(owner, repo, tag) {
+      return callWithNotFound(async () => {
+        await octokit.rest.git.getRef({
+          owner,
+          repo,
+          ref: `tags/${tag}`,
+        });
+
+        return true;
+      }, false);
+    },
+
+    compareCommitCount(owner, repo, base, head) {
+      return call(async () => {
+        const { data } = await octokit.rest.repos.compareCommits({
+          owner,
+          repo,
+          base,
+          head,
+        });
+
+        const parsed = githubComparisonSchema.safeParse(data);
+
+        if (!parsed.success) {
+          throw new GitHubApiError("github_unavailable");
+        }
+
+        return parsed.data.total_commits;
       });
     },
   };
