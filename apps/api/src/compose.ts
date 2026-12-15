@@ -19,8 +19,6 @@ export function composeApp(config: Config): Express {
   const prisma = createPrismaClient(config.databaseUrl);
   const sessionService = createSessionService({ sessions: createSessionRepository(prisma) });
   const sessionPurgeScheduler = createSessionPurgeScheduler({ sessions: sessionService });
-  sessionPurgeScheduler.start();
-
   const cipher = new TokenCipher(config.tokenEncryptionKey);
   const authService = createAuthService({
     oauth: createGitHubOAuthClient({
@@ -38,7 +36,7 @@ export function composeApp(config: Config): Express {
     cipher,
     githubFor: (accessToken) => createGitHubClient({ accessToken }),
   });
-  return createApp({
+  const app = createApp({
     authService,
     sessionService,
     repositoryService,
@@ -47,4 +45,6 @@ export function composeApp(config: Config): Express {
     // Plain http://localhost cannot carry Secure cookies in every browser, so only production is Secure.
     secureCookies: config.nodeEnv === "production",
   });
+  sessionPurgeScheduler.start();
+  return app;
 }
