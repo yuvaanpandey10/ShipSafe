@@ -25,6 +25,7 @@ describe("loadConfig", () => {
     const config = loadConfig(valid);
     expect(config.nodeEnv).toBe("development");
     expect(config.port).toBe(3000);
+    expect(config.trustProxyHops).toBe(0);
     expect(config.apiBaseUrl).toBe("http://localhost:3000");
     expect(config.webBaseUrl).toBe("http://localhost:5173");
     expect(config.github.clientId).toBe("test-client-id");
@@ -37,6 +38,16 @@ describe("loadConfig", () => {
 
   it("coerces PORT from a string", () => {
     expect(loadConfig({ ...valid, PORT: "8080" }).port).toBe(8080);
+  });
+
+  it("coerces TRUST_PROXY_HOPS from a string", () => {
+    expect(loadConfig({ ...valid, TRUST_PROXY_HOPS: "1" }).trustProxyHops).toBe(1);
+  });
+
+  it.each(["-1", "1.5", "11", "invalid"])("rejects TRUST_PROXY_HOPS=%s", (hops) => {
+    expect(failure({ ...valid, TRUST_PROXY_HOPS: hops }).problems.map((p) => p.name)).toContain(
+      "TRUST_PROXY_HOPS",
+    );
   });
 
   it.each(["0", "70000", "abc", "3000.5"])("rejects PORT=%s", (port) => {

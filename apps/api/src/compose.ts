@@ -39,6 +39,7 @@ export function composeApp(config: Config): Express {
     sessionService,
     repositoryService,
     webBaseUrl: config.webBaseUrl,
+    trustProxyHops: config.trustProxyHops,
     // Plain http://localhost cannot carry Secure cookies in every browser, so only production is Secure.
     secureCookies: config.nodeEnv === "production",
   });

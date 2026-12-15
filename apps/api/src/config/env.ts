@@ -6,6 +6,8 @@ const BASE64_32_BYTES = /^[A-Za-z0-9+/]{43}=$/;
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+  // Trust only the explicitly configured number of reverse-proxy hops.
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
   DATABASE_URL: z
     .string()
     .regex(/^postgres(ql)?:\/\//, "must be a postgresql:// connection string"),
@@ -27,6 +29,7 @@ const schema = z.object({
 export interface Config {
   readonly nodeEnv: "development" | "test" | "production";
   readonly port: number;
+  readonly trustProxyHops: number;
   readonly databaseUrl: string;
   readonly apiBaseUrl: string;
   readonly webBaseUrl: string;
@@ -68,6 +71,7 @@ export function loadConfig(source: Record<string, string | undefined> = process.
   return {
     nodeEnv: env.NODE_ENV,
     port: env.PORT,
+    trustProxyHops: env.TRUST_PROXY_HOPS,
     databaseUrl: env.DATABASE_URL,
     apiBaseUrl: env.API_BASE_URL,
     webBaseUrl: env.WEB_BASE_URL,

@@ -57,4 +57,28 @@ describe("createAuthRateLimiter", () => {
       error: { code: "rate_limited", message: expect.any(String) },
     });
   });
+
+  it("uses X-Forwarded-For for client identity when one proxy hop is trusted", async () => {
+    const app = express();
+    app.set("trust proxy", 1);
+    app.use("/auth", createAuthRateLimiter({ windowMs: 60_000, limit: 1 }));
+    app.get("/auth/ping", (_req, res) => {
+      res.json({ ok: true });
+    });
+    const base = await start(app);
+
+    const first = await fetch(`${base}/auth/ping`, {
+      headers: { "X-Forwarded-For": "198.51.100.10" },
+    });
+    const blocked = await fetch(`${base}/auth/ping`, {
+      headers: { "X-Forwarded-For": "198.51.100.10" },
+    });
+    const otherClient = await fetch(`${base}/auth/ping`, {
+      headers: { "X-Forwarded-For": "198.51.100.11" },
+    });
+
+    expect(first.status).toBe(200);
+    expect(blocked.status).toBe(429);
+    expect(otherClient.status).toBe(200);
+  });
 });
