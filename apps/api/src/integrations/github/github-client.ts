@@ -1,8 +1,12 @@
 import { Octokit } from "@octokit/rest";
 import type { GitHubUser } from "./oauth-client.js";
+import { githubRepositorySchema } from "./repository-schema.js";
 import { githubUserSchema } from "./user-schema.js";
 
 const TIMEOUT_MS = 10_000;
+const REPOSITORIES_PER_PAGE = 100;
+/** Hard cap: at most 300 repositories are read for one request. */
+const MAX_REPOSITORY_PAGES = 3;
 
 export type GitHubApiErrorCode = "token_revoked" | "rate_limited" | "github_unavailable";
 
@@ -20,9 +24,19 @@ export class GitHubApiError extends Error {
   }
 }
 
+export interface GitHubRepository {
+  readonly githubRepoId: bigint;
+  readonly fullName: string;
+  readonly defaultBranch: string;
+  /** True when the user may push (push, maintain or admin). Releasing needs this. */
+  readonly canPush: boolean;
+}
+
 export interface GitHubClient {
   /** Throws GitHubApiError code "token_revoked" when GitHub answers 401. */
   getAuthenticatedUser(): Promise<GitHubUser>;
+  /** The user's repositories, at most 300 (3 pages of 100). Throws GitHubApiError. */
+  listRepositories(): Promise<GitHubRepository[]>;
 }
 
 export interface GitHubClientOptions {
@@ -101,6 +115,40 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
           username: parsed.data.login,
           avatarUrl: parsed.data.avatar_url,
         };
+      });
+    },
+
+    listRepositories() {
+      return call(async () => {
+        const repositories: GitHubRepository[] = [];
+        let pages = 0;
+        const iterator = octokit.paginate.iterator(octokit.rest.repos.listForAuthenticatedUser, {
+          per_page: REPOSITORIES_PER_PAGE,
+          sort: "full_name",
+        });
+        for await (const response of iterator) {
+          for (const item of response.data) {
+            const parsed = githubRepositorySchema.safeParse(item);
+            if (!parsed.success) {
+              throw new GitHubApiError("github_unavailable");
+            }
+            const permissions = parsed.data.permissions;
+            repositories.push({
+              githubRepoId: BigInt(parsed.data.id),
+              fullName: parsed.data.full_name,
+              defaultBranch: parsed.data.default_branch,
+              canPush:
+                permissions?.push === true ||
+                permissions?.maintain === true ||
+                permissions?.admin === true,
+            });
+          }
+          pages += 1;
+          if (pages >= MAX_REPOSITORY_PAGES) {
+            break;
+          }
+        }
+        return repositories;
       });
     },
   };
