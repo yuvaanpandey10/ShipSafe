@@ -1,4 +1,4 @@
-import { z } from "zod";
+﻿import { z } from "zod";
 import {
   meResponseSchema,
   repositoryItemSchema,
@@ -7,6 +7,11 @@ import {
   selectRepositoryBodySchema,
 } from "./api-schemas.js";
 import { SESSION_COOKIE } from "./cookies.js";
+import {
+  readinessInputSchema,
+  readinessQuerySchema,
+  readinessResponseSchema,
+} from "./readiness-api-schemas.js";
 
 export const API_VERSION = "0.1.0";
 
@@ -210,6 +215,74 @@ export function buildOpenApiDocument(): OpenApiDocument {
           },
         },
       },
+      "/api/readiness": {
+        get: {
+          tags: ["Readiness"],
+          summary: "Check repository release readiness",
+          description:
+            "Runs the five available readiness checks against live GitHub data for the selected repository.",
+          security: signedIn,
+          parameters: [
+            {
+              name: "githubRepoId",
+              in: "query",
+              required: true,
+              schema: jsonSchemaOf(readinessQuerySchema.shape.githubRepoId),
+            },
+            {
+              name: "releaseBranch",
+              in: "query",
+              required: true,
+              schema: jsonSchemaOf(readinessQuerySchema.shape.releaseBranch),
+            },
+            {
+              name: "releaseCommitSha",
+              in: "query",
+              required: true,
+              schema: jsonSchemaOf(readinessQuerySchema.shape.releaseCommitSha),
+            },
+            {
+              name: "proposedTag",
+              in: "query",
+              required: true,
+              schema: jsonSchemaOf(readinessQuerySchema.shape.proposedTag),
+            },
+          ],
+          responses: {
+            "200": {
+              description: "Repository readiness result.",
+              ...jsonContent("ReadinessResult"),
+            },
+            "400": errorResponse("Invalid query (invalid_query)."),
+            "401": unauthorized,
+            "404": errorResponse("Repository is not selected or is not accessible."),
+            "502": githubFailure,
+          },
+        },
+      },
+      "/api/readiness/recheck": {
+        post: {
+          tags: ["Readiness"],
+          summary: "Re-check repository release readiness",
+          description:
+            "Invalidates the cached repository read before fetching fresh GitHub data and running the readiness checks.",
+          security: signedIn,
+          requestBody: {
+            required: true,
+            content: { "application/json": { schema: ref("ReadinessRequest") } },
+          },
+          responses: {
+            "200": {
+              description: "Updated repository readiness result.",
+              ...jsonContent("ReadinessResult"),
+            },
+            "400": errorResponse("Invalid body (invalid_body)."),
+            "401": unauthorized,
+            "404": errorResponse("Repository is not selected or is not accessible."),
+            "502": githubFailure,
+          },
+        },
+      },
     },
     components: {
       schemas: {
@@ -217,6 +290,8 @@ export function buildOpenApiDocument(): OpenApiDocument {
         RepositoryItem: jsonSchemaOf(repositoryItemSchema),
         RepositoryList: jsonSchemaOf(repositoryListResponseSchema),
         SelectRepositoryRequest: jsonSchemaOf(selectRepositoryBodySchema),
+        ReadinessRequest: jsonSchemaOf(readinessInputSchema),
+        ReadinessResult: jsonSchemaOf(readinessResponseSchema),
         ApiError: jsonSchemaOf(apiErrorSchema),
       },
       securitySchemes: {

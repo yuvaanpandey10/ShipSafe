@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+﻿import { describe, expect, it } from "vitest";
 import { buildOpenApiDocument, type OpenApiDocument } from "./openapi-document.js";
 
 function operationsOf(doc: OpenApiDocument): string[] {
@@ -24,6 +24,8 @@ describe("buildOpenApiDocument", () => {
       "GET /api/me",
       "GET /api/repositories",
       "POST /api/repositories/select",
+      "GET /api/readiness",
+      "POST /api/readiness/recheck",
     ];
 
     expect(operationsOf(buildOpenApiDocument())).toEqual([...expected].sort());
@@ -37,6 +39,8 @@ describe("buildOpenApiDocument", () => {
       "/api/me": { get: { security: secured } },
       "/api/repositories": { get: { security: secured } },
       "/api/repositories/select": { post: { security: secured } },
+      "/api/readiness": { get: { security: secured } },
+      "/api/readiness/recheck": { post: { security: secured } },
     });
     expect(doc.components).toMatchObject({
       securitySchemes: { cookieAuth: { type: "apiKey", in: "cookie", name: "shipsafe_session" } },

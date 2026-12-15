@@ -1,11 +1,13 @@
-import express, { type Express } from "express";
+﻿import express, { type Express } from "express";
 import helmet from "helmet";
 import { createApiRouter } from "./routes/api-routes.js";
 import { createAuthRouter } from "./routes/auth-routes.js";
 import { createDocsRouter } from "./routes/docs-routes.js";
 import { errorHandler, notFoundHandler } from "./routes/error-handlers.js";
+import { createReadinessRouter } from "./routes/readiness-routes.js";
 import { createAuthRateLimiter } from "./routes/rate-limit.js";
 import type { AuthService } from "./services/auth-service.js";
+import type { ReadinessService } from "./services/readiness-service.js";
 import type { RepositoryService } from "./services/repository-service.js";
 import type { SessionService } from "./services/session-service.js";
 
@@ -13,6 +15,7 @@ export interface AppDeps {
   readonly authService: AuthService;
   readonly sessionService: SessionService;
   readonly repositoryService: RepositoryService;
+  readonly readinessService?: ReadinessService;
   readonly webBaseUrl: string;
   readonly secureCookies: boolean;
   /** Number of trusted reverse-proxy hops. Defaults to 0 (no proxy trust). */
@@ -36,6 +39,16 @@ export function createApp(deps: AppDeps): Express {
   app.use("/auth", createAuthRateLimiter(), createAuthRouter(deps));
 
   app.use("/api", createApiRouter(deps));
+
+  if (deps.readinessService) {
+    app.use(
+      "/api/readiness",
+      createReadinessRouter({
+        sessionService: deps.sessionService,
+        readinessService: deps.readinessService,
+      }),
+    );
+  }
 
   app.use(notFoundHandler);
   app.use(errorHandler);
