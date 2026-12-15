@@ -226,3 +226,58 @@ describe("createGitHubClient.listRepositories", () => {
     expect(failure.message).not.toContain(TOKEN);
   });
 });
+
+describe("GitHub rate-limit metadata", () => {
+  it("exposes reset time and retry-after for HTTP 429", async () => {
+    const resetSeconds = 1_800_000_000;
+    const { client } = clientWith(() =>
+      jsonResponse(
+        429,
+        { message: "Rate limit exceeded" },
+        {
+          "retry-after": "60",
+          "x-ratelimit-reset": String(resetSeconds),
+        },
+      ),
+    );
+
+    const failure = await failureOf(client.getAuthenticatedUser());
+
+    expect(failure.code).toBe("rate_limited");
+    expect(failure.rateLimit).toEqual({
+      resetAt: new Date(resetSeconds * 1000),
+      retryAfterSeconds: 60,
+    });
+  });
+
+  it("exposes reset time for a rate-limited HTTP 403", async () => {
+    const resetSeconds = 1_800_000_000;
+    const { client } = clientWith(() =>
+      jsonResponse(
+        403,
+        { message: "API rate limit exceeded" },
+        {
+          "x-ratelimit-remaining": "0",
+          "x-ratelimit-reset": String(resetSeconds),
+        },
+      ),
+    );
+
+    const failure = await failureOf(client.getAuthenticatedUser());
+
+    expect(failure.code).toBe("rate_limited");
+    expect(failure.rateLimit).toEqual({
+      resetAt: new Date(resetSeconds * 1000),
+      retryAfterSeconds: null,
+    });
+  });
+
+  it("keeps rate-limit metadata null when GitHub provides no timing headers", async () => {
+    const { client } = clientWith(() => jsonResponse(429, {}));
+
+    const failure = await failureOf(client.getAuthenticatedUser());
+
+    expect(failure.code).toBe("rate_limited");
+    expect(failure.rateLimit).toBeNull();
+  });
+});
