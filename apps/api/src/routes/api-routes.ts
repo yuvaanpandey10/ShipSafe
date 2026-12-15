@@ -103,7 +103,7 @@ export function createApiRouter(deps: ApiRouterDeps): Router {
 
   router.get("/commits", async (req, res, next) => {
     if (!deps.commitHistoryService) { sendError(res, 503, "unavailable", "Commit analysis is unavailable."); return; }
-    const query = z.object({ githubRepoId: z.string().regex(/^\\d{1,19}$/) }).safeParse(req.query);
+    const query = z.object({ githubRepoId: z.string().regex(/^\d{1,19}$/) }).safeParse(req.query);
     if (!query.success) { sendError(res, 400, "invalid_query", "Provide a valid githubRepoId."); return; }
     try { const { user } = getAuth(res); res.json(await deps.commitHistoryService.analyze(user, BigInt(query.data.githubRepoId))); }
     catch (error) { failRepositoryRequest(error, res, next); }
