@@ -14,13 +14,24 @@ export type GitHubApiErrorCode = "token_revoked" | "rate_limited" | "github_unav
  * Every failure of a GitHub API call. The message holds only the code: never
  * the access token or anything GitHub sent back.
  */
+export interface GitHubRateLimitInfo {
+  readonly resetAt: Date | null;
+  readonly retryAfterSeconds: number | null;
+}
+
+/**
+ * Every failure of a GitHub API call. Messages never contain tokens or
+ * untrusted GitHub response text.
+ */
 export class GitHubApiError extends Error {
   readonly code: GitHubApiErrorCode;
+  readonly rateLimit: GitHubRateLimitInfo | null;
 
-  constructor(code: GitHubApiErrorCode) {
+  constructor(code: GitHubApiErrorCode, rateLimit: GitHubRateLimitInfo | null = null) {
     super(`GitHub API failed: ${code}`);
     this.name = "GitHubApiError";
     this.code = code;
+    this.rateLimit = rateLimit;
   }
 }
 
@@ -68,17 +79,63 @@ function readRateLimitRemaining(error: unknown): string | undefined {
   return typeof value === "string" ? value : undefined;
 }
 
+function readRateLimitInfo(error: unknown): GitHubRateLimitInfo | null {
+  if (typeof error !== "object" || error === null || !("response" in error)) {
+    return null;
+  }
+
+  const response = error.response;
+  if (typeof response !== "object" || response === null || !("headers" in response)) {
+    return null;
+  }
+
+  const headers = response.headers;
+  if (typeof headers !== "object" || headers === null) {
+    return null;
+  }
+
+  const values = headers as Record<string, unknown>;
+  const resetValue = values["x-ratelimit-reset"];
+  const retryValue = values["retry-after"];
+
+  const resetSeconds =
+    typeof resetValue === "string" || typeof resetValue === "number"
+      ? Number(resetValue)
+      : Number.NaN;
+
+  const retrySeconds =
+    typeof retryValue === "string" || typeof retryValue === "number"
+      ? Number(retryValue)
+      : Number.NaN;
+
+  const resetAt =
+    Number.isFinite(resetSeconds) && resetSeconds > 0 ? new Date(resetSeconds * 1000) : null;
+
+  const retryAfterSeconds =
+    Number.isFinite(retrySeconds) && retrySeconds >= 0 ? retrySeconds : null;
+
+  if (resetAt === null && retryAfterSeconds === null) {
+    return null;
+  }
+
+  return { resetAt, retryAfterSeconds };
+}
+
 function toGitHubApiError(error: unknown): GitHubApiError {
   if (error instanceof GitHubApiError) {
     return error;
   }
+
   const status = readStatus(error);
+
   if (status === 401) {
     return new GitHubApiError("token_revoked");
   }
+
   if (status === 429 || (status === 403 && readRateLimitRemaining(error) === "0")) {
-    return new GitHubApiError("rate_limited");
+    return new GitHubApiError("rate_limited", readRateLimitInfo(error));
   }
+
   return new GitHubApiError("github_unavailable");
 }
 
