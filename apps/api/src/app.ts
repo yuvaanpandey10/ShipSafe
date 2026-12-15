@@ -1,5 +1,6 @@
 import express, { type Express } from "express";
 import helmet from "helmet";
+import { createApiRouter } from "./routes/api-routes.js";
 import { createAuthRouter } from "./routes/auth-routes.js";
 import { errorHandler, notFoundHandler } from "./routes/error-handlers.js";
 import { createAuthRateLimiter } from "./routes/rate-limit.js";
@@ -25,6 +26,8 @@ export function createApp(deps: AppDeps): Express {
   });
 
   app.use("/auth", createAuthRateLimiter(), createAuthRouter(deps));
+
+  app.use("/api", createApiRouter(deps));
 
   app.use(notFoundHandler);
   app.use(errorHandler);
