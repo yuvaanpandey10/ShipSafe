@@ -413,9 +413,9 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
             sha: item.sha, message: item.commit.message, authorName: item.commit.author?.name ?? null,
             authoredAt: item.commit.author?.date ?? null, htmlUrl: item.html_url,
           });
-          if (raw.length < 100) break;
+          if (raw.length < 100) { if (sinceTag === null) totalCommits = commits.length; break; }
+          if (page === MAX_COMMIT_PAGES && sinceTag === null) totalCommits = commits.length + 1;
         }
-        if (sinceTag === null) totalCommits = commits.length;
         commits.sort((a, b) => (a.authoredAt ?? "").localeCompare(b.authoredAt ?? "") || a.sha.localeCompare(b.sha));
         return { commits, totalCommits, truncated: totalCommits > commits.length };
       });
