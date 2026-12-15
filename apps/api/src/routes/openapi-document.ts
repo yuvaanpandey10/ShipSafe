@@ -215,6 +215,15 @@ export function buildOpenApiDocument(): OpenApiDocument {
           },
         },
       },
+      "/api/changelog": {
+        post: {
+          tags: ["Commits"],
+          summary: "Generate a changelog draft from analyzed commits",
+          security: signedIn,
+          requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["commits"], properties: { commits: { type: "array", items: { type: "object" } } } } } } },
+          responses: { "200": { description: "Generated Markdown changelog draft." }, "400": errorResponse("Invalid commit list."), "401": unauthorized },
+        },
+      },
       "/api/commits": {
         get: {
           tags: ["Commits"],
