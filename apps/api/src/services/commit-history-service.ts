@@ -17,51 +17,102 @@ export interface CommitHistoryResult {
   repository: { githubRepoId: string; fullName: string; defaultBranch: string };
   latestReleaseTag: string | null;
   commits: Array<{
-    sha: string; message: string; authorName: string | null; authoredAt: string | null; url: string;
-    header: string; compliance: "conventional" | "non_conventional";
+    sha: string;
+    message: string;
+    authorName: string | null;
+    authoredAt: string | null;
+    url: string;
+    header: string;
+    compliance: "conventional" | "non_conventional";
     parseStatus: "valid" | "malformed" | "non_conventional";
-    type: string | null; scope: string | null; description: string | null;
-    isBreaking: boolean; breakingChangeDescriptions: readonly string[]; reason: string | null;
+    type: string | null;
+    scope: string | null;
+    description: string | null;
+    isBreaking: boolean;
+    breakingChangeDescriptions: readonly string[];
+    reason: string | null;
   }>;
-  summary: { total: number; conventional: number; nonConventional: number; compliancePercent: number; breaking: number };
+  summary: {
+    total: number;
+    conventional: number;
+    nonConventional: number;
+    compliancePercent: number;
+    breaking: number;
+  };
   truncated: boolean;
   totalAvailable: number;
 }
-export interface CommitHistoryService { analyze(user: UserProfile, githubRepoId: bigint): Promise<CommitHistoryResult>; }
+export interface CommitHistoryService {
+  analyze(user: UserProfile, githubRepoId: bigint): Promise<CommitHistoryResult>;
+}
 export function createCommitHistoryService(deps: {
-  tokens: TokenRepository; selections: SelectionRepository; cipher: Pick<TokenCipher, "decrypt">;
+  tokens: TokenRepository;
+  selections: SelectionRepository;
+  cipher: Pick<TokenCipher, "decrypt">;
   githubFor: (accessToken: string) => Client;
 }): CommitHistoryService {
-  return { async analyze(user, githubRepoId) {
-    const encrypted = await deps.tokens.findEncryptedToken(user.id);
-    if (encrypted === null) throw new CommitHistoryServiceError("sign_in_required");
-    let token: string;
-    try { token = deps.cipher.decrypt(encrypted, tokenContext(user.githubId)); }
-    catch (error) { if (error instanceof TokenDecryptionError) throw new CommitHistoryServiceError("sign_in_required"); throw error; }
-    if (!(await deps.selections.listSelectedIds(user.id)).has(githubRepoId)) throw new CommitHistoryServiceError("repository_not_selected");
-    const github = deps.githubFor(token);
-    const repositories = await github.listRepositories();
-    const repository = repositories.find(item => item.githubRepoId === githubRepoId && item.canPush);
-    if (!repository) throw new CommitHistoryServiceError("repository_not_selected");
-    const [owner, name] = repository.fullName.split("/");
-    if (!owner || !name) throw new CommitHistoryServiceError("repository_not_selected");
-    const tag = await github.getLatestReleaseTag(owner, name);
-    const history = await github.getCommitHistory(owner, name, repository.defaultBranch, tag);
-    const commits = history.commits.map(commit => {
-      const parsed = parseConventionalCommit(commit.message);
-      return { sha: commit.sha, message: commit.message, authorName: commit.authorName, authoredAt: commit.authoredAt,
-        url: commit.htmlUrl, header: parsed.header, compliance: parsed.compliance, parseStatus: parsed.parseStatus,
-        type: parsed.type, scope: parsed.scope, description: parsed.description, isBreaking: parsed.isBreaking,
-        breakingChangeDescriptions: parsed.breakingChangeDescriptions, reason: parsed.reason };
-    });
-    const conventional = commits.filter(item => item.compliance === "conventional").length;
-    return {
-      repository: { githubRepoId: githubRepoId.toString(), fullName: repository.fullName, defaultBranch: repository.defaultBranch },
-      latestReleaseTag: tag, commits,
-      summary: { total: commits.length, conventional, nonConventional: commits.length - conventional,
-        compliancePercent: commits.length ? Math.round(conventional / commits.length * 100) : 0,
-        breaking: commits.filter(item => item.isBreaking).length },
-      truncated: history.truncated, totalAvailable: history.totalCommits,
-    };
-  } };
+  return {
+    async analyze(user, githubRepoId) {
+      const encrypted = await deps.tokens.findEncryptedToken(user.id);
+      if (encrypted === null) throw new CommitHistoryServiceError("sign_in_required");
+      let token: string;
+      try {
+        token = deps.cipher.decrypt(encrypted, tokenContext(user.githubId));
+      } catch (error) {
+        if (error instanceof TokenDecryptionError)
+          throw new CommitHistoryServiceError("sign_in_required");
+        throw error;
+      }
+      if (!(await deps.selections.listSelectedIds(user.id)).has(githubRepoId))
+        throw new CommitHistoryServiceError("repository_not_selected");
+      const github = deps.githubFor(token);
+      const repositories = await github.listRepositories();
+      const repository = repositories.find(
+        (item) => item.githubRepoId === githubRepoId && item.canPush,
+      );
+      if (!repository) throw new CommitHistoryServiceError("repository_not_selected");
+      const [owner, name] = repository.fullName.split("/");
+      if (!owner || !name) throw new CommitHistoryServiceError("repository_not_selected");
+      const tag = await github.getLatestReleaseTag(owner, name);
+      const history = await github.getCommitHistory(owner, name, repository.defaultBranch, tag);
+      const commits = history.commits.map((commit) => {
+        const parsed = parseConventionalCommit(commit.message);
+        return {
+          sha: commit.sha,
+          message: commit.message,
+          authorName: commit.authorName,
+          authoredAt: commit.authoredAt,
+          url: commit.htmlUrl,
+          header: parsed.header,
+          compliance: parsed.compliance,
+          parseStatus: parsed.parseStatus,
+          type: parsed.type,
+          scope: parsed.scope,
+          description: parsed.description,
+          isBreaking: parsed.isBreaking,
+          breakingChangeDescriptions: parsed.breakingChangeDescriptions,
+          reason: parsed.reason,
+        };
+      });
+      const conventional = commits.filter((item) => item.compliance === "conventional").length;
+      return {
+        repository: {
+          githubRepoId: githubRepoId.toString(),
+          fullName: repository.fullName,
+          defaultBranch: repository.defaultBranch,
+        },
+        latestReleaseTag: tag,
+        commits,
+        summary: {
+          total: commits.length,
+          conventional,
+          nonConventional: commits.length - conventional,
+          compliancePercent: commits.length ? Math.round((conventional / commits.length) * 100) : 0,
+          breaking: commits.filter((item) => item.isBreaking).length,
+        },
+        truncated: history.truncated,
+        totalAvailable: history.totalCommits,
+      };
+    },
+  };
 }

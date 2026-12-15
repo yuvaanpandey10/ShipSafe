@@ -261,15 +261,28 @@ describe("GitHub readiness read methods", () => {
       return jsonResponse(200, {
         total_commits: 2,
         commits: [
-          { sha: "b".repeat(40), html_url: "https://github.com/octocat/hello-world/commit/" + "b".repeat(40), commit: { message: "fix: second", author: { name: "Octo", date: "2026-01-02T00:00:00Z" } } },
-          { sha: "a".repeat(40), html_url: "https://github.com/octocat/hello-world/commit/" + "a".repeat(40), commit: { message: "feat: first", author: { name: "Octo", date: "2026-01-01T00:00:00Z" } } }
-        ]
+          {
+            sha: "b".repeat(40),
+            html_url: "https://github.com/octocat/hello-world/commit/" + "b".repeat(40),
+            commit: {
+              message: "fix: second",
+              author: { name: "Octo", date: "2026-01-02T00:00:00Z" },
+            },
+          },
+          {
+            sha: "a".repeat(40),
+            html_url: "https://github.com/octocat/hello-world/commit/" + "a".repeat(40),
+            commit: {
+              message: "feat: first",
+              author: { name: "Octo", date: "2026-01-01T00:00:00Z" },
+            },
+          },
+        ],
       });
     });
     const result = await client.getCommitHistory("octocat", "hello-world", "main", "v1.0.0");
-    expect(result.commits.map(item => item.message)).toEqual(["feat: first", "fix: second"]);
+    expect(result.commits.map((item) => item.message)).toEqual(["feat: first", "fix: second"]);
     expect(result.totalCommits).toBe(2);
     expect(result.truncated).toBe(false);
   });
-
 });

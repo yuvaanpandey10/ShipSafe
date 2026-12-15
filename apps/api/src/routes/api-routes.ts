@@ -1,6 +1,9 @@
 import { Router, type NextFunction, type Response } from "express";
 import { z } from "zod";
-import { CommitHistoryServiceError, type CommitHistoryService } from "../services/commit-history-service.js";
+import {
+  CommitHistoryServiceError,
+  type CommitHistoryService,
+} from "../services/commit-history-service.js";
 import {
   GitHubApiError,
   RepositoryServiceError,
@@ -31,7 +34,14 @@ interface MappedError {
 }
 
 function mapRepositoryError(error: unknown): MappedError | null {
-  if (error instanceof CommitHistoryServiceError) return error.code === "sign_in_required" ? { status: 401, code: "sign_in_required", message: "Sign in again to continue." } : { status: 404, code: "repository_not_selected", message: "Select an accessible repository first." };
+  if (error instanceof CommitHistoryServiceError)
+    return error.code === "sign_in_required"
+      ? { status: 401, code: "sign_in_required", message: "Sign in again to continue." }
+      : {
+          status: 404,
+          code: "repository_not_selected",
+          message: "Select an accessible repository first.",
+        };
   if (error instanceof RepositoryServiceError) {
     if (error.code === "sign_in_required") {
       return {
@@ -102,11 +112,21 @@ export function createApiRouter(deps: ApiRouterDeps): Router {
   router.use(requireAuth(deps.sessionService));
 
   router.get("/commits", async (req, res, next) => {
-    if (!deps.commitHistoryService) { sendError(res, 503, "unavailable", "Commit analysis is unavailable."); return; }
+    if (!deps.commitHistoryService) {
+      sendError(res, 503, "unavailable", "Commit analysis is unavailable.");
+      return;
+    }
     const query = z.object({ githubRepoId: z.string().regex(/^\d{1,19}$/) }).safeParse(req.query);
-    if (!query.success) { sendError(res, 400, "invalid_query", "Provide a valid githubRepoId."); return; }
-    try { const { user } = getAuth(res); res.json(await deps.commitHistoryService.analyze(user, BigInt(query.data.githubRepoId))); }
-    catch (error) { failRepositoryRequest(error, res, next); }
+    if (!query.success) {
+      sendError(res, 400, "invalid_query", "Provide a valid githubRepoId.");
+      return;
+    }
+    try {
+      const { user } = getAuth(res);
+      res.json(await deps.commitHistoryService.analyze(user, BigInt(query.data.githubRepoId)));
+    } catch (error) {
+      failRepositoryRequest(error, res, next);
+    }
   });
 
   router.get("/me", (_req, res) => {

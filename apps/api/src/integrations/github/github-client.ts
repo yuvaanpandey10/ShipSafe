@@ -108,7 +108,12 @@ export interface GitHubClient {
   getLatestReleaseTag(owner: string, repo: string): Promise<string | null>;
   releaseTagExists(owner: string, repo: string, tag: string): Promise<boolean>;
   compareCommitCount(owner: string, repo: string, base: string, head: string): Promise<number>;
-  getCommitHistory(owner: string, repo: string, branch: string, sinceTag: string | null): Promise<GitHubCommitHistory>;
+  getCommitHistory(
+    owner: string,
+    repo: string,
+    branch: string,
+    sinceTag: string | null,
+  ): Promise<GitHubCommitHistory>;
 }
 
 export interface GitHubClientOptions {
@@ -397,26 +402,46 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
         for (let page = 1; page <= MAX_COMMIT_PAGES; page += 1) {
           let raw: unknown[];
           if (sinceTag === null) {
-            const response = await octokit.rest.repos.listCommits({ owner, repo, sha: branch, per_page: 100, page });
+            const response = await octokit.rest.repos.listCommits({
+              owner,
+              repo,
+              sha: branch,
+              per_page: 100,
+              page,
+            });
             raw = response.data;
             if (page === 1) totalCommits = raw.length;
           } else {
             const response = await octokit.rest.repos.compareCommitsWithBasehead({
-              owner, repo, basehead: `${sinceTag}...${branch}`, per_page: 100, page,
+              owner,
+              repo,
+              basehead: `${sinceTag}...${branch}`,
+              per_page: 100,
+              page,
             });
             raw = response.data.commits;
             totalCommits = response.data.total_commits;
           }
           const parsed = z.array(githubHistoryCommitSchema).safeParse(raw);
           if (!parsed.success) throw new GitHubApiError("github_unavailable");
-          for (const item of parsed.data) commits.push({
-            sha: item.sha, message: item.commit.message, authorName: item.commit.author?.name ?? null,
-            authoredAt: item.commit.author?.date ?? null, htmlUrl: item.html_url,
-          });
-          if (raw.length < 100) { if (sinceTag === null) totalCommits = commits.length; break; }
+          for (const item of parsed.data)
+            commits.push({
+              sha: item.sha,
+              message: item.commit.message,
+              authorName: item.commit.author?.name ?? null,
+              authoredAt: item.commit.author?.date ?? null,
+              htmlUrl: item.html_url,
+            });
+          if (raw.length < 100) {
+            if (sinceTag === null) totalCommits = commits.length;
+            break;
+          }
           if (page === MAX_COMMIT_PAGES && sinceTag === null) totalCommits = commits.length + 1;
         }
-        commits.sort((a, b) => (a.authoredAt ?? "").localeCompare(b.authoredAt ?? "") || a.sha.localeCompare(b.sha));
+        commits.sort(
+          (a, b) =>
+            (a.authoredAt ?? "").localeCompare(b.authoredAt ?? "") || a.sha.localeCompare(b.sha),
+        );
         return { commits, totalCommits, truncated: totalCommits > commits.length };
       });
     },

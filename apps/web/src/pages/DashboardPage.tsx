@@ -69,10 +69,17 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
 
   async function handleAnalyze() {
     if (!selectedRepository) return;
-    setAnalysisLoading(true); setAnalysisError(null);
-    try { setAnalysis(await api.getCommitAnalysis(selectedRepository.githubRepoId)); }
-    catch (cause) { setAnalysisError(cause instanceof Error ? cause.message : "Could not analyze commit history."); }
-    finally { setAnalysisLoading(false); }
+    setAnalysisLoading(true);
+    setAnalysisError(null);
+    try {
+      setAnalysis(await api.getCommitAnalysis(selectedRepository.githubRepoId));
+    } catch (cause) {
+      setAnalysisError(
+        cause instanceof Error ? cause.message : "Could not analyze commit history.",
+      );
+    } finally {
+      setAnalysisLoading(false);
+    }
   }
 
   async function handleLogout() {
@@ -143,31 +150,123 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
           </section>
         )}
 
-
         {selectedRepository && (
           <section className="mb-8 rounded-2xl border border-slate-800 bg-slate-900/50 p-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
-              <div><h2 className="text-lg font-semibold">Commit history</h2><p className="mt-1 text-sm text-slate-500">Conventional Commit compliance and breaking changes.</p></div>
-              <button type="button" onClick={() => void handleAnalyze()} disabled={analysisLoading} className="rounded-lg bg-cyan-500 px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50">{analysisLoading ? "Analyzing..." : analysis ? "Re-analyze commits" : "Analyze commits"}</button>
+              <div>
+                <h2 className="text-lg font-semibold">Commit history</h2>
+                <p className="mt-1 text-sm text-slate-500">
+                  Conventional Commit compliance and breaking changes.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleAnalyze()}
+                disabled={analysisLoading}
+                className="rounded-lg bg-cyan-500 px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50"
+              >
+                {analysisLoading
+                  ? "Analyzing..."
+                  : analysis
+                    ? "Re-analyze commits"
+                    : "Analyze commits"}
+              </button>
             </div>
-            {analysisError && <p role="alert" className="mt-4 text-sm text-red-300">{analysisError}</p>}
-            {analysis && <>
-              <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <div className="rounded-lg bg-slate-950 p-3"><p className="text-xs text-slate-500">Commits</p><p className="mt-1 text-xl font-semibold">{analysis.summary.total}</p></div>
-                <div className="rounded-lg bg-slate-950 p-3"><p className="text-xs text-slate-500">Conventional</p><p className="mt-1 text-xl font-semibold">{analysis.summary.compliancePercent}%</p></div>
-                <div className="rounded-lg bg-slate-950 p-3"><p className="text-xs text-slate-500">Warnings</p><p className="mt-1 text-xl font-semibold">{analysis.summary.nonConventional}</p></div>
-                <div className="rounded-lg bg-slate-950 p-3"><p className="text-xs text-slate-500">Breaking</p><p className="mt-1 text-xl font-semibold text-amber-300">{analysis.summary.breaking}</p></div>
-              </div>
-              <p className="mt-3 text-xs text-slate-500">{analysis.latestReleaseTag ? "History since " + analysis.latestReleaseTag : "No release tag found; showing available recent history."}{analysis.truncated ? " History truncated: " + analysis.commits.length + " of at least " + analysis.totalAvailable + " commits shown." : ""}</p>
-              <div className="mt-4 max-h-[32rem] space-y-2 overflow-auto">
-                {analysis.commits.map(commit => <article key={commit.sha} className={"rounded-lg border p-3 " + (commit.isBreaking ? "border-amber-400/50 bg-amber-400/5" : "border-slate-800 bg-slate-950/60")}>
-                  <div className="flex flex-wrap items-center gap-2 text-xs"><span className={commit.compliance === "conventional" ? "text-emerald-300" : "text-amber-300"}>{commit.parseStatus}</span>{commit.isBreaking && <span className="font-semibold text-amber-300">BREAKING</span>}{commit.type && <span className="text-slate-500">{commit.type}{commit.scope ? "(" + commit.scope + ")" : ""}</span>}</div>
-                  <a href={commit.url} target="_blank" rel="noreferrer" className="mt-1 block break-words text-sm text-slate-200 hover:text-cyan-300">{commit.header || commit.message}</a>
-                  {commit.breakingChangeDescriptions.map((description,index) => <p key={index} className="mt-2 text-xs text-amber-200">{description}</p>)}
-                  {commit.compliance !== "conventional" && <p className="mt-1 text-xs text-amber-300">Non-conventional commit — warning only.</p>}
-                </article>)}
-              </div>
-            </>}
+            {analysisError && (
+              <p role="alert" className="mt-4 text-sm text-red-300">
+                {analysisError}
+              </p>
+            )}
+            {analysis && (
+              <>
+                <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <div className="rounded-lg bg-slate-950 p-3">
+                    <p className="text-xs text-slate-500">Commits</p>
+                    <p className="mt-1 text-xl font-semibold">{analysis.summary.total}</p>
+                  </div>
+                  <div className="rounded-lg bg-slate-950 p-3">
+                    <p className="text-xs text-slate-500">Conventional</p>
+                    <p className="mt-1 text-xl font-semibold">
+                      {analysis.summary.compliancePercent}%
+                    </p>
+                  </div>
+                  <div className="rounded-lg bg-slate-950 p-3">
+                    <p className="text-xs text-slate-500">Warnings</p>
+                    <p className="mt-1 text-xl font-semibold">{analysis.summary.nonConventional}</p>
+                  </div>
+                  <div className="rounded-lg bg-slate-950 p-3">
+                    <p className="text-xs text-slate-500">Breaking</p>
+                    <p className="mt-1 text-xl font-semibold text-amber-300">
+                      {analysis.summary.breaking}
+                    </p>
+                  </div>
+                </div>
+                <p className="mt-3 text-xs text-slate-500">
+                  {analysis.latestReleaseTag
+                    ? "History since " + analysis.latestReleaseTag
+                    : "No release tag found; showing available recent history."}
+                  {analysis.truncated
+                    ? " History truncated: " +
+                      analysis.commits.length +
+                      " of at least " +
+                      analysis.totalAvailable +
+                      " commits shown."
+                    : ""}
+                </p>
+                <div className="mt-4 max-h-[32rem] space-y-2 overflow-auto">
+                  {analysis.commits.map((commit) => (
+                    <article
+                      key={commit.sha}
+                      className={
+                        "rounded-lg border p-3 " +
+                        (commit.isBreaking
+                          ? "border-amber-400/50 bg-amber-400/5"
+                          : "border-slate-800 bg-slate-950/60")
+                      }
+                    >
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <span
+                          className={
+                            commit.compliance === "conventional"
+                              ? "text-emerald-300"
+                              : "text-amber-300"
+                          }
+                        >
+                          {commit.parseStatus}
+                        </span>
+                        {commit.isBreaking && (
+                          <span className="font-semibold text-amber-300">BREAKING</span>
+                        )}
+                        {commit.type && (
+                          <span className="text-slate-500">
+                            {commit.type}
+                            {commit.scope ? "(" + commit.scope + ")" : ""}
+                          </span>
+                        )}
+                      </div>
+                      <a
+                        href={commit.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="mt-1 block break-words text-sm text-slate-200 hover:text-cyan-300"
+                      >
+                        {commit.header || commit.message}
+                      </a>
+                      {commit.breakingChangeDescriptions.map((description, index) => (
+                        <p key={index} className="mt-2 text-xs text-amber-200">
+                          {description}
+                        </p>
+                      ))}
+                      {commit.compliance !== "conventional" && (
+                        <p className="mt-1 text-xs text-amber-300">
+                          Non-conventional commit — warning only.
+                        </p>
+                      )}
+                    </article>
+                  ))}
+                </div>
+              </>
+            )}
           </section>
         )}
 

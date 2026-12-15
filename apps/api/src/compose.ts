@@ -52,7 +52,12 @@ export function composeApp(config: Config): Express {
     githubFor,
   });
 
-  const commitHistoryService = createCommitHistoryService({ tokens, selections, cipher, githubFor });
+  const commitHistoryService = createCommitHistoryService({
+    tokens,
+    selections,
+    cipher,
+    githubFor,
+  });
 
   const readinessService = createReadinessService({
     tokens,
