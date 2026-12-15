@@ -1,0 +1,232 @@
+import { z } from "zod";
+import {
+  meResponseSchema,
+  repositoryItemSchema,
+  repositoryListQuerySchema,
+  repositoryListResponseSchema,
+  selectRepositoryBodySchema,
+} from "./api-schemas.js";
+import { SESSION_COOKIE } from "./cookies.js";
+
+export const API_VERSION = "0.1.0";
+
+export interface OpenApiDocument {
+  readonly openapi: "3.1.0";
+  readonly info: {
+    readonly title: string;
+    readonly version: string;
+    readonly description: string;
+  };
+  readonly paths: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
+  readonly components: {
+    readonly schemas: Readonly<Record<string, unknown>>;
+    readonly securitySchemes: Readonly<Record<string, unknown>>;
+  };
+}
+
+/** The shape of every API error. It matches sendError in http-errors.ts. */
+const apiErrorSchema = z.object({
+  error: z.object({ code: z.string(), message: z.string() }),
+});
+
+/** JSON Schema made from a Zod schema. OpenAPI 3.1 sets the dialect itself, so $schema is dropped. */
+function jsonSchemaOf(schema: z.ZodType): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(z.toJSONSchema(schema)).filter(([key]) => key !== "$schema"),
+  );
+}
+
+function ref(name: string): { $ref: string } {
+  return { $ref: `#/components/schemas/${name}` };
+}
+
+function jsonContent(schemaName: string) {
+  return { content: { "application/json": { schema: ref(schemaName) } } };
+}
+
+function errorResponse(description: string) {
+  return { description, ...jsonContent("ApiError") };
+}
+
+const signedIn = [{ cookieAuth: [] }];
+
+const unauthorized = errorResponse(
+  "Not signed in, or GitHub access was revoked (sign_in_required, token_revoked). Sign in again.",
+);
+const githubFailure = errorResponse(
+  "GitHub is limiting requests or is not available (github_rate_limited, github_unavailable).",
+);
+const rateLimited = errorResponse("Too many requests (rate_limited). Try again later.");
+
+/** Builds the OpenAPI document. Data schemas come from the Zod schemas the routes already use. */
+export function buildOpenApiDocument(): OpenApiDocument {
+  return {
+    openapi: "3.1.0",
+    info: {
+      title: "ShipSafe API",
+      version: API_VERSION,
+      description:
+        "ShipSafe checks whether a repository is ready to release. Sign in with GitHub in the browser first: the API uses a session cookie. Errors always look like { error: { code, message } }. An unexpected failure returns 500 internal_error.",
+    },
+    paths: {
+      "/health": {
+        get: {
+          tags: ["System"],
+          summary: "Health check",
+          responses: {
+            "200": {
+              description: "The API is running.",
+              content: {
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    properties: { status: { const: "ok" } },
+                    required: ["status"],
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      "/auth/github": {
+        get: {
+          tags: ["Auth"],
+          summary: "Start GitHub sign-in",
+          description:
+            "Sets a short-lived OAuth state cookie and redirects to GitHub. Open it in a browser: it is not a JSON endpoint.",
+          responses: {
+            "302": {
+              description: "Redirect to GitHub's authorization page.",
+              headers: { Location: { schema: { type: "string" } } },
+            },
+            "429": rateLimited,
+          },
+        },
+      },
+      "/auth/github/callback": {
+        get: {
+          tags: ["Auth"],
+          summary: "Finish GitHub sign-in",
+          description:
+            "GitHub redirects here. The state is checked against the state cookie. On success a session cookie is set. The browser is always redirected: to the web app on success, or to /sign-in?error=<code> on failure.",
+          parameters: [
+            {
+              name: "code",
+              in: "query",
+              required: false,
+              schema: { type: "string", minLength: 1, maxLength: 512 },
+            },
+            {
+              name: "state",
+              in: "query",
+              required: false,
+              schema: { type: "string", minLength: 1, maxLength: 512 },
+            },
+            {
+              name: "error",
+              in: "query",
+              required: false,
+              schema: { type: "string", maxLength: 100 },
+            },
+          ],
+          responses: {
+            "302": {
+              description: "Redirect to the web app.",
+              headers: { Location: { schema: { type: "string" } } },
+            },
+            "429": rateLimited,
+          },
+        },
+      },
+      "/auth/logout": {
+        post: {
+          tags: ["Auth"],
+          summary: "Sign out",
+          description:
+            "Ends the session and clears the session cookie. POST only, so a link on another site cannot sign someone out.",
+          responses: {
+            "204": { description: "Signed out. Also returned when there was no session." },
+            "429": rateLimited,
+          },
+        },
+      },
+      "/api/me": {
+        get: {
+          tags: ["User"],
+          summary: "The signed-in user",
+          security: signedIn,
+          responses: {
+            "200": { description: "The signed-in user.", ...jsonContent("Me") },
+            "401": unauthorized,
+          },
+        },
+      },
+      "/api/repositories": {
+        get: {
+          tags: ["Repositories"],
+          summary: "List repositories you can release from",
+          description:
+            "Read live from GitHub: only repositories where you can push. At most 300 repositories are read, so a very large account may not see them all.",
+          security: signedIn,
+          parameters: [
+            {
+              name: "query",
+              in: "query",
+              required: false,
+              description: "Case-insensitive text that the full name (owner/name) must contain.",
+              schema: jsonSchemaOf(repositoryListQuerySchema.shape.query),
+            },
+          ],
+          responses: {
+            "200": { description: "The matching repositories.", ...jsonContent("RepositoryList") },
+            "400": errorResponse("Invalid query (invalid_query)."),
+            "401": unauthorized,
+            "502": githubFailure,
+          },
+        },
+      },
+      "/api/repositories/select": {
+        post: {
+          tags: ["Repositories"],
+          summary: "Select a repository",
+          description:
+            "Saves the repository for the signed-in user. Name and default branch are read from GitHub, never from the request. Selecting the same repository again only refreshes them.",
+          security: signedIn,
+          requestBody: {
+            required: true,
+            content: { "application/json": { schema: ref("SelectRepositoryRequest") } },
+          },
+          responses: {
+            "200": { description: "The selected repository.", ...jsonContent("RepositoryItem") },
+            "400": errorResponse(
+              "Invalid body (invalid_body). Send JSON with a githubRepoId string.",
+            ),
+            "401": unauthorized,
+            "404": errorResponse(
+              "Not in your list, or you cannot push to it (repository_not_found).",
+            ),
+            "502": githubFailure,
+          },
+        },
+      },
+    },
+    components: {
+      schemas: {
+        Me: jsonSchemaOf(meResponseSchema),
+        RepositoryItem: jsonSchemaOf(repositoryItemSchema),
+        RepositoryList: jsonSchemaOf(repositoryListResponseSchema),
+        SelectRepositoryRequest: jsonSchemaOf(selectRepositoryBodySchema),
+        ApiError: jsonSchemaOf(apiErrorSchema),
+      },
+      securitySchemes: {
+        cookieAuth: {
+          type: "apiKey",
+          in: "cookie",
+          name: SESSION_COOKIE,
+          description: "Session cookie set after signing in with GitHub (/auth/github).",
+        },
+      },
+    },
+  };
+}
