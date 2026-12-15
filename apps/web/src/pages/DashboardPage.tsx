@@ -80,16 +80,18 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
       const result = await api.getCommitAnalysis(selectedRepository.githubRepoId);
       setAnalysis(result);
       setChangelogLoading(true);
-      const draft = await api.generateChangelog(result.commits);
-      setGeneratedChangelog(draft.markdown);
-      setChangelogText((current) => (changelogEdited ? current : draft.markdown));
-      setChangelogError(null);
+      try {
+        const draft = await api.generateChangelog(result.commits);
+        setGeneratedChangelog(draft.markdown);
+        setChangelogText((current) => (changelogEdited ? current : draft.markdown));
+        setChangelogError(null);
+      } catch (cause) {
+        setChangelogError(cause instanceof Error ? cause.message : "Could not generate changelog.");
+      }
     } catch (cause) {
       setAnalysisError(
         cause instanceof Error ? cause.message : "Could not analyze commit history.",
       );
-    } catch (cause) {
-      setChangelogError(cause instanceof Error ? cause.message : "Could not generate changelog.");
     } finally {
       setChangelogLoading(false);
       setAnalysisLoading(false);
