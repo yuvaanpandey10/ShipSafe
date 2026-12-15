@@ -1,12 +1,12 @@
 import { config as loadDotenv } from "dotenv";
-import { createApp } from "./app.js";
+import { composeApp } from "./compose.js";
 import { ConfigError, loadConfig } from "./config/env.js";
 
 loadDotenv({ quiet: true });
 
 try {
   const config = loadConfig();
-  createApp().listen(config.port, () => {
+  composeApp(config).listen(config.port, () => {
     console.log(`ShipSafe API listening on http://localhost:${config.port}`);
   });
 } catch (error) {
