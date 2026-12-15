@@ -1,10 +1,90 @@
-import { Router } from "express";
+import { Router, type NextFunction, type Response } from "express";
+import {
+  GitHubApiError,
+  RepositoryServiceError,
+  type RepositoryListItem,
+  type RepositoryService,
+} from "../services/repository-service.js";
 import type { SessionService } from "../services/session-service.js";
-import { meResponseSchema } from "./api-schemas.js";
+import {
+  meResponseSchema,
+  repositoryItemSchema,
+  repositoryListQuerySchema,
+  repositoryListResponseSchema,
+  selectRepositoryBodySchema,
+} from "./api-schemas.js";
+import { sendError } from "./http-errors.js";
 import { getAuth, requireAuth } from "./require-auth.js";
 
 export interface ApiRouterDeps {
   readonly sessionService: SessionService;
+  readonly repositoryService: RepositoryService;
+}
+
+interface MappedError {
+  readonly status: number;
+  readonly code: string;
+  readonly message: string;
+}
+
+function mapRepositoryError(error: unknown): MappedError | null {
+  if (error instanceof RepositoryServiceError) {
+    if (error.code === "sign_in_required") {
+      return {
+        status: 401,
+        code: "sign_in_required",
+        message: "Sign in again to continue.",
+      };
+    }
+    return { status: 404, code: "repository_not_found", message: "Repository not found." };
+  }
+  if (error instanceof GitHubApiError) {
+    switch (error.code) {
+      case "token_revoked":
+        return {
+          status: 401,
+          code: "token_revoked",
+          message: "GitHub access was revoked. Sign in again.",
+        };
+      case "rate_limited":
+        return {
+          status: 502,
+          code: "github_rate_limited",
+          message: "GitHub is limiting requests. Try again later.",
+        };
+      case "github_unavailable":
+        return {
+          status: 502,
+          code: "github_unavailable",
+          message: "GitHub is not available. Try again later.",
+        };
+    }
+  }
+  return null;
+}
+
+/** Known failures get a safe JSON answer. Anything else goes to the error handler (500). */
+function failRepositoryRequest(error: unknown, res: Response, next: NextFunction): void {
+  const mapped = mapRepositoryError(error);
+  if (mapped === null) {
+    next(error);
+    return;
+  }
+  if (error instanceof GitHubApiError && mapped.status === 502) {
+    // Class name only: never the message, a token or anything GitHub sent back.
+    console.error("GitHub request failed:", error.name);
+  }
+  sendError(res, mapped.status, mapped.code, mapped.message);
+}
+
+/** Explicit fields only, with the BigInt turned into a string. */
+function toWireItem(item: RepositoryListItem): unknown {
+  return {
+    githubRepoId: item.githubRepoId.toString(),
+    fullName: item.fullName,
+    defaultBranch: item.defaultBranch,
+    selected: item.selected,
+  };
 }
 
 export function createApiRouter(deps: ApiRouterDeps): Router {
@@ -28,6 +108,37 @@ export function createApiRouter(deps: ApiRouterDeps): Router {
         avatarUrl: user.avatarUrl,
       }),
     );
+  });
+
+  router.get("/repositories", async (req, res, next) => {
+    const query = repositoryListQuerySchema.safeParse(req.query);
+    if (!query.success) {
+      sendError(res, 400, "invalid_query", "Invalid query.");
+      return;
+    }
+    const { user } = getAuth(res);
+    try {
+      const items = await deps.repositoryService.list(user, query.data.query);
+      res.json(repositoryListResponseSchema.parse({ repositories: items.map(toWireItem) }));
+    } catch (error) {
+      failRepositoryRequest(error, res, next);
+    }
+  });
+
+  // State-changing, so POST only (the session cookie is SameSite=Lax).
+  router.post("/repositories/select", async (req, res, next) => {
+    const body = selectRepositoryBodySchema.safeParse(req.body);
+    if (!body.success) {
+      sendError(res, 400, "invalid_body", "Body must be JSON with a githubRepoId string.");
+      return;
+    }
+    const { user } = getAuth(res);
+    try {
+      const item = await deps.repositoryService.select(user, BigInt(body.data.githubRepoId));
+      res.json(repositoryItemSchema.parse(toWireItem(item)));
+    } catch (error) {
+      failRepositoryRequest(error, res, next);
+    }
   });
 
   return router;

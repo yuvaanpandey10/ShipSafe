@@ -6,6 +6,9 @@ import type { GitHubClient, GitHubRepository } from "../integrations/github/gith
 import { TokenDecryptionError, type TokenCipher } from "../security/token-cipher.js";
 import { tokenContext } from "./auth-service.js";
 
+/** Re-exported so routes can map GitHub failures without importing from integrations. */
+export { GitHubApiError } from "../integrations/github/github-client.js";
+
 export type RepositoryServiceErrorCode = "sign_in_required" | "repository_not_found";
 
 /** A user-facing failure. The message holds only the code. GitHub failures are not wrapped. */

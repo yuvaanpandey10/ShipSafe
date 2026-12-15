@@ -44,6 +44,10 @@ async function start(
   const app = createApp({
     authService,
     sessionService,
+    repositoryService: {
+      list: () => Promise.reject(new Error("unused")),
+      select: () => Promise.reject(new Error("unused")),
+    },
     webBaseUrl: WEB,
     secureCookies: options.secure ?? false,
   });
