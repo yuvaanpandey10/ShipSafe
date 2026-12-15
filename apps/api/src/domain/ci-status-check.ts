@@ -1,12 +1,7 @@
 import type { ReadinessCheckResult } from "./readiness-check.js";
 
 export type GitHubCheckRunStatus =
-  | "queued"
-  | "in_progress"
-  | "completed"
-  | "waiting"
-  | "requested"
-  | "pending";
+  "queued" | "in_progress" | "completed" | "waiting" | "requested" | "pending";
 
 export type GitHubCommitStatusState = "pending" | "success" | "failure" | "error";
 
@@ -57,17 +52,15 @@ export function evaluateCiStatus(snapshot: CiStatusSnapshot): ReadinessCheckResu
 
   const hasFailure =
     commitStatuses.some(({ state }) => state === "failure" || state === "error") ||
-    checkRuns.some(
-      ({ status, conclusion }) =>
-        status === "completed" && conclusion !== "success",
-    );
+    checkRuns.some(({ status, conclusion }) => status === "completed" && conclusion !== "success");
 
   if (hasFailure) {
     return {
       id: "ci-status",
       status: "fail",
       severity: "blocking",
-      message: "One or more CI checks did not succeed for this commit. Fix the failures before releasing.",
+      message:
+        "One or more CI checks did not succeed for this commit. Fix the failures before releasing.",
       acknowledgmentRequired: false,
     };
   }
@@ -81,7 +74,8 @@ export function evaluateCiStatus(snapshot: CiStatusSnapshot): ReadinessCheckResu
       id: "ci-status",
       status: "fail",
       severity: "blocking",
-      message: "CI is still running for this commit. Wait for every check to finish successfully before releasing.",
+      message:
+        "CI is still running for this commit. Wait for every check to finish successfully before releasing.",
       acknowledgmentRequired: false,
     };
   }

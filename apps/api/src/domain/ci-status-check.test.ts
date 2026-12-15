@@ -21,9 +21,11 @@ describe("evaluateCiStatus", () => {
   });
 
   it.each(["failure", "error"] as const)("blocks a commit status of %s", (state) => {
-    expect(
-      evaluateCiStatus({ checkRuns: [], commitStatuses: [{ state }] }),
-    ).toMatchObject({ status: "fail", severity: "blocking", acknowledgmentRequired: false });
+    expect(evaluateCiStatus({ checkRuns: [], commitStatuses: [{ state }] })).toMatchObject({
+      status: "fail",
+      severity: "blocking",
+      acknowledgmentRequired: false,
+    });
   });
 
   it.each(["failure", "timed_out", "cancelled", "action_required", "neutral", "skipped", null])(
