@@ -8,6 +8,7 @@ import { githubUserSchema } from "./user-schema.js";
 const TIMEOUT_MS = 10_000;
 const REPOSITORIES_PER_PAGE = 100;
 const MAX_REPOSITORY_PAGES = 3;
+const MAX_COMMIT_PAGES = 3;
 
 const repositoryCache = new GitHubReadCache<readonly GitHubRepository[]>();
 
@@ -79,6 +80,26 @@ export interface GitHubCommitCi {
   }[];
 }
 
+export interface GitHubCommitHistoryItem {
+  readonly sha: string;
+  readonly message: string;
+  readonly authorName: string | null;
+  readonly authoredAt: string | null;
+  readonly htmlUrl: string;
+}
+export interface GitHubCommitHistory {
+  readonly commits: readonly GitHubCommitHistoryItem[];
+  readonly totalCommits: number;
+  readonly truncated: boolean;
+}
+const githubHistoryCommitSchema = z.object({
+  sha: z.string().regex(/^[0-9a-f]{40}$/i),
+  html_url: z.string().url(),
+  commit: z.object({
+    message: z.string(),
+    author: z.object({ name: z.string().nullable(), date: z.string().nullable() }).nullable(),
+  }),
+});
 export interface GitHubClient {
   getAuthenticatedUser(): Promise<GitHubUser>;
   listRepositories(): Promise<GitHubRepository[]>;
@@ -87,6 +108,7 @@ export interface GitHubClient {
   getLatestReleaseTag(owner: string, repo: string): Promise<string | null>;
   releaseTagExists(owner: string, repo: string, tag: string): Promise<boolean>;
   compareCommitCount(owner: string, repo: string, base: string, head: string): Promise<number>;
+  getCommitHistory(owner: string, repo: string, branch: string, sinceTag: string | null): Promise<GitHubCommitHistory>;
 }
 
 export interface GitHubClientOptions {
@@ -366,6 +388,37 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
 
         return true;
       }, false);
+    },
+
+    getCommitHistory(owner, repo, branch, sinceTag) {
+      return call(async () => {
+        const commits: GitHubCommitHistoryItem[] = [];
+        let totalCommits = 0;
+        for (let page = 1; page <= MAX_COMMIT_PAGES; page += 1) {
+          let raw: unknown[];
+          if (sinceTag === null) {
+            const response = await octokit.rest.repos.listCommits({ owner, repo, sha: branch, per_page: 100, page });
+            raw = response.data;
+            if (page === 1) totalCommits = raw.length;
+          } else {
+            const response = await octokit.rest.repos.compareCommitsWithBasehead({
+              owner, repo, basehead: `${sinceTag}...${branch}`, per_page: 100, page,
+            });
+            raw = response.data.commits;
+            totalCommits = response.data.total_commits;
+          }
+          const parsed = z.array(githubHistoryCommitSchema).safeParse(raw);
+          if (!parsed.success) throw new GitHubApiError("github_unavailable");
+          for (const item of parsed.data) commits.push({
+            sha: item.sha, message: item.commit.message, authorName: item.commit.author?.name ?? null,
+            authoredAt: item.commit.author?.date ?? null, htmlUrl: item.html_url,
+          });
+          if (raw.length < 100) break;
+        }
+        if (sinceTag === null) totalCommits = commits.length;
+        commits.sort((a, b) => (a.authoredAt ?? "").localeCompare(b.authoredAt ?? "") || a.sha.localeCompare(b.sha));
+        return { commits, totalCommits, truncated: totalCommits > commits.length };
+      });
     },
 
     compareCommitCount(owner, repo, base, head) {
