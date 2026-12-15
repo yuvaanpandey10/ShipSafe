@@ -76,7 +76,9 @@ describe("session purge scheduler", () => {
   });
 
   it("logs a generic error and continues scheduling when a purge fails", async () => {
-    const purgeExpired = vi.fn<() => Promise<number>>().mockRejectedValue(new Error("database detail"));
+    const purgeExpired = vi
+      .fn<() => Promise<number>>()
+      .mockRejectedValue(new Error("database detail"));
     const logError = vi.fn();
     const fakeTimer = createFakeTimer();
     const scheduler = createSessionPurgeScheduler({
