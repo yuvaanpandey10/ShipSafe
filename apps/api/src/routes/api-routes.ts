@@ -1,5 +1,6 @@
 import { Router, type NextFunction, type Response } from "express";
 import { z } from "zod";
+import { buildChangelog } from "../domain/changelog.js";
 import {
   CommitHistoryServiceError,
   type CommitHistoryService,
@@ -127,6 +128,26 @@ export function createApiRouter(deps: ApiRouterDeps): Router {
     } catch (error) {
       failRepositoryRequest(error, res, next);
     }
+  });
+
+  router.post("/changelog", (req, res) => {
+    const commitSchema = z.object({
+      sha: z.string(),
+      url: z.string(),
+      header: z.string(),
+      message: z.string(),
+      type: z.string().nullable(),
+      description: z.string().nullable(),
+      compliance: z.string(),
+      isBreaking: z.boolean(),
+      breakingChangeDescriptions: z.array(z.string()),
+    });
+    const body = z.object({ commits: z.array(commitSchema) }).safeParse(req.body);
+    if (!body.success) {
+      sendError(res, 400, "invalid_body", "Provide a valid commit list.");
+      return;
+    }
+    res.json({ markdown: buildChangelog(body.data.commits) });
   });
 
   router.get("/me", (_req, res) => {
