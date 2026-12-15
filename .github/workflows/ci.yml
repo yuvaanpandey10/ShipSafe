@@ -1,4 +1,4 @@
-name: CI
+﻿name: CI
 
 on:
   pull_request:
@@ -40,6 +40,22 @@ jobs:
     name: Verify
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      DATABASE_URL: postgresql://user:password@localhost:5432/shipsafe
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: user
+          POSTGRES_PASSWORD: password
+          POSTGRES_DB: shipsafe
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U user -d shipsafe"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -51,12 +67,10 @@ jobs:
       - run: pnpm format:check
       - run: pnpm lint
       - name: Generate Prisma client
-        env:
-          DATABASE_URL: postgresql://user:password@localhost:5432/shipsafe
         run: pnpm -C apps/api db:generate
       - run: pnpm typecheck
       - run: pnpm build
       - name: Validate Prisma schema
-        env:
-          DATABASE_URL: postgresql://user:password@localhost:5432/shipsafe
         run: pnpm -C apps/api db:validate
+      - name: Run tests
+        run: pnpm test
