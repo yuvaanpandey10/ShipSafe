@@ -1,4 +1,5 @@
 import { Octokit } from "@octokit/rest";
+import { GitHubReadCache, githubTokenFingerprint } from "./github-read-cache.js";
 import type { GitHubUser } from "./oauth-client.js";
 import { githubRepositorySchema } from "./repository-schema.js";
 import { githubUserSchema } from "./user-schema.js";
@@ -7,6 +8,12 @@ const TIMEOUT_MS = 10_000;
 const REPOSITORIES_PER_PAGE = 100;
 /** Hard cap: at most 300 repositories are read for one request. */
 const MAX_REPOSITORY_PAGES = 3;
+const repositoryCache = new GitHubReadCache<readonly GitHubRepository[]>();
+
+/** Invalidate one identity's cached repository list before a fresh re-check. */
+export function invalidateGitHubReadCache(accessToken: string): void {
+  repositoryCache.delete(`repositories:${githubTokenFingerprint(accessToken)}`);
+}
 
 export type GitHubApiErrorCode = "token_revoked" | "rate_limited" | "github_unavailable";
 
@@ -141,6 +148,7 @@ function toGitHubApiError(error: unknown): GitHubApiError {
 
 /** The only place in ShipSafe that talks to Octokit. */
 export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
+  const repositoryCacheKey = `repositories:${githubTokenFingerprint(options.accessToken)}`;
   const fetchFn = options.fetch ?? fetch;
   const octokit = new Octokit({
     auth: options.accessToken,
@@ -176,6 +184,11 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
     },
 
     listRepositories() {
+      const cached = repositoryCache.get(repositoryCacheKey);
+      if (cached !== undefined) {
+        return Promise.resolve(cached.map((repository) => ({ ...repository })));
+      }
+
       return call(async () => {
         const repositories: GitHubRepository[] = [];
         let pages = 0;
@@ -205,6 +218,10 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
             break;
           }
         }
+        repositoryCache.set(
+          repositoryCacheKey,
+          repositories.map((repository) => ({ ...repository })),
+        );
         return repositories;
       });
     },
