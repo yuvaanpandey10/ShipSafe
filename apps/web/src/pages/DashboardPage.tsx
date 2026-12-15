@@ -159,7 +159,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
               <span>{error}</span>
               <button
                 type="button"
-                onClick={() => setQuery((current) => `${current}`)}
+                onClick={() => window.location.reload()}
                 className="font-medium text-red-100 underline underline-offset-4"
               >
                 Try again
