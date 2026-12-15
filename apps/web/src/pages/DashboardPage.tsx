@@ -16,6 +16,11 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   const [analysis, setAnalysis] = useState<CommitAnalysis | null>(null);
   const [analysisLoading, setAnalysisLoading] = useState(false);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
+  const [generatedChangelog, setGeneratedChangelog] = useState("");
+  const [changelogText, setChangelogText] = useState("");
+  const [changelogEdited, setChangelogEdited] = useState(false);
+  const [changelogLoading, setChangelogLoading] = useState(false);
+  const [changelogError, setChangelogError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -72,12 +77,21 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
     setAnalysisLoading(true);
     setAnalysisError(null);
     try {
-      setAnalysis(await api.getCommitAnalysis(selectedRepository.githubRepoId));
+      const result = await api.getCommitAnalysis(selectedRepository.githubRepoId);
+      setAnalysis(result);
+      setChangelogLoading(true);
+      const draft = await api.generateChangelog(result.commits);
+      setGeneratedChangelog(draft.markdown);
+      setChangelogText((current) => (changelogEdited ? current : draft.markdown));
+      setChangelogError(null);
     } catch (cause) {
       setAnalysisError(
         cause instanceof Error ? cause.message : "Could not analyze commit history.",
       );
+    } catch (cause) {
+      setChangelogError(cause instanceof Error ? cause.message : "Could not generate changelog.");
     } finally {
+      setChangelogLoading(false);
       setAnalysisLoading(false);
     }
   }
@@ -267,6 +281,44 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                 </div>
               </>
             )}
+          </section>
+        )}
+
+        {analysis && (
+          <section className="mb-8 rounded-2xl border border-slate-800 bg-slate-900/50 p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-semibold">Changelog draft</h2>
+                <p className="mt-1 text-sm text-slate-500">Edit the generated Markdown before using it in a release.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setChangelogText(generatedChangelog);
+                  setChangelogEdited(false);
+                  setChangelogError(null);
+                }}
+                disabled={changelogLoading || !generatedChangelog}
+                className="rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 disabled:opacity-50"
+              >
+                Regenerate / discard edits
+              </button>
+            </div>
+            {changelogLoading && <p className="mt-3 text-sm text-slate-400">Generating draft...</p>}
+            {changelogError && <p role="alert" className="mt-3 text-sm text-red-300">{changelogError}</p>}
+            <textarea
+              aria-label="Editable changelog Markdown"
+              value={changelogText}
+              onChange={(event) => {
+                setChangelogText(event.target.value);
+                setChangelogEdited(true);
+              }}
+              rows={14}
+              className="mt-4 w-full rounded-lg border border-slate-700 bg-slate-950 p-4 font-mono text-sm text-slate-200 outline-none focus:border-cyan-500"
+            />
+            <p className="mt-2 text-xs text-slate-500">
+              {changelogEdited ? "Your edits are preserved when commit analysis runs again." : "Generated draft — edit this text to customize the changelog."}
+            </p>
           </section>
         )}
 
