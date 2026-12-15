@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { githubUserSchema } from "./user-schema.js";
 
 const AUTHORIZE_URL = "https://github.com/login/oauth/authorize";
 const TOKEN_URL = "https://github.com/login/oauth/access_token";
@@ -52,11 +53,6 @@ export interface GitHubOAuthClientOptions {
 
 const tokenSuccessSchema = z.object({ access_token: z.string().min(1) });
 const tokenFailureSchema = z.object({ error: z.string() });
-const userSchema = z.object({
-  id: z.number().int().positive(),
-  login: z.string().min(1),
-  avatar_url: z.string().min(1),
-});
 
 export function createGitHubOAuthClient(options: GitHubOAuthClientOptions): GitHubOAuthClient {
   const fetchFn = options.fetch ?? fetch;
@@ -133,7 +129,7 @@ export function createGitHubOAuthClient(options: GitHubOAuthClientOptions): GitH
       if (!response.ok) {
         throw new GitHubOAuthError("user_fetch_failed");
       }
-      const parsed = userSchema.safeParse(await readJson(response));
+      const parsed = githubUserSchema.safeParse(await readJson(response));
       if (!parsed.success) {
         throw new GitHubOAuthError("unexpected_response");
       }
