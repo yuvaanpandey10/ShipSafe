@@ -6,10 +6,14 @@ import { createSelectionRepository } from "./data/selection-repository.js";
 import { createSessionRepository } from "./data/session-repository.js";
 import { createTokenRepository } from "./data/token-repository.js";
 import { createUserRepository } from "./data/user-repository.js";
-import { createGitHubClient } from "./integrations/github/github-client.js";
+import {
+  createGitHubClient,
+  invalidateGitHubReadCache,
+} from "./integrations/github/github-client.js";
 import { createGitHubOAuthClient } from "./integrations/github/oauth-client.js";
 import { TokenCipher } from "./security/token-cipher.js";
 import { createAuthService } from "./services/auth-service.js";
+import { createReadinessService } from "./services/readiness-service.js";
 import { createRepositoryService } from "./services/repository-service.js";
 import { createSessionPurgeScheduler } from "./services/session-purge-scheduler.js";
 import { createSessionService } from "./services/session-service.js";
@@ -17,9 +21,16 @@ import { createSessionService } from "./services/session-service.js";
 /** The one place where the real pieces are wired together. */
 export function composeApp(config: Config): Express {
   const prisma = createPrismaClient(config.databaseUrl);
-  const sessionService = createSessionService({ sessions: createSessionRepository(prisma) });
-  const sessionPurgeScheduler = createSessionPurgeScheduler({ sessions: sessionService });
+  const sessionService = createSessionService({
+    sessions: createSessionRepository(prisma),
+  });
+  const sessionPurgeScheduler = createSessionPurgeScheduler({
+    sessions: sessionService,
+  });
   const cipher = new TokenCipher(config.tokenEncryptionKey);
+  const tokens = createTokenRepository(prisma);
+  const selections = createSelectionRepository(prisma);
+
   const authService = createAuthService({
     oauth: createGitHubOAuthClient({
       clientId: config.github.clientId,
@@ -30,21 +41,35 @@ export function composeApp(config: Config): Express {
     users: createUserRepository(prisma),
     sessions: sessionService,
   });
+
+  const githubFor = (accessToken: string) => createGitHubClient({ accessToken });
+
   const repositoryService = createRepositoryService({
-    tokens: createTokenRepository(prisma),
-    selections: createSelectionRepository(prisma),
+    tokens,
+    selections,
     cipher,
-    githubFor: (accessToken) => createGitHubClient({ accessToken }),
+    githubFor,
   });
+
+  const readinessService = createReadinessService({
+    tokens,
+    selections,
+    cipher,
+    githubFor,
+    invalidateGitHubCache: invalidateGitHubReadCache,
+  });
+
   const app = createApp({
     authService,
     sessionService,
     repositoryService,
+    readinessService,
     webBaseUrl: config.webBaseUrl,
     trustProxyHops: config.trustProxyHops,
     // Plain http://localhost cannot carry Secure cookies in every browser, so only production is Secure.
     secureCookies: config.nodeEnv === "production",
   });
+
   sessionPurgeScheduler.start();
   return app;
 }
