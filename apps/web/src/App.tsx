@@ -1,11 +1,74 @@
-import { SHARED_PACKAGE_NAME } from "@shipsafe/shared";
+﻿import { useCallback, useEffect, useState } from "react";
+import { ApiError, api, type User } from "./api/client";
+import DashboardPage from "./pages/DashboardPage";
+import SignInPage from "./pages/SignInPage";
 
 export default function App() {
-  return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-2 bg-slate-950 text-slate-100">
-      <h1 className="text-4xl font-bold">ShipSafe</h1>
-      <p className="text-slate-400">Ship releases safely. Nothing publishes without you.</p>
-      <p className="text-xs text-slate-600">shared package: {SHARED_PACKAGE_NAME}</p>
-    </main>
-  );
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadUser = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const currentUser = await api.getMe();
+      setUser(currentUser);
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 401) {
+        setUser(null);
+      } else {
+        setError(cause instanceof Error ? cause.message : "Unable to connect to ShipSafe.");
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadUser();
+  }, [loadUser]);
+
+  async function handleLogout() {
+    await api.logout();
+    setUser(null);
+    setError(null);
+  }
+
+  if (loading) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-300">
+        <div className="text-center">
+          <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-slate-700 border-t-cyan-400" />
+          <p className="mt-4 text-sm">Loading ShipSafe...</p>
+        </div>
+      </main>
+    );
+  }
+
+  if (error) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-slate-950 px-6 text-slate-100">
+        <section className="max-w-md text-center">
+          <h1 className="text-2xl font-bold">Unable to connect</h1>
+          <p className="mt-3 text-sm text-slate-400">{error}</p>
+          <button
+            type="button"
+            onClick={() => void loadUser()}
+            className="mt-6 rounded-lg bg-cyan-400 px-5 py-2.5 font-semibold text-slate-950 hover:bg-cyan-300"
+          >
+            Try again
+          </button>
+        </section>
+      </main>
+    );
+  }
+
+  if (!user) {
+    const signInError = new URLSearchParams(window.location.search).get("error");
+    return <SignInPage error={signInError} />;
+  }
+
+  return <DashboardPage user={user} onLogout={handleLogout} />;
 }
