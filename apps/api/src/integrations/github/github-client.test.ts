@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { GitHubApiError, createGitHubClient } from "./github-client.js";
+import { beforeEach, describe, expect, it } from "vitest";
+import { GitHubApiError, createGitHubClient, invalidateGitHubReadCache } from "./github-client.js";
 
 const TOKEN = "gho_test_token_value";
 
@@ -142,6 +142,9 @@ function nextLink(page: number): Record<string, string> {
 }
 
 describe("createGitHubClient.listRepositories", () => {
+  beforeEach(() => {
+    invalidateGitHubReadCache(TOKEN);
+  });
   it("maps repositories and works out who can push", async () => {
     const { client } = clientResponding(() =>
       jsonResponse(200, [
@@ -279,5 +282,99 @@ describe("GitHub rate-limit metadata", () => {
 
     expect(failure.code).toBe("rate_limited");
     expect(failure.rateLimit).toBeNull();
+  });
+});
+
+describe("GitHub repository read cache integration", () => {
+  it("reuses successful repository results across client instances", async () => {
+    invalidateGitHubReadCache(TOKEN);
+
+    const first = clientResponding(() =>
+      jsonResponse(200, [repo(101, "octocat/cached", { push: true })]),
+    );
+    const second = clientResponding(() =>
+      jsonResponse(200, [repo(102, "octocat/should-not-be-requested")]),
+    );
+
+    const firstResult = await first.client.listRepositories();
+    const secondResult = await second.client.listRepositories();
+
+    expect(first.calls).toHaveLength(1);
+    expect(second.calls).toHaveLength(0);
+    expect(secondResult).toEqual(firstResult);
+
+    invalidateGitHubReadCache(TOKEN);
+  });
+
+  it("does not cache failed GitHub responses", async () => {
+    invalidateGitHubReadCache(TOKEN);
+
+    const failed = clientResponding(() => jsonResponse(500, { message: "temporary failure" }));
+    const successful = clientResponding(() => jsonResponse(200, [repo(103, "octocat/recovered")]));
+
+    await expect(failed.client.listRepositories()).rejects.toMatchObject({
+      code: "github_unavailable",
+    });
+
+    const result = await successful.client.listRepositories();
+
+    expect(failed.calls).toHaveLength(1);
+    expect(successful.calls).toHaveLength(1);
+    expect(result[0]?.fullName).toBe("octocat/recovered");
+
+    invalidateGitHubReadCache(TOKEN);
+  });
+
+  it("does not cache rate-limit responses", async () => {
+    invalidateGitHubReadCache(TOKEN);
+
+    const limited = clientResponding(() => jsonResponse(429, { message: "Rate limit exceeded" }));
+    const successful = clientResponding(() => jsonResponse(200, []));
+
+    await expect(limited.client.listRepositories()).rejects.toMatchObject({
+      code: "rate_limited",
+    });
+
+    await successful.client.listRepositories();
+
+    expect(limited.calls).toHaveLength(1);
+    expect(successful.calls).toHaveLength(1);
+
+    invalidateGitHubReadCache(TOKEN);
+  });
+
+  it("fetches fresh repository data after explicit invalidation", async () => {
+    invalidateGitHubReadCache(TOKEN);
+
+    const first = clientResponding(() => jsonResponse(200, [repo(104, "octocat/old")]));
+    const refreshed = clientResponding(() => jsonResponse(200, [repo(105, "octocat/new")]));
+
+    await first.client.listRepositories();
+    invalidateGitHubReadCache(TOKEN);
+
+    const result = await refreshed.client.listRepositories();
+
+    expect(first.calls).toHaveLength(1);
+    expect(refreshed.calls).toHaveLength(1);
+    expect(result[0]?.fullName).toBe("octocat/new");
+
+    invalidateGitHubReadCache(TOKEN);
+  });
+
+  it("returns defensive copies so callers cannot mutate cached results", async () => {
+    invalidateGitHubReadCache(TOKEN);
+
+    const first = clientResponding(() => jsonResponse(200, [repo(106, "octocat/immutable")]));
+    const second = clientResponding(() => jsonResponse(200, []));
+
+    const initial = await first.client.listRepositories();
+    const cached = await second.client.listRepositories();
+
+    expect(second.calls).toHaveLength(0);
+    expect(cached).not.toBe(initial);
+    expect(cached[0]).not.toBe(initial[0]);
+    expect(cached[0]?.fullName).toBe("octocat/immutable");
+
+    invalidateGitHubReadCache(TOKEN);
   });
 });
