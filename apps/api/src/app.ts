@@ -1,5 +1,8 @@
 import express, { type Express } from "express";
+import helmet from "helmet";
 import { createAuthRouter } from "./routes/auth-routes.js";
+import { errorHandler, notFoundHandler } from "./routes/error-handlers.js";
+import { createAuthRateLimiter } from "./routes/rate-limit.js";
 import type { AuthService } from "./services/auth-service.js";
 import type { SessionService } from "./services/session-service.js";
 
@@ -14,13 +17,17 @@ export function createApp(deps: AppDeps): Express {
   const app = express();
 
   app.disable("x-powered-by");
+  app.use(helmet());
   app.use(express.json());
 
   app.get("/health", (_req, res) => {
     res.json({ status: "ok" });
   });
 
-  app.use("/auth", createAuthRouter(deps));
+  app.use("/auth", createAuthRateLimiter(), createAuthRouter(deps));
+
+  app.use(notFoundHandler);
+  app.use(errorHandler);
 
   return app;
 }
