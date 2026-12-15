@@ -1,11 +1,17 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { createApp } from "../app.js";
 import type { AuthService } from "../services/auth-service.js";
+import type { RepositoryService } from "../services/repository-service.js";
 import type { AuthenticatedSession, SessionService } from "../services/session-service.js";
 import { startServer, type RunningServer } from "../test-support/start-server.js";
 import { SESSION_COOKIE } from "./cookies.js";
 
 const running: RunningServer[] = [];
+
+const unusedRepositoryService: RepositoryService = {
+  list: () => Promise.reject(new Error("not used")),
+  select: () => Promise.reject(new Error("not used")),
+};
 
 afterEach(async () => {
   await Promise.all(running.splice(0).map((server) => server.close()));
@@ -41,6 +47,7 @@ async function start(sessionService: SessionService): Promise<string> {
   const app = createApp({
     authService,
     sessionService,
+    repositoryService: unusedRepositoryService,
     webBaseUrl: "http://localhost:5173",
     secureCookies: false,
   });

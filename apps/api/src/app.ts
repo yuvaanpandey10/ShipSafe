@@ -5,11 +5,13 @@ import { createAuthRouter } from "./routes/auth-routes.js";
 import { errorHandler, notFoundHandler } from "./routes/error-handlers.js";
 import { createAuthRateLimiter } from "./routes/rate-limit.js";
 import type { AuthService } from "./services/auth-service.js";
+import type { RepositoryService } from "./services/repository-service.js";
 import type { SessionService } from "./services/session-service.js";
 
 export interface AppDeps {
   readonly authService: AuthService;
   readonly sessionService: SessionService;
+  readonly repositoryService: RepositoryService;
   readonly webBaseUrl: string;
   readonly secureCookies: boolean;
 }
