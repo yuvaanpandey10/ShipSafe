@@ -34,6 +34,8 @@ export interface CommitAnalysis {
   truncated: boolean;
   totalAvailable: number;
 }
+export interface ChangelogDraft { markdown: string; }
+
 export interface Repository {
   githubRepoId: string;
   fullName: string;
@@ -96,6 +98,8 @@ export const api = {
   getMe: () => request<User>("/api/me"),
   getCommitAnalysis: (id: string) =>
     request<CommitAnalysis>("/api/commits?githubRepoId=" + encodeURIComponent(id)),
+  generateChangelog: (commits: CommitAnalysis["commits"]) =>
+    request<ChangelogDraft>("/api/changelog", { method: "POST", body: JSON.stringify({ commits }) }),
 
   getRepositories: (query = "") => {
     const params = new URLSearchParams();
