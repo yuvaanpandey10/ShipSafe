@@ -262,3 +262,24 @@ describe("parseConventionalCommit", () => {
     expect(parseConventionalCommit(message).message).toBe(message);
   });
 });
+
+describe("malformed breaking-change headers", () => {
+  it.each(["feat!:", "feat(api)!:", "feat!: "])(
+    "preserves the breaking marker in %s",
+    (message) => {
+      const result = parseConventionalCommit(message);
+
+      expect(result.parseStatus).toBe("malformed");
+      expect(result.compliance).toBe("non_conventional");
+      expect(result.isBreaking).toBe(true);
+    },
+  );
+
+  it("preserves both malformed header marker and breaking footer", () => {
+    const result = parseConventionalCommit("feat!:\n\nBREAKING CHANGE: API compatibility removed.");
+
+    expect(result.parseStatus).toBe("malformed");
+    expect(result.isBreaking).toBe(true);
+    expect(result.breakingChangeDescriptions).toEqual(["API compatibility removed."]);
+  });
+});

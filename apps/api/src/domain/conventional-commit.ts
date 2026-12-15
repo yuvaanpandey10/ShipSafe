@@ -1,4 +1,4 @@
-export type CommitCompliance = "conventional" | "non_conventional";
+﻿export type CommitCompliance = "conventional" | "non_conventional";
 
 export type ConventionalCommitParseStatus = "valid" | "malformed" | "non_conventional";
 
@@ -127,7 +127,8 @@ function nonConventionalResult(
     type: null,
     scope: null,
     description: null,
-    isBreaking: breakingFooter.found,
+    isBreaking:
+      breakingFooter.found || /(?:^|[ \t])(?:[a-z][a-z0-9-]*)(?:\([^()\r\n]+\))?!:/.test(header),
     breakingChangeDescriptions: breakingFooter.descriptions,
     reason,
   };
