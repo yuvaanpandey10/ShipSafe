@@ -253,7 +253,9 @@ export default function GuidedReleaseReview({
       if (savedRelease.status === "BLOCKED" || savedRelease.status === "CANCELLED") {
         clearStoredIntent(storageKey);
         setNeedsNewReview(true);
-        setError("This saved release attempt cannot be resumed. Re-analyze the repository to start a new review.");
+        setError(
+          "This saved release attempt cannot be resumed. Re-analyze the repository to start a new review.",
+        );
         return;
       }
 
