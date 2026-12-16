@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ApiError,
   api,
@@ -62,6 +62,40 @@ function newIdempotencyKey(): string {
   return window.crypto.randomUUID();
 }
 
+function readOrCreateIdempotencyKey(storageKey: string, fingerprint: string): string {
+  try {
+    const raw = window.sessionStorage.getItem(storageKey);
+    if (raw !== null) {
+      const stored: unknown = JSON.parse(raw);
+      if (
+        typeof stored === "object" &&
+        stored !== null &&
+        "fingerprint" in stored &&
+        stored.fingerprint === fingerprint &&
+        "key" in stored &&
+        typeof stored.key === "string"
+      ) {
+        return stored.key;
+      }
+    }
+
+    const key = newIdempotencyKey();
+    window.sessionStorage.setItem(storageKey, JSON.stringify({ fingerprint, key }));
+    return key;
+  } catch {
+    // Private browsing/storage restrictions must not prevent a release attempt.
+    return newIdempotencyKey();
+  }
+}
+
+function clearStoredIntent(storageKey: string): void {
+  try {
+    window.sessionStorage.removeItem(storageKey);
+  } catch {
+    // Storage is a best-effort recovery aid, never a publish dependency.
+  }
+}
+
 export default function GuidedReleaseReview({
   repository,
   analysis,
@@ -80,7 +114,34 @@ export default function GuidedReleaseReview({
   const [publishedUrl, setPublishedUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [needsNewReview, setNeedsNewReview] = useState(false);
-  const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey);
+
+  const storageKey = useMemo(
+    () => `shipsafe.release-intent:${repository.githubRepoId}`,
+    [repository.githubRepoId],
+  );
+  const intentFingerprint = useMemo(
+    () =>
+      JSON.stringify([
+        repository.githubRepoId,
+        repository.defaultBranch,
+        analysis.latestCommitSha,
+        version,
+        tag,
+        changelog,
+      ]),
+    [
+      analysis.latestCommitSha,
+      changelog,
+      repository.defaultBranch,
+      repository.githubRepoId,
+      tag,
+      version,
+    ],
+  );
+  const [idempotencyKey, setIdempotencyKey] = useState(() =>
+    readOrCreateIdempotencyKey(storageKey, intentFingerprint),
+  );
+  const previousIntentFingerprint = useRef(intentFingerprint);
 
   const input = useMemo<ReadinessInput>(
     () => ({
@@ -123,19 +184,24 @@ export default function GuidedReleaseReview({
   }, [analysis, input]);
 
   useEffect(() => {
-    setIdempotencyKey(newIdempotencyKey());
+    if (previousIntentFingerprint.current === intentFingerprint) return;
+
+    previousIntentFingerprint.current = intentFingerprint;
+    const nextKey = newIdempotencyKey();
+    setIdempotencyKey(nextKey);
+    try {
+      window.sessionStorage.setItem(
+        storageKey,
+        JSON.stringify({ fingerprint: intentFingerprint, key: nextKey }),
+      );
+    } catch {
+      // In-memory idempotency remains available when browser storage is disabled.
+    }
     setRelease(null);
     setPublishedUrl(null);
     setConfirmed(false);
     setNeedsNewReview(false);
-  }, [
-    analysis.latestCommitSha,
-    changelog,
-    repository.defaultBranch,
-    repository.githubRepoId,
-    tag,
-    version,
-  ]);
+  }, [intentFingerprint, storageKey]);
 
   async function handleRecheck() {
     setChecking(true);
@@ -184,6 +250,13 @@ export default function GuidedReleaseReview({
         setRelease(savedRelease);
       }
 
+      if (savedRelease.status === "BLOCKED" || savedRelease.status === "CANCELLED") {
+        clearStoredIntent(storageKey);
+        setNeedsNewReview(true);
+        setError("This saved release attempt cannot be resumed. Re-analyze the repository to start a new review.");
+        return;
+      }
+
       const result = await api.publishRelease(
         savedRelease.id,
         readiness.summary.acknowledgmentRequiredWarnings.filter((id) => acknowledged.has(id)),
@@ -194,6 +267,7 @@ export default function GuidedReleaseReview({
         setPublishedUrl(
           `https://github.com/${repository.fullName}/releases/tag/${encodeURIComponent(tag)}`,
         );
+        clearStoredIntent(storageKey);
         onPublished();
       } else {
         setError(
