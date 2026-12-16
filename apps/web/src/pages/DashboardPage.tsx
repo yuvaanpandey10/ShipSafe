@@ -32,6 +32,8 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   const [versionTag, setVersionTag] = useState<string | null>(null);
   const [versionLoading, setVersionLoading] = useState(false);
   const [historyRefreshKey, setHistoryRefreshKey] = useState(0);
+  const [analysisRevision, setAnalysisRevision] = useState(0);
+  const [releasePublishing, setReleasePublishing] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -100,9 +102,15 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
     if (!selectedRepository) return;
     setAnalysisLoading(true);
     setAnalysisError(null);
+    // A failed re-analysis must not leave an older target available for publishing.
+    setAnalysis(null);
+    setVersionProposal(null);
+    setVersionTag(null);
+    setVersionError(null);
     try {
       const result = await api.getCommitAnalysis(selectedRepository.githubRepoId);
       setAnalysis(result);
+      setAnalysisRevision((value) => value + 1);
       setVersionLoading(true);
       const proposal = await api.proposeVersion({
         latestVersion: result.latestReleaseTag?.replace(/^v/, "") ?? null,
@@ -219,7 +227,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
               <button
                 type="button"
                 onClick={() => void handleAnalyze()}
-                disabled={analysisLoading}
+                disabled={analysisLoading || releasePublishing}
                 className="rounded-lg bg-cyan-500 px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50"
               >
                 {analysisLoading
@@ -408,7 +416,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                         setVersionLoading(false);
                       }
                     }}
-                    disabled={versionLoading}
+                    disabled={versionLoading || releasePublishing}
                     className="rounded-lg bg-cyan-500 px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50"
                   >
                     {analysis.latestReleaseTag === null ? "Apply baseline" : "Validate override"}
@@ -445,7 +453,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                   setChangelogEdited(false);
                   setChangelogError(null);
                 }}
-                disabled={changelogLoading || !generatedChangelog}
+                disabled={changelogLoading || !generatedChangelog || releasePublishing}
                 className="rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 disabled:opacity-50"
               >
                 Regenerate / discard edits
@@ -465,6 +473,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                 setChangelogEdited(true);
               }}
               rows={14}
+              disabled={releasePublishing}
               className="mt-4 w-full rounded-lg border border-slate-700 bg-slate-950 p-4 font-mono text-sm text-slate-200 outline-none focus:border-cyan-500"
             />
             <p className="mt-2 text-xs text-slate-500">
@@ -477,13 +486,14 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
 
         {selectedRepository && analysis && versionProposal && versionTag && (
           <GuidedReleaseReview
-            key={`${selectedRepository.githubRepoId}:${analysis.latestCommitSha}:${versionTag}`}
+            key={`${selectedRepository.githubRepoId}:${analysis.latestCommitSha}:${versionTag}:${analysisRevision}`}
             repository={selectedRepository}
             analysis={analysis}
             version={versionOverride}
             tag={versionTag}
             changelog={changelogText}
             onPublished={() => setHistoryRefreshKey((value) => value + 1)}
+            onPublishingChange={setReleasePublishing}
           />
         )}
 
@@ -563,7 +573,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                   <button
                     type="button"
                     onClick={() => void handleSelect(repository)}
-                    disabled={repository.selected || selectingId !== null}
+                    disabled={repository.selected || selectingId !== null || releasePublishing}
                     className="shrink-0 rounded-lg border border-cyan-400/30 px-4 py-2 text-sm font-medium text-cyan-300 transition hover:bg-cyan-400/10 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {selectingId === repository.githubRepoId
