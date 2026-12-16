@@ -34,16 +34,16 @@ Primary users are solo developers and small-team maintainers who release manuall
 
 ## 4. MVP features
 
-| ID | Feature | Requirement |
-| --- | --- | --- |
-| F1 | GitHub sign-in | OAuth sign-in, server-side session, logout |
-| F2 | Repository selection | List and select repositories where the user can push |
-| F3 | Readiness | Explain pass/fail/warning results and allow a fresh re-check |
-| F4 | Commit analysis | Analyze commits since the latest release tag |
-| F5 | Version proposal | Explain a SemVer proposal and validate overrides |
-| F6 | Changelog | Generate and allow editing release notes |
-| F7 | Guided publish | Review, acknowledge warnings, explicitly confirm, publish safely |
-| F8 | Release history | Owner-scoped history and release details |
+| ID  | Feature              | Requirement                                                      |
+| --- | -------------------- | ---------------------------------------------------------------- |
+| F1  | GitHub sign-in       | OAuth sign-in, server-side session, logout                       |
+| F2  | Repository selection | List and select repositories where the user can push             |
+| F3  | Readiness            | Explain pass/fail/warning results and allow a fresh re-check     |
+| F4  | Commit analysis      | Analyze commits since the latest release tag                     |
+| F5  | Version proposal     | Explain a SemVer proposal and validate overrides                 |
+| F6  | Changelog            | Generate and allow editing release notes                         |
+| F7  | Guided publish       | Review, acknowledge warnings, explicitly confirm, publish safely |
+| F8  | Release history      | Owner-scoped history and release details                         |
 
 ## 5. Functional requirements
 
@@ -65,14 +65,14 @@ Primary users are solo developers and small-team maintainers who release manuall
 
 The checks include:
 
-| Check | Rule | Severity |
-| --- | --- | --- |
-| CI status | The exact release commit must have successful CI | Blocking when failing or pending |
-| No CI | No CI result exists for the exact commit | Warning requiring acknowledgment |
-| Release branch | Must be the repository default branch | Blocking |
-| Release commit | Must equal the current default-branch head | Blocking |
-| Tag conflict | Proposed tag must not already exist | Blocking |
-| Changes since release | A change set must exist since the previous release | Blocking |
+| Check                 | Rule                                               | Severity                         |
+| --------------------- | -------------------------------------------------- | -------------------------------- |
+| CI status             | The exact release commit must have successful CI   | Blocking when failing or pending |
+| No CI                 | No CI result exists for the exact commit           | Warning requiring acknowledgment |
+| Release branch        | Must be the repository default branch              | Blocking                         |
+| Release commit        | Must equal the current default-branch head         | Blocking                         |
+| Tag conflict          | Proposed tag must not already exist                | Blocking                         |
+| Changes since release | A change set must exist since the previous release | Blocking                         |
 
 The API returns check IDs, status, severity, explanation, and acknowledgment requirements. Re-check bypasses the repository read cache. Unknown provider state must fail closed; provider errors must not be converted into a pass.
 
@@ -132,18 +132,18 @@ The end-user review/confirmation interface is tracked in [issue #86](https://git
 
 ## 7. Non-functional requirements
 
-| Area | Requirement |
-| --- | --- |
-| Security | Least privilege, encrypted tokens, owner-scoped access, validated inputs, safe errors/logging, secure cookies |
-| Safety | No GitHub write without explicit human confirmation and server-side revalidation |
-| Reliability | Idempotent publishing, durable lifecycle, safe partial-failure recovery |
-| Performance | Typical readiness check target under 10 seconds; avoid unbounded GitHub pagination |
-| Usability | Plain-language reasons, actionable errors, visible progress and retry states |
-| Accessibility | Keyboard operation, visible focus, sufficient contrast, semantic labels, non-color status |
-| Maintainability | Strict TypeScript, layered services, formatting/lint/type checks in CI |
-| Testability | 80% core logic coverage and Playwright coverage of the primary journey |
-| Documentation | Setup guide, README, OpenAPI, architecture, contribution and security policies |
-| Observability | Health check and logs that exclude credentials and sensitive provider payloads |
+| Area            | Requirement                                                                                                   |
+| --------------- | ------------------------------------------------------------------------------------------------------------- |
+| Security        | Least privilege, encrypted tokens, owner-scoped access, validated inputs, safe errors/logging, secure cookies |
+| Safety          | No GitHub write without explicit human confirmation and server-side revalidation                              |
+| Reliability     | Idempotent publishing, durable lifecycle, safe partial-failure recovery                                       |
+| Performance     | Typical readiness check target under 10 seconds; avoid unbounded GitHub pagination                            |
+| Usability       | Plain-language reasons, actionable errors, visible progress and retry states                                  |
+| Accessibility   | Keyboard operation, visible focus, sufficient contrast, semantic labels, non-color status                     |
+| Maintainability | Strict TypeScript, layered services, formatting/lint/type checks in CI                                        |
+| Testability     | 80% core logic coverage and Playwright coverage of the primary journey                                        |
+| Documentation   | Setup guide, README, OpenAPI, architecture, contribution and security policies                                |
+| Observability   | Health check and logs that exclude credentials and sensitive provider payloads                                |
 
 ## 8. Deferred features
 
