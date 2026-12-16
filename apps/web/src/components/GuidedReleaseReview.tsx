@@ -196,12 +196,20 @@ export default function GuidedReleaseReview({
         );
         onPublished();
       } else {
-        setError("The release has not reached the published state. Review its status in release history before retrying.");
+        setError(
+          "The release has not reached the published state. Review its status in release history before retrying.",
+        );
       }
     } catch (cause) {
       if (
         cause instanceof ApiError &&
-        ["readiness_blocked", "branch_moved", "tag_conflict", "release_conflict", "invalid_release_state"].includes(
+        [
+          "readiness_blocked",
+          "branch_moved",
+          "tag_conflict",
+          "release_conflict",
+          "invalid_release_state",
+        ].includes(
           cause.code ?? "",
         )
       ) {
@@ -257,7 +265,9 @@ export default function GuidedReleaseReview({
         </button>
       </div>
 
-      <dl className="mt-5 grid gap-4 rounded-xl border border-slate-800 bg-slate-950/70 p-4 text-sm sm:grid-cols-2">
+      <dl
+        className="mt-5 grid gap-4 rounded-xl border border-slate-800 bg-slate-950/70 p-4 text-sm sm:grid-cols-2"
+      >
         <div>
           <dt className="text-slate-500">Repository</dt>
           <dd className="mt-1 break-words font-medium">{repository.fullName}</dd>
@@ -279,10 +289,14 @@ export default function GuidedReleaseReview({
       </dl>
 
       <details className="mt-4 rounded-xl border border-slate-800 bg-slate-950/50 p-4">
-        <summary className="cursor-pointer text-sm font-semibold text-slate-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400">
+        <summary
+          className="cursor-pointer text-sm font-semibold text-slate-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400"
+        >
           Review release notes
         </summary>
-        <pre className="mt-3 max-h-72 overflow-auto whitespace-pre-wrap break-words text-xs text-slate-300">
+        <pre
+          className="mt-3 max-h-72 overflow-auto whitespace-pre-wrap break-words text-xs text-slate-300"
+        >
           {changelog}
         </pre>
       </details>
@@ -373,7 +387,10 @@ export default function GuidedReleaseReview({
       )}
 
       {error && (
-        <div role="alert" className="mt-5 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-200">
+        <div
+          role="alert"
+          className="mt-5 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-200"
+        >
           {error}
         </div>
       )}
