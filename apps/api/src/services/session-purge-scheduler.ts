@@ -29,6 +29,7 @@ export function createSessionPurgeScheduler(deps: SessionPurgeSchedulerDeps) {
 
   let cancelInterval: (() => void) | undefined;
   let isRunning = false;
+  const idleWaiters = new Set<() => void>();
 
   async function purge(): Promise<void> {
     if (isRunning) {
@@ -43,6 +44,8 @@ export function createSessionPurgeScheduler(deps: SessionPurgeSchedulerDeps) {
       logError();
     } finally {
       isRunning = false;
+      for (const resolve of idleWaiters) resolve();
+      idleWaiters.clear();
     }
   }
 
@@ -59,6 +62,11 @@ export function createSessionPurgeScheduler(deps: SessionPurgeSchedulerDeps) {
     stop(): void {
       cancelInterval?.();
       cancelInterval = undefined;
+    },
+
+    waitForIdle(): Promise<void> {
+      if (!isRunning) return Promise.resolve();
+      return new Promise((resolve) => idleWaiters.add(resolve));
     },
   };
 }
