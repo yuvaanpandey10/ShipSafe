@@ -175,6 +175,10 @@ function failPublishRequest(error: unknown, res: Response, next: NextFunction): 
         return;
     }
   }
+  if (error instanceof ReleaseServiceError || error instanceof InvalidReleaseTransitionError) {
+    failReleaseRequest(error, res, next);
+    return;
+  }
   failRepositoryRequest(error, res, next);
 }
 
