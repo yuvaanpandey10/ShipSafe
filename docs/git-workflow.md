@@ -128,7 +128,7 @@ The following are recommended repository settings and must be verified in GitHub
 | `CODEOWNERS`                       | Not configured          | Review ownership                                       |
 | `docs/adr/`                        | Not yet established     | Architecture Decision Records                          |
 
-The missing public policies and operational documentation are tracked in issue #88.
+The remaining deployment and operational documentation is tracked in issue #88.
 
 ## 9. Security hygiene
 
