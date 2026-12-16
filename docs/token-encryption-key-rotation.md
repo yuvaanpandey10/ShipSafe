@@ -35,6 +35,7 @@ With only `TOKEN_ENCRYPTION_KEY` configured, the application uses it as the acti
 ## Recovery and failure behavior
 
 - Losing the active key makes ciphertexts encrypted with it unrecoverable unless a protected copy exists. The database backup alone is insufficient.
+- After v2 ciphertext has been written, do not roll back to an application build that only understands v1; it cannot decrypt v2 records. Application rollback must use a keyring-capable build with the matching key configuration. A database restore must use the key set corresponding to that backup.
 - Restoring a database backup requires the exact key set that was active when that backup was taken, including legacy v1 material if the backup contains v1 rows.
 - Never replace `TOKEN_ENCRYPTION_KEY` or remove a keyring entry before migration and verification. A missing key causes decryption to fail closed; no token is returned.
 - The rotation command uses compare-and-set updates. If OAuth writes a new token while a row is being rotated, the old rotation result cannot overwrite the newer token.
