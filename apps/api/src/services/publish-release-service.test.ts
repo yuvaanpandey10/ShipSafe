@@ -170,7 +170,7 @@ describe("guided publish service", () => {
       expect(github.createRelease).toHaveBeenCalledWith("octocat", "example", {
         tag: "v1.2.3",
         name: "v1.2.3",
-        body: "## Changes\\n\\n- A feature",
+        body: "## Changes\n\n- A feature",
       });
       expect(readiness.recheck).toHaveBeenCalledTimes(3);
       expect(releaseService.transition).toHaveBeenCalledWith(
