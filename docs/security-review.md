@@ -128,7 +128,6 @@ There is no checked-in Dockerfile, production reverse-proxy configuration, infra
 | Monitoring and incident response                 | Must be provided by the deployment operator                                                                                                                |
 | Dependency audit and penetration test            | Full workspace audit on 2026-12-16 found no known vulnerabilities; Dependabot alert review remains pending; no independent penetration test is established |
 
-
 ## 5. Dependency audit evidence
 
 The committed workspace lockfile was audited on 2026-12-16 using pnpm 12.29.0:
