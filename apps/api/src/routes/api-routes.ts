@@ -1,4 +1,4 @@
-import { Router, type NextFunction, type Response } from "express";
+import { Router, type NextFunction, type RequestHandler, type Response } from "express";
 import { z } from "zod";
 import { buildChangelog } from "../domain/changelog.js";
 import { proposeVersion, validateVersionOverride } from "../domain/version-proposal.js";
@@ -34,7 +34,6 @@ import {
 import { sendError } from "./http-errors.js";
 import { getAuth, requireAuth } from "./require-auth.js";
 import { createAuthenticatedApiRateLimiter } from "./rate-limit.js";
-import type { RequestHandler } from "express";
 
 export interface ApiRouterDeps {
   readonly sessionService: SessionService;
