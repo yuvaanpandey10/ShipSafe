@@ -103,6 +103,11 @@ export default function ReleaseHistory({ repositoryId }: ReleaseHistoryProps) {
 
       {loading ? (
         <p role="status" className="py-8 text-sm text-slate-400">Loading release history...</p>
+      ) : error && items.length === 0 ? (
+        <div className="mt-5 rounded-xl border border-red-500/30 bg-red-500/10 p-5 text-sm text-red-200">
+          <p>Release history could not be loaded.</p>
+          <button type="button" onClick={() => setReloadKey((value) => value + 1)} className="mt-2 font-medium underline underline-offset-4">Try again</button>
+        </div>
       ) : items.length === 0 ? (
         <div className="mt-5 rounded-xl border border-dashed border-slate-700 px-5 py-10 text-center">
           <h3 className="font-semibold">No releases yet</h3>
@@ -121,8 +126,8 @@ export default function ReleaseHistory({ repositoryId }: ReleaseHistoryProps) {
                     </span>
                     <span className="mt-1 block truncate text-sm text-slate-400">{item.repositoryName}</span>
                     <span className="mt-1 block text-xs text-slate-500">{formatDate(item.publishedAt ?? item.createdAt)}</span>
-                    {item.githubReleaseUrl && <span className="mt-2 inline-block text-xs text-cyan-300 underline underline-offset-4">View GitHub release</span>}
                   </button>
+                  {item.githubReleaseUrl && <a href={item.githubReleaseUrl} target="_blank" rel="noreferrer" className="mx-4 mb-3 inline-block text-xs text-cyan-300 underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400">View GitHub release</a>}
                 </li>
               ))}
             </ul>
