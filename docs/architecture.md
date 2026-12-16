@@ -1,182 +1,123 @@
 # ShipSafe: System Architecture
 
-**Version:** 1.0 (initial design)
-**Status:** Accepted for development
+**Status:** Current implementation reference. Update this document when an architectural decision changes.
 
-## 1. Architectural Principles
+## 1. Principles
 
-1. **API-first with GitHub as the source of truth.** ShipSafe reads repository data through the GitHub API instead of cloning repositories.
-2. **Safety by design.** All write actions to GitHub happen in one place, behind explicit confirmation and re-validation.
-3. **Layered and testable.** Business logic is pure TypeScript with no framework or network dependencies, so it is easy to unit test.
-4. **Simple first.** A single deployable backend and a single frontend. No microservices.
-5. **Decisions are recorded** as Architecture Decision Records (ADRs).
+1. GitHub is the source of truth for repository state, CI, tags, and published releases.
+2. The server owns credentials, authorization, release intent, and every GitHub write.
+3. A GitHub write requires explicit human confirmation and fresh server-side validation.
+4. Data access is owner-scoped at the service and repository layers; database relations reinforce ownership.
+5. Business logic is testable independently of Express, Prisma, and Octokit.
+6. The hosted service does not clone or execute target-repository code.
 
-## 2. High-Level View
-
-```text
-┌──────────────────┐   HTTPS (JSON)   ┌────────────────────────────┐
-│   React SPA      │ ───────────────► │  Express API (Node.js)     │
-│   Tailwind CSS   │ ◄─────────────── │                            │
-└──────────────────┘   session cookie │  routes → services → data  │
-                                      └───────┬──────────┬─────────┘
-                                              │          │
-                                   Prisma     │          │  Octokit
-                                              ▼          ▼
-                                      ┌────────────┐  ┌──────────────┐
-                                      │ PostgreSQL │  │  GitHub API  │
-                                      └────────────┘  │  + OAuth     │
-                                                      └──────────────┘
-```
-
-## 3. Key Decision: Where Does the Git Data Come From?
-
-**ADR-001: Use Octokit for the MVP. Defer Simple-Git until local repository support.**
-
-| Option                                      | Result                    |
-| ------------------------------------------- | ------------------------- |
-| A. API-first (Octokit)                      | **Chosen for v1.0.0**     |
-| B. Ephemeral server-side clone (Simple-Git) | Deferred                  |
-| C. Local/self-hosted mode (Simple-Git)      | Deferred (future feature) |
-
-**Reasoning:**
-
-- Every MVP check (CI status, default branch, latest commit, tags, commits since last tag, creating tag and release) is available through the GitHub API.
-- Cloning repositories on a server adds cost, disk usage, slow requests, and security risks (untrusted repository contents).
-- Simple-Git remains in the stack. It will be introduced behind a `GitProvider` interface in a post-1.0 milestone (local repository mode), so no rewrite is needed.
-
-**Consequence:** the checks "uncommitted changes" and "unpushed commits" from the early vision do not apply to a hosted web app. They are replaced by "release targets the latest commit on the default branch", which protects against the same mistake.
-
-## 4. Code Structure
-
-Single repository (monorepo with workspaces):
+## 2. Runtime topology
 
 ```text
-shipsafe/
-├── apps/
-│   ├── api/                  Express backend
-│   │   └── src/
-│   │       ├── routes/       HTTP endpoints, request validation
-│   │       ├── services/     Use cases (ReleaseService, CheckService)
-│   │       ├── domain/       Pure logic (checks, semver, changelog, commit parser)
-│   │       ├── integrations/ GitHub client wrapper (Octokit)
-│   │       ├── data/         Prisma access
-│   │       ├── middleware/   auth, errors, rate limiting
-│   │       └── config/
-│   └── web/                  React frontend
-│       └── src/
-│           ├── pages/
-│           ├── components/
-│           ├── api/          typed API client
-│           └── hooks/
-├── packages/
-│   └── shared/               Types and schemas shared by api and web
-├── docs/                     ADRs, guides
-└── .github/                  workflows, templates
+Browser (React / Vite)
+  | same-origin JSON + HTTP-only session cookie
+  v
+Express API (Helmet, validation, auth middleware)
+  | routes -> services -> domain
+  |                 |-> GitHub integration (Octokit)
+  |                 |-> data repositories (Prisma)
+  v                 v
+PostgreSQL         GitHub REST API
 ```
 
-**Layer rules (enforced in code review):**
+The web development server proxies `/api` and `/auth` to the API. Production hosting must provide HTTPS and a same-origin routing strategy or a deliberately configured CORS/CSRF design; do not expose credential-bearing endpoints with permissive cross-origin settings.
 
-- `routes` call `services` only.
-- `services` use `domain`, `integrations`, and `data`.
-- `domain` imports nothing from the other layers. This is where most unit tests live.
-- Only `integrations/github` talks to Octokit; only `data` talks to Prisma.
+## 3. Workspace boundaries
 
-## 5. Core Components
+- `apps/web`: React UI, typed API client, accessible release workflow.
+- `apps/api/src/routes`: HTTP routing, authentication middleware, Zod parsing, safe error mapping, OpenAPI.
+- `apps/api/src/services`: use-case orchestration, authorization, provider interaction coordination.
+- `apps/api/src/domain`: framework-independent readiness evaluators, release lifecycle, SemVer, Conventional Commit parser, changelog builder.
+- `apps/api/src/integrations/github`: the only layer that calls Octokit/GitHub REST.
+- `apps/api/src/data`: Prisma repositories and owner-scoped database access.
+- `apps/api/prisma`: PostgreSQL schema and migrations.
+- `packages/shared`: shared contracts where a stable cross-app type is appropriate.
 
-| Component                 | Responsibility                                                                   |
-| ------------------------- | -------------------------------------------------------------------------------- |
-| AuthService               | OAuth flow, session creation, token encryption                                   |
-| RepositoryService         | List and fetch repositories the user can release from                            |
-| CheckService              | Run readiness checks and return structured results                               |
-| CommitAnalyzer (domain)   | Parse commit messages into type, scope, breaking flag                            |
-| VersionService (domain)   | Compute proposed next version from commits                                       |
-| ChangelogBuilder (domain) | Group commits into release notes                                                 |
-| ReleaseService            | Orchestrate the publish flow, re-validate, create tag and release, record result |
-| GitHubClient              | Thin wrapper around Octokit; the single place that writes to GitHub              |
+Routes call services; services coordinate domain, integration, and data layers. Domain code does not import Express, Prisma, or Octokit.
 
-## 6. Readiness Checks Design
+## 4. Persistence model
 
-Each check is a small function with the same shape: it takes repository context and returns a result with an ID, status (`pass`, `fail`, `warn`), severity (`blocking` or `warning`), and a human-readable message. New checks can be added without changing existing ones.
+- **User:** GitHub numeric identity, public profile fields, and encrypted access token.
+- **Session:** SHA-256 hash of the opaque cookie token, owner ID, expiry, creation time.
+- **Repository:** selected repository identity and default branch, scoped to its owner.
+- **Release:** owner and repository relation, idempotency key, immutable reviewed intent (branch, full target SHA, version, tag, changelog, readiness snapshot), lifecycle timestamps, and safe failure stage/code.
 
-## 7. Data Model (initial)
+The `Release` to `Repository` relation uses the owner ID as part of the relation so a release cannot reference another user's repository. Release list/detail queries always include the authenticated owner ID.
 
-| Entity      | Key fields                                                                                        |
-| ----------- | ------------------------------------------------------------------------------------------------- |
-| User        | id, githubId, username, avatarUrl, encryptedToken, createdAt                                      |
-| Repository  | id, githubRepoId, fullName, defaultBranch, ownerUserId                                            |
-| Session     | id (hash of the session token), userId, expiresAt, createdAt                                      |
-| Release     | id, repositoryId, userId, version, tag, commitSha, changelog, status, githubReleaseUrl, createdAt |
-| CheckResult | id, releaseId, checkId, status, severity, message, runAt                                          |
+Release lifecycle states are `REVIEW`, `PUBLISHING`, `TAG_CREATED`, `PUBLISHED`, `BLOCKED`, `FAILED`, and `CANCELLED`. Transitions are controlled by the service and compare-and-set repository operations; there is no public endpoint that lets a browser set an arbitrary lifecycle state.
 
-Release `status`: `draft`, `publishing`, `published`, `failed`.
+## 5. Authentication and trust boundaries
 
-Rules: unique constraint on (repositoryId, tag) to prevent duplicate releases; tokens encrypted with a key from the environment. Repository is unique per (ownerUserId, githubRepoId) and is saved when the user selects it. Session ids are stored hashed. Prisma lives in apps/api/prisma.
+- GitHub OAuth Authorization Code flow validates a cryptographically random state value against a short-lived cookie.
+- The current OAuth scope is `public_repo`; this is a deliberate public-repository MVP boundary. Do not claim private-repository support.
+- Access tokens are encrypted with AES-256-GCM using a 32-byte environment key and authenticated user context.
+- Session tokens are opaque, stored only as SHA-256 hashes, and sent in HTTP-only SameSite=Lax cookies; Secure is enabled in production.
+- The browser receives explicit allowlisted user/release fields, never the access token or encrypted token.
+- Request bodies and query parameters are validated with Zod. GitHub responses are validated before use.
+- Helmet sets HTTP security headers. Express proxy trust defaults to zero and must be configured to the exact trusted proxy hop count in deployment.
+- Logs and public errors avoid raw provider responses, tokens, and request secrets.
 
-## 8. API Surface (v1, documented with OpenAPI/Swagger)
+Production hardening still requires a deployment-specific review of TLS, origin policy, rate limiting across multiple instances, secrets rotation, database backups, monitoring, and abuse controls. SameSite cookies and JSON content types are useful defenses but must not be described as a substitute for a complete CSRF/origin review.
 
-| Method | Path                             | Purpose                                                    |
-| ------ | -------------------------------- | ---------------------------------------------------------- |
-| GET    | `/auth/github`                   | Start OAuth                                                |
-| GET    | `/auth/github/callback`          | Complete OAuth                                             |
-| POST   | `/auth/logout`                   | End session                                                |
-| GET    | `/api/me`                        | Current user                                               |
-| GET    | `/api/repositories`              | Repositories user can release                              |
-| POST   | `/api/repositories/:id/analysis` | Run checks, analyze commits, propose version and changelog |
-| POST   | `/api/releases`                  | Publish a release (requires confirmation payload)          |
-| GET    | `/api/releases`                  | Release history                                            |
-| GET    | `/api/releases/:id`              | Release details                                            |
-| GET    | `/health`                        | Health check                                               |
+## 6. Readiness flow
 
-## 9. Main Flow: Publishing a Release
+The authenticated readiness API accepts repository ID, release branch, full commit SHA, and proposed tag. The service:
 
-1. User opens a repository and starts an analysis.
-2. API fetches default branch, latest commit, tags, commits since last tag, and CI status via Octokit.
-3. Domain logic produces check results, version proposal, and changelog draft.
-4. User reviews, edits changelog or version, and confirms.
-5. `ReleaseService` **re-runs blocking checks**, creates a `publishing` record, then creates the tag and GitHub Release.
-6. Record is marked `published` (with URL) or `failed` (with reason). A retry never duplicates.
+1. Confirms the repository is selected by the signed-in owner.
+2. Refreshes repository identity and verifies push permission.
+3. Reads the default-branch head, CI checks/statuses for the exact target commit, latest release tag, and proposed tag existence.
+4. Evaluates CI, default branch, exact latest commit, tag conflict, and changes-since-release.
+5. Returns structured check IDs, statuses, severities, explanations, and required warning acknowledgments.
 
-## 10. Authentication and Security
+`GET /api/readiness` performs a readiness read. `POST /api/readiness/recheck` invalidates the relevant repository cache before checking again. Unknown or unavailable GitHub state must not be converted into a passing result.
 
-- GitHub OAuth Authorization Code flow with a `state` parameter against CSRF.
-- Server-side sessions in an HTTP-only, Secure, SameSite cookie.
-- GitHub access token stored encrypted (AES-256-GCM, key from environment); never sent to the browser.
-- Minimum scopes: `public_repo` for v1 (public repositories only). Private repository support is a later, deliberate decision (ADR-006).
-- Input validation with Zod on every route.
-- Rate limiting on auth and write endpoints; security headers via Helmet.
-- Secrets only in environment variables; `.env.example` committed, `.env` never.
-- Dependency scanning with Dependabot.
+Commit analysis also returns the exact default-branch head SHA separately. Commit author timestamps can be backdated and are not a safe way to infer the current branch head.
 
-## 11. Error Handling and Logging
+## 7. Guided publish flow
 
-- A consistent error format: `{ error: { code, message } }`.
-- Distinguish user errors (4xx), GitHub failures (502), and internal errors (500).
-- Structured logs; tokens and personal data are never logged.
+1. The browser displays repository, branch, exact full SHA, proposed version/tag, changelog, and readiness results.
+2. The user acknowledges each required warning and explicitly confirms publication.
+3. `POST /api/releases` persists an owner-scoped review intent and idempotency key. This endpoint does not write to GitHub.
+4. `POST /api/releases/{releaseId}/publish` accepts only `confirmed: true` and acknowledged warning IDs.
+5. The server loads the saved intent for the authenticated owner, verifies selected-repository access, refreshes GitHub repository identity/permission, and re-runs readiness against the saved branch/SHA/tag.
+6. The server creates and verifies an annotated tag, then creates or safely recovers the matching GitHub Release.
+7. The release lifecycle is advanced with compare-and-set transitions. Conflicting tags/releases are never overwritten. Retries reuse the saved intent and inspect provider state to recover safely.
+8. The UI reports success only after the API returns `PUBLISHED`; otherwise it shows a safe, actionable failure/retry state.
 
-## 12. Testing Strategy
+No browser-provided repository name, target SHA, tag SHA, release body, or lifecycle status is trusted by the publish operation.
 
-| Level       | Tool                   | Scope                                                                           |
-| ----------- | ---------------------- | ------------------------------------------------------------------------------- |
-| Unit        | Vitest                 | Domain logic: commit parser, version rules, changelog, each check (target 80%+) |
-| Integration | Vitest + test database | Services and routes with a mocked GitHub client                                 |
-| End-to-end  | Playwright             | Sign-in (mocked GitHub), analyze, review, publish, history                      |
-| Smoke       | Playwright (few)       | Optional real run against a dedicated test repository                           |
+## 8. API surface
 
-## 13. Environments and Deployment (initial plan)
+The current OpenAPI document is served at `/docs`. Important authenticated endpoints include:
 
-| Environment     | Purpose                                                                                             |
-| --------------- | --------------------------------------------------------------------------------------------------- |
-| Local           | Hosted PostgreSQL (Neon) through DATABASE_URL, no Docker required; run API and web with hot reload  |
-| CI              | GitHub Actions: lint, type-check, test, build on every PR                                           |
-| Production demo | Managed hosting for API, static hosting for web, managed PostgreSQL (provider chosen in roadmap M6) |
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/api/me` | Current signed-in user |
+| GET | `/api/repositories` | List eligible repositories |
+| POST | `/api/repositories/select` | Select a repository by GitHub ID |
+| GET | `/api/commits` | Analyze selected repository history |
+| GET | `/api/readiness` | Read readiness |
+| POST | `/api/readiness/recheck` | Fresh readiness check |
+| POST | `/api/version-proposal` | Propose a version |
+| POST | `/api/version-proposal/validate` | Validate an override |
+| POST | `/api/changelog` | Generate changelog Markdown |
+| POST | `/api/releases` | Save review draft; no GitHub writes |
+| POST | `/api/releases/{releaseId}/publish` | Explicitly confirm and publish |
+| GET | `/api/releases` | Owner-scoped paginated history |
+| GET | `/api/releases/{releaseId}` | Owner-scoped release details |
+| GET | `/health` | Process health |
 
-## 14. Architecture Decision Records
+## 9. Testing and operations
 
-| ADR     | Decision                                                                                                                      | Status   |
-| ------- | ----------------------------------------------------------------------------------------------------------------------------- | -------- |
-| ADR-001 | API-first via Octokit; Simple-Git deferred                                                                                    | Accepted |
-| ADR-002 | Monorepo with npm/pnpm workspaces                                                                                             | Accepted |
-| ADR-003 | Layered backend with pure domain layer                                                                                        | Accepted |
-| ADR-004 | Server-side sessions with encrypted token storage                                                                             | Accepted |
-| ADR-005 | Human confirmation and re-validation required before any GitHub write                                                         | Accepted |
-| ADR-006 | M1 auth and repository decisions: public_repo scope, Session table, per-user repository ownership, OpenAPI generated from Zod | Accepted |
+Vitest covers domain, services, route behavior, persistence adapters, and GitHub adapter behavior with controlled test data. CI currently runs formatting, lint, Prisma client generation/validation, typecheck, build, and the existing test suites against PostgreSQL.
+
+Playwright end-to-end coverage, production deployment, deployment smoke tests, backup/restore drills, and operational runbooks are planned M6 work. Do not describe them as implemented until verified.
+
+## 10. Deferred decisions
+
+GitHub App installation, private repositories, multi-user teams, local repository mode, other Git providers, monorepos, webhooks, and package publishing are deferred beyond v1. Any change to credential scopes or write permissions requires a new security review and ADR.
