@@ -247,7 +247,10 @@ describe("release API", () => {
     }));
     const base = await start(goodSessions(), releaseServiceWith({ list }));
 
-    const res = await fetch(`${base}/api/releases?githubRepoId=123&limit=10`, { headers: signedIn });
+    const res = await fetch(
+      `${base}/api/releases?githubRepoId=123&limit=10`,
+      { headers: signedIn },
+    );
     const body = await res.json();
 
     expect(res.status).toBe(200);
