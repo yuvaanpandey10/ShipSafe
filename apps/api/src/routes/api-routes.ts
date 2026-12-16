@@ -33,6 +33,8 @@ import {
 } from "./api-schemas.js";
 import { sendError } from "./http-errors.js";
 import { getAuth, requireAuth } from "./require-auth.js";
+import { createAuthenticatedApiRateLimiter } from "./rate-limit.js";
+import type { RequestHandler } from "express";
 
 export interface ApiRouterDeps {
   readonly sessionService: SessionService;
@@ -40,6 +42,7 @@ export interface ApiRouterDeps {
   readonly commitHistoryService?: CommitHistoryService;
   readonly releaseService?: ReleaseService;
   readonly publishReleaseService?: PublishReleaseService;
+  readonly apiRateLimiter?: RequestHandler;
 }
 
 interface MappedError {
@@ -216,8 +219,9 @@ export function createApiRouter(deps: ApiRouterDeps): Router {
     next();
   });
   router.use(requireAuth(deps.sessionService));
+  const apiRateLimiter = deps.apiRateLimiter ?? createAuthenticatedApiRateLimiter();
 
-  router.get("/commits", async (req, res, next) => {
+  router.get("/commits", apiRateLimiter, async (req, res, next) => {
     if (!deps.commitHistoryService) {
       sendError(res, 503, "unavailable", "Commit analysis is unavailable.");
       return;
@@ -322,7 +326,7 @@ export function createApiRouter(deps: ApiRouterDeps): Router {
     }
   });
 
-  router.post("/releases/:releaseId/publish", async (req, res, next) => {
+  router.post("/releases/:releaseId/publish", apiRateLimiter, async (req, res, next) => {
     if (!deps.publishReleaseService) {
       sendError(res, 503, "unavailable", "Guided publishing is unavailable.");
       return;
@@ -426,7 +430,7 @@ export function createApiRouter(deps: ApiRouterDeps): Router {
     );
   });
 
-  router.get("/repositories", async (req, res, next) => {
+  router.get("/repositories", apiRateLimiter, async (req, res, next) => {
     const query = repositoryListQuerySchema.safeParse(req.query);
     if (!query.success) {
       sendError(res, 400, "invalid_query", "Invalid query.");
