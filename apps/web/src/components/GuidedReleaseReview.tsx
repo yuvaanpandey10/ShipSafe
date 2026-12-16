@@ -369,7 +369,7 @@ export default function GuidedReleaseReview({
         <p className="mt-5 text-sm text-slate-400">
           Readiness could not be loaded. Retry the check before publishing.
         </p>
-      ) : null}
+      )}
 
       {error && (
         <div role="alert" className="mt-5 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-200">
