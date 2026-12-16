@@ -366,7 +366,7 @@ export function createApiRouter(deps: ApiRouterDeps): Router {
         ...(query.data.githubRepoId === undefined
           ? {}
           : { githubRepoId: BigInt(query.data.githubRepoId) }),
-        limit: query.data.limit,
+        limit: Number(query.data.limit ?? "20"),
         ...(query.data.cursor === undefined ? {} : { cursor: query.data.cursor }),
       });
       res.json(
