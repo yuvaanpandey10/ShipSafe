@@ -236,8 +236,15 @@ describe("release API", () => {
   });
 
   it("returns a safe, owner-scoped release history page", async () => {
-    const record = releaseRecord({ status: "PUBLISHED", publishedAt: new Date("2026-12-16T00:02:00.000Z") });
-    const list = vi.fn(async () => ({ releases: [record], hasMore: true, nextCursor: record.id }));
+    const record = releaseRecord({
+      status: "PUBLISHED",
+      publishedAt: new Date("2026-12-16T00:02:00.000Z"),
+    });
+    const list = vi.fn(async () => ({
+      releases: [record],
+      hasMore: true,
+      nextCursor: record.id,
+    }));
     const base = await start(goodSessions(), releaseServiceWith({ list }));
 
     const res = await fetch(`${base}/api/releases?githubRepoId=123&limit=10`, { headers: signedIn });
@@ -251,12 +258,14 @@ describe("release API", () => {
     expect(body).toMatchObject({
       hasMore: true,
       nextCursor: "release-1",
-      releases: [{
-        id: "release-1",
-        repositoryName: "octocat/example",
-        githubReleaseUrl: "https://github.com/octocat/example/releases/tag/v1.2.0",
-        status: "PUBLISHED",
-      }],
+      releases: [
+        {
+          id: "release-1",
+          repositoryName: "octocat/example",
+          githubReleaseUrl: "https://github.com/octocat/example/releases/tag/v1.2.0",
+          status: "PUBLISHED",
+        },
+      ],
     });
     expect(body.releases[0]).not.toHaveProperty("ownerUserId");
     expect(body.releases[0]).not.toHaveProperty("idempotencyKey");
@@ -266,7 +275,10 @@ describe("release API", () => {
     const list = vi.fn();
     const base = await start(goodSessions(), releaseServiceWith({ list }));
 
-    const res = await fetch(`${base}/api/releases?limit=1000&githubRepoId=not-an-id`, { headers: signedIn });
+    const res = await fetch(
+      `${base}/api/releases?limit=1000&githubRepoId=not-an-id`,
+      { headers: signedIn },
+    );
 
     expect(res.status).toBe(400);
     expect(list).not.toHaveBeenCalled();
