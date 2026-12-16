@@ -62,7 +62,14 @@ export interface ReleaseHistoryItem {
   id: string;
   githubRepoId: string;
   repositoryName: string;
-  status: "REVIEW" | "PUBLISHING" | "TAG_CREATED" | "PUBLISHED" | "BLOCKED" | "FAILED" | "CANCELLED";
+  status:
+    | "REVIEW"
+    | "PUBLISHING"
+    | "TAG_CREATED"
+    | "PUBLISHED"
+    | "BLOCKED"
+    | "FAILED"
+    | "CANCELLED";
   version: string;
   tag: string;
   targetCommitSha: string;
@@ -192,7 +199,11 @@ export const api = {
       body: JSON.stringify({ githubRepoId }),
     }),
 
-  getReleaseHistory: (input: { githubRepoId?: string; limit?: number; cursor?: string } = {}) => {
+  getReleaseHistory: (input: {
+    githubRepoId?: string;
+    limit?: number;
+    cursor?: string;
+  } = {}) => {
     const params = new URLSearchParams();
     if (input.githubRepoId) params.set("githubRepoId", input.githubRepoId);
     if (input.limit !== undefined) params.set("limit", String(input.limit));
