@@ -55,7 +55,7 @@ const wireItem = {
   selected: false,
 };
 
-const signedIn = { cookie: `${SESSION_COOKIE}=good-token` };
+const signedIn = { cookie: `${SESSION_COOKIE}=good-token`, origin: "http://localhost:5173" };
 
 interface Behavior {
   readonly list?: () => Promise<RepositoryListItem[]>;
