@@ -26,7 +26,12 @@ export function createDrainController(): DrainController {
     if (draining && req.path !== "/health") {
       res.set("Connection", "close");
       res.set("Retry-After", "5");
-      res.status(503).json({ error: { code: "server_draining", message: "The server is restarting. Retry shortly." } });
+      res.status(503).json({
+        error: {
+          code: "server_draining",
+          message: "The server is restarting. Retry shortly.",
+        },
+      });
       return;
     }
 
