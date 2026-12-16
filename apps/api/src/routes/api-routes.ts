@@ -1,7 +1,10 @@
 import { Router, type NextFunction, type Response } from "express";
 import { z } from "zod";
 import { buildChangelog } from "../domain/changelog.js";
-import { proposeVersion, validateVersionOverride } from "../domain/version-proposal.js";
+import {
+  proposeVersion,
+  validateVersionOverride,
+} from "../domain/version-proposal.js";
 import {
   CommitHistoryServiceError,
   type CommitHistoryService,
@@ -14,8 +17,14 @@ import {
 } from "../services/repository-service.js";
 import type { SessionService } from "../services/session-service.js";
 import { InvalidReleaseTransitionError } from "../domain/release-lifecycle.js";
-import { ReleaseServiceError, type ReleaseService } from "../services/release-service.js";
-import { PublishReleaseServiceError, type PublishReleaseService } from "../services/publish-release-service.js";
+import {
+  ReleaseServiceError,
+  type ReleaseService,
+} from "../services/release-service.js";
+import {
+  PublishReleaseServiceError,
+  type PublishReleaseService,
+} from "../services/publish-release-service.js";
 import {
   meResponseSchema,
   repositoryItemSchema,
@@ -148,7 +157,12 @@ function failPublishRequest(error: unknown, res: Response, next: NextFunction): 
         sendError(res, 400, error.code, "Explicit publish confirmation is required.");
         return;
       case "acknowledgment_required":
-        sendError(res, 409, error.code, "Acknowledge the current readiness warnings before publishing.");
+        sendError(
+          res,
+          409,
+          error.code,
+          "Acknowledge the current readiness warnings before publishing.",
+        );
         return;
       case "readiness_blocked":
       case "branch_moved":
@@ -158,7 +172,12 @@ function failPublishRequest(error: unknown, res: Response, next: NextFunction): 
       case "invalid_release_state":
       case "invalid_target_commit":
       case "transition_conflict":
-        sendError(res, 409, error.code, "The release could not be published from its current state.");
+        sendError(
+          res,
+          409,
+          error.code,
+          "The release could not be published from its current state.",
+        );
         return;
     }
   }
@@ -307,7 +326,12 @@ export function createApiRouter(deps: ApiRouterDeps): Router {
     }
     const body = publishReleaseBodySchema.safeParse(req.body);
     if (!body.success) {
-      sendError(res, 400, "invalid_body", "Confirm publishing and provide acknowledged warning IDs.");
+      sendError(
+        res,
+        400,
+        "invalid_body",
+        "Confirm publishing and provide acknowledged warning IDs.",
+      );
       return;
     }
     try {
