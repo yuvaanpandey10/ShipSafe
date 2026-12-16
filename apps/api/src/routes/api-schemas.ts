@@ -47,7 +47,7 @@ export const createReleaseBodySchema = z
     githubRepoId: z.string().regex(/^\d{1,19}$/),
     idempotencyKey: z.string().min(1).max(200),
     releaseBranch: z.string().min(1).max(255),
-    targetCommitSha: z.string().regex(/^[a-f0-9]{7,64}$/i),
+    targetCommitSha: z.string().regex(/^[a-f0-9]{40}$/i),
     version: z
       .string()
       .min(1)
