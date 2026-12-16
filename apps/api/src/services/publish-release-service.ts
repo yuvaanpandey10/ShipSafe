@@ -1,0 +1,306 @@
+import type { SelectionRepository } from "../data/selection-repository.js";
+import type { TokenRepository } from "../data/token-repository.js";
+import type { UserProfile } from "../data/user-repository.js";
+import type { ReleaseRecord } from "../data/release-repository.js";
+import type { GitHubClient } from "../integrations/github/github-client.js";
+import { GitHubApiError } from "../integrations/github/github-client.js";
+import { TokenDecryptionError, type TokenCipher } from "../security/token-cipher.js";
+import { ReadinessServiceError, type ReadinessService } from "./readiness-service.js";
+import { ReleaseServiceError, type ReleaseService } from "./release-service.js";
+import { tokenContext } from "./auth-service.js";
+
+export type PublishReleaseErrorCode =
+  | "confirmation_required"
+  | "release_not_found"
+  | "sign_in_required"
+  | "repository_not_selected"
+  | "readiness_blocked"
+  | "acknowledgment_required"
+  | "branch_moved"
+  | "tag_conflict"
+  | "tag_missing"
+  | "release_conflict"
+  | "invalid_release_state"
+  | "transition_conflict";
+
+export class PublishReleaseServiceError extends Error {
+  readonly code: PublishReleaseErrorCode;
+  readonly details: readonly string[];
+
+  constructor(code: PublishReleaseErrorCode, details: readonly string[] = []) {
+    super(`Publish request failed: ${code}`);
+    this.name = "PublishReleaseServiceError";
+    this.code = code;
+    this.details = details;
+  }
+}
+
+export interface PublishReleaseConfirmation {
+  readonly confirmed: boolean;
+  readonly acknowledgedWarningIds: readonly string[];
+}
+
+export interface PublishReleaseService {
+  publish(
+    user: UserProfile,
+    releaseId: string,
+    confirmation: PublishReleaseConfirmation,
+  ): Promise<ReleaseRecord>;
+}
+
+export interface PublishReleaseServiceDeps {
+  readonly releases: ReleaseService;
+  readonly readiness: ReadinessService;
+  readonly tokens: TokenRepository;
+  readonly selections: SelectionRepository;
+  readonly cipher: Pick<TokenCipher, "decrypt">;
+  readonly githubFor: (accessToken: string) => GitHubClient;
+}
+
+/** Compares a saved full SHA or unambiguous short prefix with GitHub's resolved SHA. */
+function matchesCommit(resolvedSha: string, savedSha: string): boolean {
+  const resolved = resolvedSha.toLowerCase();
+  const saved = savedSha.toLowerCase();
+  return /^[0-9a-f]{7,40}$/.test(saved) && resolved.startsWith(saved);
+}
+
+function splitRepositoryName(fullName: string): { owner: string; repo: string } {
+  const separator = fullName.indexOf("/");
+  if (separator <= 0 || separator === fullName.length - 1) {
+    throw new PublishReleaseServiceError("repository_not_selected");
+  }
+  return { owner: fullName.slice(0, separator), repo: fullName.slice(separator + 1) };
+}
+
+function sameRelease(
+  existing: Awaited<ReturnType<GitHubClient["getReleaseByTag"]>>,
+  release: ReleaseRecord,
+): boolean {
+  return (
+    existing !== null &&
+    existing.tagName === release.tag &&
+    existing.name === release.tag &&
+    existing.body === release.changelog &&
+    existing.draft === false &&
+    existing.prerelease === false
+  );
+}
+
+export function createPublishReleaseService(
+  deps: PublishReleaseServiceDeps,
+): PublishReleaseService {
+  async function transition(
+    user: UserProfile,
+    releaseId: string,
+    nextStatus: "PUBLISHING" | "TAG_CREATED" | "PUBLISHED" | "BLOCKED" | "FAILED",
+    failure?: { readonly stage: string; readonly code: string },
+  ): Promise<ReleaseRecord> {
+    try {
+      return await deps.releases.transition(user, releaseId, nextStatus, failure);
+    } catch (error) {
+      if (error instanceof ReleaseServiceError && error.code === "transition_conflict") {
+        const latest = await deps.releases.get(user, releaseId);
+        if (
+          latest.status === nextStatus ||
+          (nextStatus === "TAG_CREATED" && latest.status === "PUBLISHED")
+        ) {
+          return latest;
+        }
+      }
+      throw error;
+    }
+  }
+
+  async function recordFailure(
+    user: UserProfile,
+    release: ReleaseRecord,
+    stage: "tag" | "release",
+    code: string,
+  ): Promise<void> {
+    if (release.status === "PUBLISHING" || release.status === "TAG_CREATED") {
+      await transition(user, release.id, "FAILED", { stage, code }).catch(() => undefined);
+    }
+  }
+
+  return {
+    async publish(user, releaseId, confirmation) {
+      if (!confirmation.confirmed) {
+        throw new PublishReleaseServiceError("confirmation_required");
+      }
+
+      let release = await deps.releases.get(user, releaseId);
+      if (release.status === "PUBLISHED") return release;
+      if (
+        release.status !== "REVIEW" &&
+        release.status !== "PUBLISHING" &&
+        release.status !== "TAG_CREATED" &&
+        release.status !== "FAILED"
+      ) {
+        throw new PublishReleaseServiceError("invalid_release_state");
+      }
+
+      const selectedIds = await deps.selections.listSelectedIds(user.id);
+      if (!selectedIds.has(release.repository.githubRepoId)) {
+        throw new PublishReleaseServiceError("repository_not_selected");
+      }
+
+      const encryptedToken = await deps.tokens.findEncryptedToken(user.id);
+      if (encryptedToken === null) throw new PublishReleaseServiceError("sign_in_required");
+
+      let accessToken: string;
+      try {
+        accessToken = deps.cipher.decrypt(encryptedToken, tokenContext(user.githubId));
+      } catch (error) {
+        if (error instanceof TokenDecryptionError) {
+          throw new PublishReleaseServiceError("sign_in_required");
+        }
+        throw error;
+      }
+
+      const github = deps.githubFor(accessToken);
+      const { owner, repo } = splitRepositoryName(release.repository.fullName);
+      const tagCommit = await github.getTagCommit(owner, repo, release.tag);
+      if (tagCommit !== null && !matchesCommit(tagCommit, release.targetCommitSha)) {
+        if (release.status === "REVIEW" || release.status === "PUBLISHING") {
+          await transition(user, release.id, "BLOCKED");
+        }
+        throw new PublishReleaseServiceError("tag_conflict");
+      }
+
+      const runFreshReadiness = async (allowExistingTag: boolean): Promise<void> => {
+        let readiness;
+        try {
+          readiness = await deps.readiness.recheck(user, release.repository.githubRepoId, {
+            releaseBranch: release.releaseBranch,
+            releaseCommitSha: release.targetCommitSha.length === 40
+              ? release.targetCommitSha
+              : (await github.getBranchHead(owner, repo, release.releaseBranch)),
+            proposedTag: release.tag,
+            allowExistingTag,
+          });
+        } catch (error) {
+          if (error instanceof ReadinessServiceError) {
+            throw new PublishReleaseServiceError(
+              error.code === "sign_in_required" ? "sign_in_required" : "repository_not_selected",
+            );
+          }
+          throw error;
+        }
+
+        const missingWarnings = readiness.summary.acknowledgmentRequiredWarnings.filter(
+          (id) => !confirmation.acknowledgedWarningIds.includes(id),
+        );
+        if (missingWarnings.length > 0) {
+          throw new PublishReleaseServiceError("acknowledgment_required", missingWarnings);
+        }
+        if (!readiness.summary.canPublish) {
+          if (release.status === "REVIEW" || release.status === "PUBLISHING") {
+            await transition(user, release.id, "BLOCKED");
+          }
+          throw new PublishReleaseServiceError(
+            "readiness_blocked",
+            readiness.summary.blockingFailures,
+          );
+        }
+
+        const currentBranchHead = await github.getBranchHead(owner, repo, release.releaseBranch);
+        if (!matchesCommit(currentBranchHead, release.targetCommitSha)) {
+          if (release.status === "REVIEW" || release.status === "PUBLISHING") {
+            await transition(user, release.id, "BLOCKED");
+          }
+          throw new PublishReleaseServiceError("branch_moved");
+        }
+      };
+
+      await runFreshReadiness(tagCommit !== null);
+
+      if (release.status === "REVIEW") {
+        release = await transition(user, release.id, "PUBLISHING");
+      } else if (release.status === "FAILED") {
+        release = await transition(
+          user,
+          release.id,
+          release.tagCreatedAt === null ? "PUBLISHING" : "TAG_CREATED",
+        );
+      }
+
+      if (release.status === "PUBLISHING") {
+        const currentTagCommit = await github.getTagCommit(owner, repo, release.tag);
+        if (currentTagCommit !== null) {
+          if (!matchesCommit(currentTagCommit, release.targetCommitSha)) {
+            await transition(user, release.id, "BLOCKED").catch(() => undefined);
+            throw new PublishReleaseServiceError("tag_conflict");
+          }
+        } else {
+          await runFreshReadiness(false);
+          const targetCommitSha = await github.getBranchHead(owner, repo, release.releaseBranch);
+          try {
+            await github.createAnnotatedTag(
+              owner,
+              repo,
+              release.tag,
+              `ShipSafe release ${release.tag}\n\n${release.changelog}`,
+              targetCommitSha,
+            );
+          } catch (error) {
+            const recovered = await github.getTagCommit(owner, repo, release.tag).catch(() => null);
+            if (recovered?.toLowerCase() !== targetCommitSha.toLowerCase()) {
+              await recordFailure(user, release, "tag", "tag_creation_failed");
+              throw error;
+            }
+          }
+          const verifiedTagCommit = await github.getTagCommit(owner, repo, release.tag);
+          if (verifiedTagCommit?.toLowerCase() !== targetCommitSha.toLowerCase()) {
+            await recordFailure(user, release, "tag", "tag_verification_failed");
+            throw new PublishReleaseServiceError("tag_conflict");
+          }
+        }
+        release = await transition(user, release.id, "TAG_CREATED");
+      }
+
+      if (release.status !== "TAG_CREATED" && release.status !== "PUBLISHED") {
+        throw new PublishReleaseServiceError("invalid_release_state");
+      }
+      if (release.status === "PUBLISHED") return release;
+
+      const verifiedTag = await github.getTagCommit(owner, repo, release.tag);
+      if (verifiedTag === null || !matchesCommit(verifiedTag, release.targetCommitSha)) {
+        await recordFailure(user, release, "release", "tag_verification_failed");
+        throw new PublishReleaseServiceError("tag_missing");
+      }
+
+      // This is the final live check immediately before the GitHub Release write.
+      await runFreshReadiness(true);
+      const existingRelease = await github.getReleaseByTag(owner, repo, release.tag);
+      if (existingRelease !== null && !sameRelease(existingRelease, release)) {
+        await recordFailure(user, release, "release", "release_conflict");
+        throw new PublishReleaseServiceError("release_conflict");
+      }
+
+      if (existingRelease === null) {
+        try {
+          await github.createRelease(owner, repo, {
+            tag: release.tag,
+            name: release.tag,
+            body: release.changelog,
+          });
+        } catch (error) {
+          // GitHub may have completed the request while the response was lost.
+          const recovered = await github.getReleaseByTag(owner, repo, release.tag).catch(() => null);
+          if (!sameRelease(recovered, release)) {
+            await recordFailure(user, release, "release", "release_creation_failed");
+            throw error;
+          }
+        }
+      }
+
+      const finalRelease = await github.getReleaseByTag(owner, repo, release.tag);
+      if (!sameRelease(finalRelease, release)) {
+        await recordFailure(user, release, "release", "release_verification_failed");
+        throw new PublishReleaseServiceError("release_conflict");
+      }
+
+      return transition(user, release.id, "PUBLISHED");
+    },
+  };
+}
