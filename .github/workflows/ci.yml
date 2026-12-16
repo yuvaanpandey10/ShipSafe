@@ -1,4 +1,4 @@
-﻿name: CI
+name: CI
 
 on:
   pull_request:
@@ -39,7 +39,7 @@ jobs:
   verify:
     name: Verify
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     env:
       DATABASE_URL: postgresql://user:password@localhost:5432/shipsafe
     services:
@@ -74,3 +74,7 @@ jobs:
         run: pnpm -C apps/api db:validate
       - name: Run tests
         run: pnpm test
+      - name: Install Playwright Chromium
+        run: pnpm --filter @shipsafe/web exec playwright install --with-deps chromium
+      - name: Run browser end-to-end tests
+        run: pnpm --filter @shipsafe/web test:e2e
