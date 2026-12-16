@@ -2,7 +2,7 @@
 
 > A safety-first GitHub release workflow: verify readiness, review a version and changelog, then publish only after explicit human confirmation.
 
-**Project status:** Active development. The guided release review, confirmation flow, release history, and browser-level regression tests are implemented. Production deployment and operations documentation remain planned work. ShipSafe is not yet a production-ready hosted service.
+**Project status:** Active development. The guided release review, confirmation flow, release history, and browser-level regression tests are implemented. Production hosting is not configured, and the security review identifies remaining pre-deployment work. ShipSafe is not yet a production-ready hosted service.
 
 ## What ShipSafe does
 
@@ -27,12 +27,13 @@ ShipSafe helps maintainers avoid common release mistakes by guiding them through
 - Persistent release lifecycle, idempotent tag/release creation, and partial-failure recovery.
 - Owner-scoped release history and detail views.
 - OpenAPI reference at `/docs`.
+- Vitest API-client/component coverage and Playwright browser regression coverage.
 
-The guided review and confirmation workflow is implemented. Browser-level regression coverage runs with Playwright in local development and CI. Production deployment and deployment/operations runbooks remain planned work; see [the roadmap](docs/roadmap.md) and issue [#88](https://github.com/yuvaanpandey10/ShipSafe/issues/88).
+The repository does not include a production hosting configuration. The documented deployment baseline is one API instance, PostgreSQL, and same-origin HTTPS routing. Multi-instance deployment and automated encryption-key rotation are not supported. See [the deployment guide](docs/deployment.md), [operations runbook](docs/operations-runbook.md), and [implementation security review](docs/security-review.md).
 
 ## Technology
 
-TypeScript, React 19, Vite, Tailwind CSS 4, Node.js, Express 5, PostgreSQL, Prisma 7, Octokit, Zod, Vitest, pnpm, and GitHub Actions.
+TypeScript, React 19, Vite, Tailwind CSS 4, Node.js, Express, PostgreSQL, Prisma, Octokit, Zod, Vitest, Playwright, pnpm, and GitHub Actions.
 
 ## Documentation
 
@@ -42,6 +43,9 @@ TypeScript, React 19, Vite, Tailwind CSS 4, Node.js, Express 5, PostgreSQL, Pris
 - [Technology stack](docs/tech-stack.md)
 - [Development setup](docs/development-setup.md)
 - [End-to-end testing](docs/e2e-testing.md)
+- [Deployment guide](docs/deployment.md)
+- [Operations runbook](docs/operations-runbook.md)
+- [Implementation security review](docs/security-review.md)
 - [Roadmap](docs/roadmap.md)
 - [Git and GitHub workflow](docs/git-workflow.md)
 - [Contributing](CONTRIBUTING.md)
@@ -53,9 +57,24 @@ TypeScript, React 19, Vite, Tailwind CSS 4, Node.js, Express 5, PostgreSQL, Pris
 
 See [Development setup](docs/development-setup.md) for prerequisites, PostgreSQL, GitHub OAuth configuration, environment variables, migrations, and local run commands.
 
+Run the verification suite from the repository root:
+
+```powershell
+pnpm install --frozen-lockfile
+pnpm format:check
+pnpm lint
+pnpm -C apps/api db:generate
+pnpm -C apps/api db:validate
+pnpm typecheck
+pnpm build
+pnpm test
+pnpm --filter @shipsafe/web exec playwright install chromium
+pnpm --filter @shipsafe/web test:e2e
+```
+
 ## Security
 
-Do not use a production GitHub account or valuable repository for early testing. Use a dedicated test repository. Never commit `.env`, OAuth credentials, access tokens, or encryption keys. See [SECURITY.md](SECURITY.md) for responsible vulnerability reporting. Do not post undisclosed security issues publicly.
+Do not use a production GitHub account or valuable repository for early testing. Use a dedicated test repository. Never commit `.env`, OAuth credentials, access tokens, or encryption keys. See [SECURITY.md](SECURITY.md) for responsible vulnerability reporting and [the implementation security review](docs/security-review.md) for current controls and pre-deployment gaps.
 
 ## License
 

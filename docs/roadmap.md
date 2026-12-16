@@ -58,9 +58,7 @@ Every milestone ends with a working, tested, reviewed change merged to `main`. W
 - Idempotent tag and GitHub Release creation, conflict protection, and partial-failure recovery.
 - Owner-scoped release history and detail views were delivered early alongside the backend foundation.
 
-**Remaining completion item:** the dashboard currently needs the end-user review/confirmation integration that connects analysis, readiness, warning acknowledgment, saved draft creation, and publish confirmation. Tracked in [issue #86](https://github.com/yuvaanpandey10/ShipSafe/issues/86).
-
-**Done when:** the complete user journey is verified against a dedicated test repository and retries do not duplicate tags or releases.
+**Outcome:** complete. The saved review, explicit confirmation UI, fresh server-side validation, safe GitHub tag/release creation, partial-failure recovery, and owner-scoped release history are implemented. A real provider publishing smoke test against a dedicated test repository remains a deployment verification task, not a claim made by the automated test suite.
 
 ## M5: History and UI polish
 
@@ -70,7 +68,7 @@ Every milestone ends with a working, tested, reviewed change merged to `main`. W
 - Review the release history/detail experience on desktop and mobile.
 - Resume saved release attempts after a reload without changing the saved intent ([issue #90](https://github.com/yuvaanpandey10/ShipSafe/issues/90)).
 
-**Done when:** the full journey is usable end to end without console errors or inaccessible controls.
+**Outcome:** complete. Release history can resume saved review attempts while preserving the reviewed intent and requiring fresh checks and explicit confirmation.
 
 ## M6: Quality, documentation, deployment
 
@@ -81,10 +79,12 @@ Every milestone ends with a working, tested, reviewed change merged to `main`. W
 - Verify README, development setup, CONTRIBUTING, SECURITY, and CODE_OF_CONDUCT against the deployed system.
 - Complete deployment guide and operations runbook, including backup/restore, key rotation, monitoring, and rollback.
 - Complete and verify the OpenAPI reference.
-- Deploy web, API, and database; configure production OAuth and deployment workflow ([issue #88](https://github.com/yuvaanpandey10/ShipSafe/issues/88)).
-- Add monitoring, backup/restore guidance, and an incident/rollback runbook appropriate to the chosen host.
+- Document the supported single-instance deployment topology, production OAuth callback, HTTPS, trusted proxy configuration, migration deployment, secrets, and rollback ([issue #88](https://github.com/yuvaanpandey10/ShipSafe/issues/88)).
+- Document operational health checks, safe logging, monitoring/alert requirements, backup/restore, key lifecycle limitations, incident response, and release rollback.
+- Record the implementation security review and pre-deployment gaps.
+- A public hosted deployment remains separate work: no hosting provider, production secrets, backup schedule, monitoring service, or live demo is configured by this repository.
 
-**Done when:** a new developer can follow the setup guide and a stranger can use the live demo safely.
+**Done when:** a new developer can follow the development setup, and an operator can follow the documented deployment and recovery procedures without relying on fabricated hosting guarantees. A public production launch still requires the pre-deployment gates in `docs/security-review.md`.
 
 ## M7: Release 1.0.0
 

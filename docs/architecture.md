@@ -114,9 +114,11 @@ The current OpenAPI document is served at `/docs`. Important authenticated endpo
 
 ## 9. Testing and operations
 
-Vitest covers domain, services, route behavior, persistence adapters, and GitHub adapter behavior with controlled test data. CI currently runs formatting, lint, Prisma client generation/validation, typecheck, build, and the existing test suites against PostgreSQL.
+The repository contains 39 Vitest test files across API configuration, domain logic, GitHub/OAuth integrations, routes, security, services, the web API client, and React components. The root `pnpm test` script runs the workspace Vitest suites. One Playwright spec file contains four deterministic browser scenarios covering dashboard/history, repository-load failure, analysis/version proposal, and keyboard-accessible release detail. The Playwright suite mocks API requests and does not perform real GitHub writes.
 
-Playwright end-to-end coverage, production deployment, deployment smoke tests, backup/restore drills, and operational runbooks are planned M6 work. Do not describe them as implemented until verified.
+CI runs formatting, lint, Prisma client generation/validation, typecheck, build, Vitest, and Playwright Chromium tests on pull requests and pushes to `main`. No coverage threshold is currently configured; test-file counts do not imply a measured coverage percentage.
+
+Deployment and operations procedures are documented in `docs/deployment.md` and `docs/operations-runbook.md`. The implementation security review is in `docs/security-review.md`. These documents explicitly describe the current single-instance deployment constraint and outstanding pre-deployment gaps. No production host, backup schedule, monitoring service, or public demo is configured by this repository.
 
 ## 10. Deferred decisions
 

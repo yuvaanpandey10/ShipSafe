@@ -4,20 +4,20 @@
 
 ## Stack
 
-| Area        | Technology                                         | Responsibility                                                             |
-| ----------- | -------------------------------------------------- | -------------------------------------------------------------------------- |
-| Language    | TypeScript, strict mode                            | Shared implementation language                                             |
-| Workspace   | pnpm monorepo                                      | `apps/api`, `apps/web`, and `packages/shared`                              |
-| Web         | React 19, Vite, Tailwind CSS 4                     | Dashboard, analysis, review, and history                                   |
-| API         | Node.js 24, Express 5                              | Authenticated HTTP API and release orchestration                           |
-| Validation  | Zod 4                                              | Runtime validation of environment, requests, and provider responses        |
-| Database    | PostgreSQL                                         | Users, sessions, selected repositories, release lifecycle                  |
-| Data access | Prisma 7                                           | Typed queries and versioned migrations                                     |
-| GitHub      | Octokit REST                                       | OAuth-adjacent API access, repository reads, CI checks, tags, and releases |
-| Security    | Node crypto AES-256-GCM, Helmet, HTTP-only cookies | Token encryption, security headers, session handling                       |
-| Tests       | Vitest                                             | Domain, service, integration, route, and adapter tests                     |
-| CI          | GitHub Actions                                     | Formatting, lint, Prisma validation, typecheck, build, and tests           |
-| API docs    | OpenAPI 3.1 and Swagger UI                         | API contract and interactive reference                                     |
+| Area        | Technology                                         | Responsibility                                                                         |
+| ----------- | -------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Language    | TypeScript, strict mode                            | Shared implementation language                                                         |
+| Workspace   | pnpm monorepo                                      | `apps/api`, `apps/web`, and `packages/shared`                                          |
+| Web         | React 19, Vite, Tailwind CSS 4                     | Dashboard, analysis, review, and history                                               |
+| API         | Node.js 24, Express 5                              | Authenticated HTTP API and release orchestration                                       |
+| Validation  | Zod 4                                              | Runtime validation of environment, requests, and provider responses                    |
+| Database    | PostgreSQL                                         | Users, sessions, selected repositories, release lifecycle                              |
+| Data access | Prisma 7                                           | Typed queries and versioned migrations                                                 |
+| GitHub      | Octokit REST                                       | OAuth-adjacent API access, repository reads, CI checks, tags, and releases             |
+| Security    | Node crypto AES-256-GCM, Helmet, HTTP-only cookies | Token encryption, security headers, session handling                                   |
+| Tests       | Vitest and Playwright                              | API/domain/service tests, web component/API-client tests, and browser regression tests |
+| CI          | GitHub Actions                                     | Formatting, lint, Prisma validation, typecheck, build, Vitest, and Playwright          |
+| API docs    | OpenAPI 3.1 and Swagger UI                         | API contract and interactive reference                                                 |
 
 ## Important implementation decisions
 
@@ -43,11 +43,11 @@ pnpm build
 pnpm test
 ```
 
-The current `pnpm test` workspace command runs the API Vitest suite. Dedicated browser-level Playwright coverage is a planned M6 deliverable, not an existing guarantee.
+The root `pnpm test` command runs the workspace Vitest suites for the API and web app. Run browser regression coverage separately with `pnpm --filter @shipsafe/web test:e2e` after installing Chromium. The browser suite uses deterministic API fixtures and does not verify real OAuth or production publishing. No coverage threshold is configured.
 
 ## Deferred capabilities
 
 - GitHub App installation and fine-grained permission model.
 - Private-repository access (the current OAuth scope is `public_repo`).
 - GitLab, Bitbucket, local repository mode, and monorepo support.
-- Playwright end-to-end suite and production deployment.
+- Production hosting configuration and a deployed public demo; see the deployment guide and security review for current limitations.
