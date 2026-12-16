@@ -8,6 +8,8 @@ import {
 } from "../services/readiness-service.js";
 import { sendError } from "./http-errors.js";
 import { getAuth, requireAuth } from "./require-auth.js";
+import { createAuthenticatedApiRateLimiter } from "./rate-limit.js";
+import type { RequestHandler } from "express";
 import type { SessionService } from "../services/session-service.js";
 import {
   readinessQuerySchema,
@@ -18,6 +20,7 @@ import {
 export interface ReadinessRouterDeps {
   readonly sessionService: SessionService;
   readonly readinessService: ReadinessService;
+  readonly apiRateLimiter?: RequestHandler;
 }
 
 function mapReadinessError(
@@ -112,6 +115,7 @@ export function createReadinessRouter(deps: ReadinessRouterDeps): Router {
     next();
   });
   router.use(requireAuth(deps.sessionService));
+  router.use(deps.apiRateLimiter ?? createAuthenticatedApiRateLimiter());
 
   router.get("/", async (req, res, next) => {
     const query = readinessQuerySchema.safeParse(req.query);
