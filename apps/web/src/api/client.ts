@@ -34,6 +34,19 @@ export interface CommitAnalysis {
   truncated: boolean;
   totalAvailable: number;
 }
+export interface VersionProposal {
+  version: string;
+  tag: string;
+  bump: "major" | "minor" | "patch" | "first_release";
+  reason: string;
+}
+export interface VersionValidation {
+  valid: boolean;
+  error: string | null;
+  version: string;
+  tag: string | null;
+}
+
 export interface ChangelogDraft {
   markdown: string;
 }
@@ -100,6 +113,21 @@ export const api = {
   getMe: () => request<User>("/api/me"),
   getCommitAnalysis: (id: string) =>
     request<CommitAnalysis>("/api/commits?githubRepoId=" + encodeURIComponent(id)),
+  proposeVersion: (input: {
+    latestVersion: string | null;
+    commits: Array<{ type: string | null; isBreaking: boolean }>;
+    firstReleaseBaseline?: "0.1.0" | "1.0.0";
+  }) =>
+    request<VersionProposal>("/api/version-proposal", {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
+  validateVersionOverride: (version: string, latestVersion: string | null) =>
+    request<VersionValidation>("/api/version-proposal/validate", {
+      method: "POST",
+      body: JSON.stringify({ version, latestVersion }),
+    }),
+
   generateChangelog: (commits: CommitAnalysis["commits"]) =>
     request<ChangelogDraft>("/api/changelog", {
       method: "POST",

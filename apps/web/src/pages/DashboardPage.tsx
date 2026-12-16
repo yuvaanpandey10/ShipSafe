@@ -21,6 +21,14 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   const [changelogEdited, setChangelogEdited] = useState(false);
   const [changelogLoading, setChangelogLoading] = useState(false);
   const [changelogError, setChangelogError] = useState<string | null>(null);
+  const [firstReleaseBaseline, setFirstReleaseBaseline] = useState<"0.1.0" | "1.0.0">("0.1.0");
+  const [versionProposal, setVersionProposal] = useState<
+    import("../api/client").VersionProposal | null
+  >(null);
+  const [versionOverride, setVersionOverride] = useState("");
+  const [versionError, setVersionError] = useState<string | null>(null);
+  const [versionTag, setVersionTag] = useState<string | null>(null);
+  const [versionLoading, setVersionLoading] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -79,6 +87,16 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
     try {
       const result = await api.getCommitAnalysis(selectedRepository.githubRepoId);
       setAnalysis(result);
+      setVersionLoading(true);
+      const proposal = await api.proposeVersion({
+        latestVersion: result.latestReleaseTag?.replace(/^v/, "") ?? null,
+        commits: result.commits.map(({ type, isBreaking }) => ({ type, isBreaking })),
+        ...(result.latestReleaseTag === null ? { firstReleaseBaseline } : {}),
+      });
+      setVersionProposal(proposal);
+      setVersionOverride(proposal.version);
+      setVersionTag(proposal.tag);
+      setVersionError(null);
       setChangelogLoading(true);
       try {
         const draft = await api.generateChangelog(result.commits);
@@ -94,6 +112,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
       );
     } finally {
       setChangelogLoading(false);
+      setVersionLoading(false);
       setAnalysisLoading(false);
     }
   }
@@ -282,6 +301,105 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                   ))}
                 </div>
               </>
+            )}
+          </section>
+        )}
+
+        {analysis && (
+          <section className="mb-8 rounded-2xl border border-slate-800 bg-slate-900/50 p-6">
+            <h2 className="text-lg font-semibold">Version proposal</h2>
+            {versionLoading ? (
+              <p className="mt-3 text-sm text-slate-400">Calculating version...</p>
+            ) : versionProposal ? (
+              <>
+                {analysis.latestReleaseTag === null && (
+                  <label className="mt-4 block max-w-xs text-sm text-slate-300">
+                    First release baseline
+                    <select
+                      value={firstReleaseBaseline}
+                      onChange={(event) =>
+                        setFirstReleaseBaseline(event.target.value as "0.1.0" | "1.0.0")
+                      }
+                      className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2"
+                    >
+                      <option value="0.1.0">0.1.0 — initial development</option>
+                      <option value="1.0.0">1.0.0 — stable first release</option>
+                    </select>
+                  </label>
+                )}
+                <div className="mt-4 rounded-lg bg-slate-950 p-4">
+                  <p className="text-xs uppercase tracking-wide text-slate-500">
+                    Suggested version
+                  </p>
+                  <p className="mt-1 text-2xl font-bold text-cyan-300">{versionProposal.version}</p>
+                  <p className="mt-2 text-sm text-slate-400">{versionProposal.reason}</p>
+                </div>
+                <div className="mt-4 flex flex-wrap items-end gap-3">
+                  <label className="min-w-0 flex-1 text-sm text-slate-300">
+                    Override version
+                    <input
+                      value={versionOverride}
+                      onChange={(event) => setVersionOverride(event.target.value)}
+                      placeholder="1.2.3"
+                      className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setVersionLoading(true);
+                      setVersionError(null);
+                      try {
+                        if (analysis.latestReleaseTag === null) {
+                          const proposal = await api.proposeVersion({
+                            latestVersion: null,
+                            commits: analysis.commits.map(({ type, isBreaking }) => ({
+                              type,
+                              isBreaking,
+                            })),
+                            firstReleaseBaseline,
+                          });
+                          setVersionProposal(proposal);
+                          setVersionOverride(proposal.version);
+                          setVersionTag(proposal.tag);
+                        } else {
+                          const result = await api.validateVersionOverride(
+                            versionOverride,
+                            analysis.latestReleaseTag.replace(/^v/, ""),
+                          );
+                          if (!result.valid) {
+                            setVersionError(result.error ?? "Invalid version.");
+                            setVersionTag(null);
+                          } else {
+                            setVersionTag(result.tag);
+                            setVersionError(null);
+                          }
+                        }
+                      } catch (cause) {
+                        setVersionError(
+                          cause instanceof Error ? cause.message : "Could not validate version.",
+                        );
+                      } finally {
+                        setVersionLoading(false);
+                      }
+                    }}
+                    disabled={versionLoading}
+                    className="rounded-lg bg-cyan-500 px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50"
+                  >
+                    {analysis.latestReleaseTag === null ? "Apply baseline" : "Validate override"}
+                  </button>
+                </div>
+                {versionError && (
+                  <p role="alert" className="mt-3 text-sm text-red-300">
+                    {versionError}
+                  </p>
+                )}
+                {versionTag && (
+                  <p className="mt-3 text-sm text-emerald-300">Release tag: {versionTag}</p>
+                )}
+              </>
+            ) : (
+              <p className="mt-3 text-sm text-slate-400">Analyze commits to propose a version.</p>
             )}
           </section>
         )}

@@ -26,6 +26,8 @@ describe("buildOpenApiDocument", () => {
       "POST /api/repositories/select",
       "GET /api/commits",
       "POST /api/changelog",
+      "POST /api/version-proposal",
+      "POST /api/version-proposal/validate",
       "GET /api/readiness",
       "POST /api/readiness/recheck",
     ];
@@ -42,6 +44,8 @@ describe("buildOpenApiDocument", () => {
       "/api/repositories": { get: { security: secured } },
       "/api/repositories/select": { post: { security: secured } },
       "/api/changelog": { post: { security: secured } },
+      "/api/version-proposal": { post: { security: secured } },
+      "/api/version-proposal/validate": { post: { security: secured } },
       "/api/readiness": { get: { security: secured } },
       "/api/readiness/recheck": { post: { security: secured } },
     });

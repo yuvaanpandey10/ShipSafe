@@ -1,6 +1,7 @@
 import { Router, type NextFunction, type Response } from "express";
 import { z } from "zod";
 import { buildChangelog } from "../domain/changelog.js";
+import { proposeVersion, validateVersionOverride } from "../domain/version-proposal.js";
 import {
   CommitHistoryServiceError,
   type CommitHistoryService,
@@ -148,6 +149,50 @@ export function createApiRouter(deps: ApiRouterDeps): Router {
       return;
     }
     res.json({ markdown: buildChangelog(body.data.commits) });
+  });
+
+  router.post("/version-proposal", (req, res) => {
+    const body = z
+      .object({
+        latestVersion: z.string().nullable(),
+        commits: z.array(z.object({ type: z.string().nullable(), isBreaking: z.boolean() })),
+        firstReleaseBaseline: z.enum(["0.1.0", "1.0.0"]).optional(),
+      })
+      .safeParse(req.body);
+    if (!body.success) {
+      sendError(res, 400, "invalid_body", "Provide a valid version proposal request.");
+      return;
+    }
+    try {
+      res.json(proposeVersion(body.data));
+    } catch {
+      sendError(
+        res,
+        400,
+        "invalid_version",
+        "Latest release must be a valid stable semantic version.",
+      );
+    }
+  });
+
+  router.post("/version-proposal/validate", (req, res) => {
+    const body = z
+      .object({
+        version: z.string().max(100),
+        latestVersion: z.string().nullable(),
+      })
+      .safeParse(req.body);
+    if (!body.success) {
+      sendError(res, 400, "invalid_body", "Provide a version and latestVersion.");
+      return;
+    }
+    const error = validateVersionOverride(body.data.version, body.data.latestVersion);
+    res.json({
+      valid: error === null,
+      error,
+      version: body.data.version,
+      tag: error === null ? `v${body.data.version}` : null,
+    });
   });
 
   router.get("/me", (_req, res) => {
