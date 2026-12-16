@@ -134,7 +134,9 @@ describe("graceful shutdown handler", () => {
   it("attempts resource cleanup once and reports only the error class", async () => {
     const server = createServerDouble();
     const runtime = createRuntime({
-      closeResources: vi.fn<() => Promise<void>>().mockRejectedValue(new TypeError("secret detail")),
+      closeResources: vi
+        .fn<() => Promise<void>>()
+        .mockRejectedValue(new TypeError("secret detail")),
     });
     const logger = createLogger();
     const setExitCode = vi.fn();
