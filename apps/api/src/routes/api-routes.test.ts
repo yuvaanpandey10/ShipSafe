@@ -65,13 +65,60 @@ async function start(
   return server.baseUrl;
 }
 
-const signedIn = { cookie: `${SESSION_COOKIE}=good-token` };
+const signedIn = { cookie: `${SESSION_COOKIE}=good-token`, origin: "http://localhost:5173" };
 
 function goodSessions(profile: AuthenticatedSession["user"] = user): SessionService {
   return sessionsWith((token) =>
     Promise.resolve(token === "good-token" ? sessionFor(profile) : null),
   );
 }
+
+
+describe("CSRF origin validation", () => {
+  it("rejects an untrusted Origin before processing an authenticated API write", async () => {
+    const base = await start(goodSessions());
+    const res = await fetch(`${base}/api/changelog`, {
+      method: "POST",
+      headers: {
+        cookie: `${SESSION_COOKIE}=good-token`,
+        origin: "https://attacker.example",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ commits: [] }),
+    });
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({
+      error: { code: "csrf_origin_rejected", message: expect.any(String) },
+    });
+  });
+
+  it("rejects missing Origin and Referer on an authenticated API write", async () => {
+    const base = await start(goodSessions());
+    const res = await fetch(`${base}/api/changelog`, {
+      method: "POST",
+      headers: {
+        cookie: `${SESSION_COOKIE}=good-token`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ commits: [] }),
+    });
+    expect(res.status).toBe(403);
+  });
+
+  it("accepts a same-origin Referer when Origin is absent", async () => {
+    const base = await start(goodSessions());
+    const res = await fetch(`${base}/api/changelog`, {
+      method: "POST",
+      headers: {
+        cookie: `${SESSION_COOKIE}=good-token`,
+        referer: "http://localhost:5173/releases/new",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ commits: [] }),
+    });
+    expect(res.status).toBe(200);
+  });
+});
 
 describe("GET /api/me", () => {
   it("returns 401 without a session cookie", async () => {
