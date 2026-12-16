@@ -43,11 +43,11 @@ Copy-Item apps/api/.env.example apps/api/.env
 
 Required variables:
 
-| Variable | Purpose |
-| --- | --- |
-| `DATABASE_URL` | PostgreSQL connection string |
-| `GITHUB_CLIENT_ID` | OAuth App client ID |
-| `GITHUB_CLIENT_SECRET` | OAuth App client secret |
+| Variable               | Purpose                                                   |
+| ---------------------- | --------------------------------------------------------- |
+| `DATABASE_URL`         | PostgreSQL connection string                              |
+| `GITHUB_CLIENT_ID`     | OAuth App client ID                                       |
+| `GITHUB_CLIENT_SECRET` | OAuth App client secret                                   |
 | `TOKEN_ENCRYPTION_KEY` | Exactly 32 cryptographically random bytes, base64 encoded |
 
 Generate an encryption key with Node's cryptographic random generator:
