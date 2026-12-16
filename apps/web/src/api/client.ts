@@ -58,6 +58,46 @@ export interface Repository {
   selected: boolean;
 }
 
+export interface ReleaseHistoryItem {
+  id: string;
+  githubRepoId: string;
+  repositoryName: string;
+  status: "REVIEW" | "PUBLISHING" | "TAG_CREATED" | "PUBLISHED" | "BLOCKED" | "FAILED" | "CANCELLED";
+  version: string;
+  tag: string;
+  targetCommitSha: string;
+  createdAt: string;
+  publishedAt: string | null;
+  githubReleaseUrl: string | null;
+  failureStage: string | null;
+  failureCode: string | null;
+}
+
+export interface ReleaseHistoryPage {
+  releases: ReleaseHistoryItem[];
+  hasMore: boolean;
+  nextCursor: string | null;
+}
+
+export interface ReleaseDetail {
+  id: string;
+  githubRepoId: string;
+  status: ReleaseHistoryItem["status"];
+  releaseBranch: string;
+  targetCommitSha: string;
+  version: string;
+  tag: string;
+  changelog: string;
+  readinessSnapshot: Record<string, unknown>;
+  createdAt: string;
+  updatedAt: string;
+  confirmedAt: string | null;
+  tagCreatedAt: string | null;
+  publishedAt: string | null;
+  failureStage: string | null;
+  failureCode: string | null;
+}
+
 interface ApiErrorResponse {
   error?: {
     code?: string;
@@ -151,6 +191,18 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ githubRepoId }),
     }),
+
+  getReleaseHistory: (input: { githubRepoId?: string; limit?: number; cursor?: string } = {}) => {
+    const params = new URLSearchParams();
+    if (input.githubRepoId) params.set("githubRepoId", input.githubRepoId);
+    if (input.limit !== undefined) params.set("limit", String(input.limit));
+    if (input.cursor) params.set("cursor", input.cursor);
+    const suffix = params.size > 0 ? `?${params.toString()}` : "";
+    return request<ReleaseHistoryPage>(`/api/releases${suffix}`);
+  },
+
+  getRelease: (releaseId: string) =>
+    request<ReleaseDetail>(`/api/releases/${encodeURIComponent(releaseId)}`),
 
   logout: () =>
     request<void>("/auth/logout", {
