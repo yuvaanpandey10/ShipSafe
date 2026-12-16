@@ -294,7 +294,9 @@ export function createPublishReleaseService(
           });
         } catch (error) {
           // GitHub may have completed the request while the response was lost.
-          const recovered = await github.getReleaseByTag(owner, repo, release.tag).catch(() => null);
+          const recovered = await github
+            .getReleaseByTag(owner, repo, release.tag)
+            .catch(() => null);
           if (!sameRelease(recovered, release)) {
             await recordFailure(user, release, "release", "release_creation_failed");
             throw error;
