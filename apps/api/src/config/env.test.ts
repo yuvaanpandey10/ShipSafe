@@ -45,7 +45,8 @@ describe("loadConfig", () => {
   });
 
   it("allows the legacy v1 key to be retired after a keyring migration", () => {
-    const { TOKEN_ENCRYPTION_KEY: _legacyKey, ...withoutLegacy } = valid;
+    const withoutLegacy: Record<string, string | undefined> = { ...valid };
+    delete withoutLegacy.TOKEN_ENCRYPTION_KEY;
     const config = loadConfig({
       ...withoutLegacy,
       TOKEN_ENCRYPTION_KEYS: JSON.stringify([{ id: "active", key: secondKey }]),
