@@ -113,7 +113,7 @@ There is no checked-in Dockerfile, production reverse-proxy configuration, infra
 | CORS                                             | No CORS middleware is configured; keep deployment same-origin                            |
 | Rate limiting                                    | Partial; auth per-IP and selected expensive API routes per-user; process-local           |
 | Multi-instance behavior                          | Not supported                                                                            |
-| Encryption key lifecycle and rotation            | Implemented; operator-run rotation, verification, and key retention are required               |
+| Encryption key lifecycle and rotation            | Implemented; operator-run rotation, verification, and key retention are required         |
 | Backup/key recovery                              | Operational procedure documented; no automated backup/key recovery system                |
 | Owner-scoped data access                         | Implemented in release queries and reinforced by composite database relation             |
 | Release idempotency and partial-failure recovery | Implemented and covered by service/API tests                                             |
