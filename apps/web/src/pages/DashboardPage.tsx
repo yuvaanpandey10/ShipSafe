@@ -185,7 +185,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
             <button
               type="button"
               onClick={handleLogout}
-              disabled={loggingOut}
+              disabled={loggingOut || releasePublishing}
               className="rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 transition hover:border-slate-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
             >
               {loggingOut ? "Signing out..." : "Sign out"}
