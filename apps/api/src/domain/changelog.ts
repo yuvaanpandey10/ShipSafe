@@ -11,11 +11,19 @@ export interface ChangelogCommit {
 }
 
 function clean(value: string): string {
-  return value.replace(/\r\n?/g, "\n").split("\n").map((line) => line.trim()).filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+  return value
+    .replace(/\r\n?/g, "\n")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 function entry(commit: ChangelogCommit): string | null {
-  const description = clean(commit.description ?? "") || clean(commit.header) || clean(commit.message);
+  const description =
+    clean(commit.description ?? "") || clean(commit.header) || clean(commit.message);
   if (!description) return null;
   const breaking = commit.breakingChangeDescriptions.map(clean).filter(Boolean);
   const suffix = commit.url ? ` ([${commit.sha.slice(0, 7)}](${commit.url}))` : "";

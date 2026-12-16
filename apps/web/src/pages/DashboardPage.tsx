@@ -291,7 +291,9 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-lg font-semibold">Changelog draft</h2>
-                <p className="mt-1 text-sm text-slate-500">Edit the generated Markdown before using it in a release.</p>
+                <p className="mt-1 text-sm text-slate-500">
+                  Edit the generated Markdown before using it in a release.
+                </p>
               </div>
               <button
                 type="button"
@@ -307,7 +309,11 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
               </button>
             </div>
             {changelogLoading && <p className="mt-3 text-sm text-slate-400">Generating draft...</p>}
-            {changelogError && <p role="alert" className="mt-3 text-sm text-red-300">{changelogError}</p>}
+            {changelogError && (
+              <p role="alert" className="mt-3 text-sm text-red-300">
+                {changelogError}
+              </p>
+            )}
             <textarea
               aria-label="Editable changelog Markdown"
               value={changelogText}
@@ -319,7 +325,9 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
               className="mt-4 w-full rounded-lg border border-slate-700 bg-slate-950 p-4 font-mono text-sm text-slate-200 outline-none focus:border-cyan-500"
             />
             <p className="mt-2 text-xs text-slate-500">
-              {changelogEdited ? "Your edits are preserved when commit analysis runs again." : "Generated draft — edit this text to customize the changelog."}
+              {changelogEdited
+                ? "Your edits are preserved when commit analysis runs again."
+                : "Generated draft — edit this text to customize the changelog."}
             </p>
           </section>
         )}
