@@ -5,7 +5,11 @@ import { createAuthRouter } from "./routes/auth-routes.js";
 import { createDocsRouter } from "./routes/docs-routes.js";
 import { errorHandler, notFoundHandler } from "./routes/error-handlers.js";
 import { createReadinessRouter } from "./routes/readiness-routes.js";
-import { createAuthRateLimiter } from "./routes/rate-limit.js";
+import {
+  createAuthRateLimiter,
+  createAuthenticatedApiRateLimiter,
+  type RateLimitOptions,
+} from "./routes/rate-limit.js";
 import { createCsrfOriginGuard } from "./routes/csrf-origin.js";
 import type { CommitHistoryService } from "./services/commit-history-service.js";
 import type { AuthService } from "./services/auth-service.js";
@@ -27,6 +31,8 @@ export interface AppDeps {
   readonly secureCookies: boolean;
   /** Number of trusted reverse-proxy hops. Defaults to 0 (no proxy trust). */
   readonly trustProxyHops?: number;
+  /** Override for authenticated expensive-operation rate limits (primarily for tests). */
+  readonly apiRateLimit?: RateLimitOptions;
 }
 
 export function createApp(deps: AppDeps): Express {
@@ -45,7 +51,12 @@ export function createApp(deps: AppDeps): Express {
   app.use(createDocsRouter());
   app.use("/auth", createAuthRateLimiter(), createAuthRouter(deps));
 
-  app.use("/api", createCsrfOriginGuard(deps.webBaseUrl), createApiRouter(deps));
+  const apiRateLimiter = createAuthenticatedApiRateLimiter(deps.apiRateLimit);
+  app.use(
+    "/api",
+    createCsrfOriginGuard(deps.webBaseUrl),
+    createApiRouter({ ...deps, apiRateLimiter }),
+  );
 
   if (deps.readinessService) {
     app.use(
@@ -54,6 +65,7 @@ export function createApp(deps: AppDeps): Express {
       createReadinessRouter({
         sessionService: deps.sessionService,
         readinessService: deps.readinessService,
+        apiRateLimiter,
       }),
     );
   }

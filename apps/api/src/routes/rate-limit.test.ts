@@ -1,7 +1,7 @@
 import type { Server } from "node:http";
 import express, { type Express } from "express";
 import { afterEach, describe, expect, it } from "vitest";
-import { createAuthRateLimiter } from "./rate-limit.js";
+import { createAuthRateLimiter, createAuthenticatedApiRateLimiter } from "./rate-limit.js";
 
 const closers: Array<() => Promise<void>> = [];
 
@@ -80,5 +80,56 @@ describe("createAuthRateLimiter", () => {
     expect(first.status).toBe(200);
     expect(blocked.status).toBe(429);
     expect(otherClient.status).toBe(200);
+  });
+});
+
+describe("createAuthenticatedApiRateLimiter", () => {
+  it("limits by validated user identity, isolates users, and leaves unmetered routes alone", async () => {
+    const app = express();
+    app.use((req, res, next) => {
+      const userId = req.header("x-test-user");
+      if (userId === undefined) {
+        res.status(401).end();
+        return;
+      }
+      res.locals.auth = { user: { id: userId } };
+      next();
+    });
+    const limiter = createAuthenticatedApiRateLimiter({ windowMs: 60_000, limit: 2 });
+    app.get("/api/expensive", limiter, (_req, res) => {
+      res.json({ ok: true });
+    });
+    app.get("/api/light", (_req, res) => {
+      res.json({ ok: true });
+    });
+    const base = await start(app);
+
+    const unauthenticated = await fetch(`${base}/api/expensive`);
+    expect(unauthenticated.status).toBe(401);
+
+    const first = await fetch(`${base}/api/expensive`, {
+      headers: { "x-test-user": "user-one" },
+    });
+    const second = await fetch(`${base}/api/expensive`, {
+      headers: { "x-test-user": "user-one" },
+    });
+    const blocked = await fetch(`${base}/api/expensive`, {
+      headers: { "x-test-user": "user-one" },
+    });
+    const otherUser = await fetch(`${base}/api/expensive`, {
+      headers: { "x-test-user": "user-two" },
+    });
+    const light = await fetch(`${base}/api/light`, {
+      headers: { "x-test-user": "user-one" },
+    });
+
+    expect([first.status, second.status]).toEqual([200, 200]);
+    expect(blocked.status).toBe(429);
+    expect(blocked.headers.get("ratelimit")).not.toBeNull();
+    expect(await blocked.json()).toEqual({
+      error: { code: "rate_limited", message: expect.any(String) },
+    });
+    expect(otherUser.status).toBe(200);
+    expect(light.status).toBe(200);
   });
 });

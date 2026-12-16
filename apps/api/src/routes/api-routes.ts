@@ -1,4 +1,4 @@
-import { Router, type NextFunction, type Response } from "express";
+import { Router, type NextFunction, type RequestHandler, type Response } from "express";
 import { z } from "zod";
 import { buildChangelog } from "../domain/changelog.js";
 import { proposeVersion, validateVersionOverride } from "../domain/version-proposal.js";
@@ -33,6 +33,7 @@ import {
 } from "./api-schemas.js";
 import { sendError } from "./http-errors.js";
 import { getAuth, requireAuth } from "./require-auth.js";
+import { createAuthenticatedApiRateLimiter } from "./rate-limit.js";
 
 export interface ApiRouterDeps {
   readonly sessionService: SessionService;
@@ -40,6 +41,7 @@ export interface ApiRouterDeps {
   readonly commitHistoryService?: CommitHistoryService;
   readonly releaseService?: ReleaseService;
   readonly publishReleaseService?: PublishReleaseService;
+  readonly apiRateLimiter?: RequestHandler;
 }
 
 interface MappedError {
@@ -114,6 +116,10 @@ function toWireItem(item: RepositoryListItem): unknown {
     defaultBranch: item.defaultBranch,
     selected: item.selected,
   };
+}
+
+function getRouteParam(value: string | string[] | undefined): string {
+  return Array.isArray(value) ? (value[0] ?? "") : (value ?? "");
 }
 
 function toReleaseResponse(release: import("../data/release-repository.js").ReleaseRecord) {
@@ -216,8 +222,9 @@ export function createApiRouter(deps: ApiRouterDeps): Router {
     next();
   });
   router.use(requireAuth(deps.sessionService));
+  const apiRateLimiter = deps.apiRateLimiter ?? createAuthenticatedApiRateLimiter();
 
-  router.get("/commits", async (req, res, next) => {
+  router.get("/commits", apiRateLimiter, async (req, res, next) => {
     if (!deps.commitHistoryService) {
       sendError(res, 503, "unavailable", "Commit analysis is unavailable.");
       return;
@@ -322,7 +329,7 @@ export function createApiRouter(deps: ApiRouterDeps): Router {
     }
   });
 
-  router.post("/releases/:releaseId/publish", async (req, res, next) => {
+  router.post("/releases/:releaseId/publish", apiRateLimiter, async (req, res, next) => {
     if (!deps.publishReleaseService) {
       sendError(res, 503, "unavailable", "Guided publishing is unavailable.");
       return;
@@ -341,7 +348,7 @@ export function createApiRouter(deps: ApiRouterDeps): Router {
       const { user } = getAuth(res);
       const release = await deps.publishReleaseService.publish(
         user,
-        req.params.releaseId ?? "",
+        getRouteParam(req.params.releaseId),
         body.data,
       );
       res.json(toReleaseResponse(release));
@@ -406,7 +413,7 @@ export function createApiRouter(deps: ApiRouterDeps): Router {
     }
     try {
       const { user } = getAuth(res);
-      const release = await deps.releaseService.get(user, req.params.releaseId ?? "");
+      const release = await deps.releaseService.get(user, getRouteParam(req.params.releaseId));
       res.json(toReleaseResponse(release));
     } catch (error) {
       failReleaseRequest(error, res, next);
@@ -426,7 +433,7 @@ export function createApiRouter(deps: ApiRouterDeps): Router {
     );
   });
 
-  router.get("/repositories", async (req, res, next) => {
+  router.get("/repositories", apiRateLimiter, async (req, res, next) => {
     const query = repositoryListQuerySchema.safeParse(req.query);
     if (!query.success) {
       sendError(res, 400, "invalid_query", "Invalid query.");

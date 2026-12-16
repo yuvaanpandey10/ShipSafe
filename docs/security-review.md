@@ -60,9 +60,11 @@ The GitHub OAuth callback remains a GET provider redirect and retains its indepe
 
 ### S4 — Medium: rate limiting is limited
 
-The current in-memory rate limiter applies to `/auth` routes. There is no general authenticated API rate limiter, and the in-memory store is not shared across instances.
+The in-memory rate limiter applies to `/auth` routes and selected expensive authenticated operations: repository listing, commit analysis, readiness checks, and release publishing. The authenticated limiter uses the validated server-side user ID and defaults to 60 requests per 15 minutes across those operations. It returns the standard safe 429 response and rate-limit headers. Lightweight API endpoints are not charged against this bucket.
 
-**Required before broad public exposure:** define abuse limits for expensive GitHub-backed API operations and publishing, select an appropriate shared store if scaling, and test legitimate retry behavior against those limits.
+Both limiters use process-local storage. Counters reset when the API process restarts and are not coordinated across instances. The current deployment must remain single-instance; this is not a scaling-safe distributed abuse-control strategy.
+
+**Required before multi-instance deployment or broad public exposure:** select and operate a shared rate-limit store, review endpoint-specific limits against real traffic, and test legitimate retry behavior against those limits.
 
 ### S5 — Medium: health checks do not establish database readiness
 
@@ -109,7 +111,7 @@ There is no checked-in Dockerfile, production reverse-proxy configuration, infra
 | Session cookie and session storage               | Implemented; explicit CSRF Origin protection is enforced for cookie-authenticated writes |
 | CSRF/origin policy                               | Implemented for cookie-authenticated API writes and logout; no synchronizer token        |
 | CORS                                             | No CORS middleware is configured; keep deployment same-origin                            |
-| Rate limiting                                    | Partial; auth routes only, process-local                                                 |
+| Rate limiting                                    | Partial; auth per-IP and selected expensive API routes per-user; process-local           |
 | Multi-instance behavior                          | Not supported                                                                            |
 | Encryption key lifecycle and rotation            | Encryption implemented; safe rotation workflow absent                                    |
 | Backup/key recovery                              | Operational procedure documented; no automated backup/key recovery system                |
@@ -123,8 +125,9 @@ There is no checked-in Dockerfile, production reverse-proxy configuration, infra
 
 Do not represent the service as production-ready until the following are completed and verified:
 
-- [ ] Implement and test explicit Origin/CSRF protection for cookie-authenticated writes (PR #97 is open; merge and CI verification are still required).
-- [ ] Define API abuse limits and a scaling-safe rate-limit strategy.
+- [x] Implement and test explicit Origin/CSRF protection for cookie-authenticated writes (PR #97 merged; CI passed).
+- [x] Define and test per-user abuse limits for expensive authenticated API operations.
+- [ ] Define a shared rate-limit store and scaling-safe strategy before multi-instance deployment.
 - [ ] Implement a safe encryption-key rotation or reauthorization procedure.
 - [ ] Implement graceful shutdown and deployment draining.
 - [ ] Provision a production host and verify same-origin HTTPS routing.

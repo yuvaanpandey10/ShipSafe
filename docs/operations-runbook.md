@@ -6,7 +6,9 @@
 
 The documented initial topology is one Node.js API instance, PostgreSQL, GitHub REST API access, and a static web build behind a same-origin HTTPS reverse proxy.
 
-Do not scale the API horizontally without first replacing or coordinating the process-local authentication rate limiter and GitHub read cache. Session records are in PostgreSQL, but that does not make every other process-local facility distributed.
+The authentication limiter is per IP, and selected expensive authenticated API operations (repository listing, commit analysis, readiness checks, and release publishing) share a per-user limit of 60 requests per 15 minutes. Both limiters use process-local memory. Counters reset on process restart and are not shared between instances.
+
+Do not scale the API horizontally without first replacing or coordinating the process-local authentication and authenticated API rate limiters and GitHub read cache. Session records are in PostgreSQL, but that does not make every other process-local facility distributed.
 
 The application does not currently include:
 
