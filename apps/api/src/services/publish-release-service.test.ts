@@ -98,7 +98,7 @@ function setup(options: {
         _message: string,
         target: string,
       ) => {
-      tagCommit = target;
+        tagCommit = target;
       },
     ),
     getReleaseByTag: vi.fn(async () => remoteRelease),
@@ -157,29 +157,30 @@ describe("guided publish service", () => {
   it(
     "revalidates, creates an annotated tag and release, then marks the record published",
     async () => {
-    const { service, github, releaseService, readiness, getRelease } = setup();
+      const { service, github, releaseService, readiness, getRelease } = setup();
 
-    const result = await service.publish(user, "release-1", {
-      confirmed: true,
-      acknowledgedWarningIds: [],
-    });
+      const result = await service.publish(user, "release-1", {
+        confirmed: true,
+        acknowledgedWarningIds: [],
+      });
 
-    expect(result.status).toBe("PUBLISHED");
-    expect(getRelease().status).toBe("PUBLISHED");
-    expect(github.createAnnotatedTag).toHaveBeenCalledOnce();
-    expect(github.createRelease).toHaveBeenCalledWith("octocat", "example", {
-      tag: "v1.2.3",
-      name: "v1.2.3",
-      body: "## Changes\n\n- A feature",
-    });
-    expect(readiness.recheck).toHaveBeenCalledTimes(3);
-    expect(releaseService.transition).toHaveBeenCalledWith(
-      user,
-      "release-1",
-      "PUBLISHING",
-      undefined,
-    );
-  });
+      expect(result.status).toBe("PUBLISHED");
+      expect(getRelease().status).toBe("PUBLISHED");
+      expect(github.createAnnotatedTag).toHaveBeenCalledOnce();
+      expect(github.createRelease).toHaveBeenCalledWith("octocat", "example", {
+        tag: "v1.2.3",
+        name: "v1.2.3",
+        body: "## Changes\\n\\n- A feature",
+      });
+      expect(readiness.recheck).toHaveBeenCalledTimes(3);
+      expect(releaseService.transition).toHaveBeenCalledWith(
+        user,
+        "release-1",
+        "PUBLISHING",
+        undefined,
+      );
+    },
+  );
 
   it("requires every current acknowledgment warning before creating a tag", async () => {
     const { service, github } = setup({ warnings: [warning] });
@@ -208,20 +209,21 @@ describe("guided publish service", () => {
   it(
     "recovers a matching tag after a failed DB checkpoint and creates only the release",
     async () => {
-    const { service, github } = setup({
-      initial: { status: "FAILED", tagCreatedAt: null },
-      existingTag: commitSha,
-    });
+      const { service, github } = setup({
+        initial: { status: "FAILED", tagCreatedAt: null },
+        existingTag: commitSha,
+      });
 
-    const result = await service.publish(user, "release-1", {
-      confirmed: true,
-      acknowledgedWarningIds: [],
-    });
+      const result = await service.publish(user, "release-1", {
+        confirmed: true,
+        acknowledgedWarningIds: [],
+      });
 
-    expect(result.status).toBe("PUBLISHED");
-    expect(github.createAnnotatedTag).not.toHaveBeenCalled();
-    expect(github.createRelease).toHaveBeenCalledOnce();
-  });
+      expect(result.status).toBe("PUBLISHED");
+      expect(github.createAnnotatedTag).not.toHaveBeenCalled();
+      expect(github.createRelease).toHaveBeenCalledOnce();
+    },
+  );
 
   it("recovers when GitHub created the release but the response was lost", async () => {
     const { service, github } = setup({ createReleaseFailsOnce: true });
