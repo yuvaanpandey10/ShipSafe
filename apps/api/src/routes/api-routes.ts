@@ -15,6 +15,7 @@ import {
 import type { SessionService } from "../services/session-service.js";
 import { InvalidReleaseTransitionError } from "../domain/release-lifecycle.js";
 import { ReleaseServiceError, type ReleaseService } from "../services/release-service.js";
+import { PublishReleaseServiceError, type PublishReleaseService } from "../services/publish-release-service.js";
 import {
   meResponseSchema,
   repositoryItemSchema,
@@ -23,6 +24,7 @@ import {
   selectRepositoryBodySchema,
   createReleaseBodySchema,
   releaseResponseSchema,
+  publishReleaseBodySchema,
 } from "./api-schemas.js";
 import { sendError } from "./http-errors.js";
 import { getAuth, requireAuth } from "./require-auth.js";
@@ -32,6 +34,7 @@ export interface ApiRouterDeps {
   readonly repositoryService: RepositoryService;
   readonly commitHistoryService?: CommitHistoryService;
   readonly releaseService?: ReleaseService;
+  readonly publishReleaseService?: PublishReleaseService;
 }
 
 interface MappedError {
@@ -127,6 +130,38 @@ function toReleaseResponse(release: import("../data/release-repository.js").Rele
     failureStage: release.failureStage,
     failureCode: release.failureCode,
   });
+}
+
+function failPublishRequest(error: unknown, res: Response, next: NextFunction): void {
+  if (error instanceof PublishReleaseServiceError) {
+    switch (error.code) {
+      case "release_not_found":
+        sendError(res, 404, error.code, "The requested release was not found.");
+        return;
+      case "sign_in_required":
+        sendError(res, 401, error.code, "Sign in again to continue.");
+        return;
+      case "repository_not_selected":
+        sendError(res, 404, error.code, "Select an accessible repository first.");
+        return;
+      case "confirmation_required":
+        sendError(res, 400, error.code, "Explicit publish confirmation is required.");
+        return;
+      case "acknowledgment_required":
+        sendError(res, 409, error.code, "Acknowledge the current readiness warnings before publishing.");
+        return;
+      case "readiness_blocked":
+      case "branch_moved":
+      case "tag_conflict":
+      case "tag_missing":
+      case "release_conflict":
+      case "invalid_release_state":
+      case "transition_conflict":
+        sendError(res, 409, error.code, "The release could not be published from its current state.");
+        return;
+    }
+  }
+  failRepositoryRequest(error, res, next);
 }
 
 function failReleaseRequest(error: unknown, res: Response, next: NextFunction): void {
@@ -261,6 +296,29 @@ export function createApiRouter(deps: ApiRouterDeps): Router {
       res.status(201).json(toReleaseResponse(release));
     } catch (error) {
       failReleaseRequest(error, res, next);
+    }
+  });
+
+  router.post("/releases/:releaseId/publish", async (req, res, next) => {
+    if (!deps.publishReleaseService) {
+      sendError(res, 503, "unavailable", "Guided publishing is unavailable.");
+      return;
+    }
+    const body = publishReleaseBodySchema.safeParse(req.body);
+    if (!body.success) {
+      sendError(res, 400, "invalid_body", "Confirm publishing and provide acknowledged warning IDs.");
+      return;
+    }
+    try {
+      const { user } = getAuth(res);
+      const release = await deps.publishReleaseService.publish(
+        user,
+        req.params.releaseId ?? "",
+        body.data,
+      );
+      res.json(toReleaseResponse(release));
+    } catch (error) {
+      failPublishRequest(error, res, next);
     }
   });
 
