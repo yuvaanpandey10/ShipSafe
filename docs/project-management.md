@@ -6,16 +6,16 @@ How ShipSafe work is tracked on GitHub. The roadmap is the source of truth for m
 
 The repository has these milestones:
 
-| Number | Milestone | Theme |
-| ------ | --------- | ----- |
-| 1 | M0 | Project Setup |
-| 2 | M1 | Auth and Repositories |
-| 3 | M2 | Readiness Checks |
-| 4 | M3 | Commits, Version, Changelog |
-| 5 | M4 | Guided Publish |
-| 6 | M5 | History and UI Polish |
-| 7 | M6 | Quality, Docs, Deployment |
-| 8 | M7 | Release 1.0.0 |
+| Number | Milestone | Theme                       |
+| ------ | --------- | --------------------------- |
+| 1      | M0        | Project Setup               |
+| 2      | M1        | Auth and Repositories       |
+| 3      | M2        | Readiness Checks            |
+| 4      | M3        | Commits, Version, Changelog |
+| 5      | M4        | Guided Publish              |
+| 6      | M5        | History and UI Polish       |
+| 7      | M6        | Quality, Docs, Deployment   |
+| 8      | M7        | Release 1.0.0               |
 
 Assign every issue to exactly one milestone. A merged PR does not automatically make a milestone progress bar advance if its issue was not assigned to that milestone. After creating or closing milestone work, verify the issue's milestone and the milestone's open/closed counts.
 
@@ -23,27 +23,27 @@ Assign every issue to exactly one milestone. A merged PR does not automatically 
 
 Use the existing labels below. Do not create near-duplicate labels without a clear reason.
 
-| Label | Meaning |
-| ----- | ------- |
-| `bug` | Something is broken |
-| `enhancement` | New capability |
-| `chore` | Setup, refactor, maintenance |
-| `ci` | CI and GitHub Actions |
-| `dependencies` | Dependency updates |
-| `security` | Security-related change |
-| `safety` | Release-safety logic, CI gate, confirmation, or recovery |
-| `documentation` | Documentation updates |
-| `test` | Test-only work |
-| `testing` | Test infrastructure and test coverage |
-| `quality` | Quality and reliability improvements |
-| `accessibility` | Accessibility improvements |
-| `area:api` | `apps/api` |
-| `area:web` | `apps/web` |
-| `area:shared` | `packages/shared` |
-| `area:docs` | Documentation and README |
-| `good first issue` | Suitable for a first contribution |
-| `help wanted` | Help from contributors is welcome |
-| `duplicate`, `invalid`, `question`, `wontfix` | Issue triage labels |
+| Label                                         | Meaning                                                  |
+| --------------------------------------------- | -------------------------------------------------------- |
+| `bug`                                         | Something is broken                                      |
+| `enhancement`                                 | New capability                                           |
+| `chore`                                       | Setup, refactor, maintenance                             |
+| `ci`                                          | CI and GitHub Actions                                    |
+| `dependencies`                                | Dependency updates                                       |
+| `security`                                    | Security-related change                                  |
+| `safety`                                      | Release-safety logic, CI gate, confirmation, or recovery |
+| `documentation`                               | Documentation updates                                    |
+| `test`                                        | Test-only work                                           |
+| `testing`                                     | Test infrastructure and test coverage                    |
+| `quality`                                     | Quality and reliability improvements                     |
+| `accessibility`                               | Accessibility improvements                               |
+| `area:api`                                    | `apps/api`                                               |
+| `area:web`                                    | `apps/web`                                               |
+| `area:shared`                                 | `packages/shared`                                        |
+| `area:docs`                                   | Documentation and README                                 |
+| `good first issue`                            | Suitable for a first contribution                        |
+| `help wanted`                                 | Help from contributors is welcome                        |
+| `duplicate`, `invalid`, `question`, `wontfix` | Issue triage labels                                      |
 
 ## Board
 
