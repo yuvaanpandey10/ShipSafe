@@ -106,7 +106,7 @@ There is no checked-in Dockerfile, production reverse-proxy configuration, infra
 | ------------------------------------------------ | ------------------------------------------------------------------------------------ |
 | Least-privilege GitHub permission scope          | Partial: `public_repo` only; OAuth App scope is not fine-grained                     |
 | OAuth callback and state validation              | Implemented; production callback configuration remains operator responsibility       |
-| Session cookie and session storage               | Implemented; explicit CSRF Origin protection remains a gap                           |
+| Session cookie and session storage               | Implemented; explicit CSRF Origin protection is enforced for cookie-authenticated writes                           |
 | CSRF/origin policy                               | Implemented for cookie-authenticated API writes and logout; no synchronizer token    |
 | CORS                                             | No CORS middleware is configured; keep deployment same-origin                        |
 | Rate limiting                                    | Partial; auth routes only, process-local                                             |
