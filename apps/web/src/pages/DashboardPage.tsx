@@ -1,6 +1,7 @@
 ﻿import { useEffect, useState } from "react";
 import { api, type CommitAnalysis, type Repository, type User } from "../api/client";
 import ReleaseHistory from "../components/ReleaseHistory";
+import GuidedReleaseReview from "../components/GuidedReleaseReview";
 
 interface DashboardPageProps {
   user: User;
@@ -30,6 +31,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   const [versionError, setVersionError] = useState<string | null>(null);
   const [versionTag, setVersionTag] = useState<string | null>(null);
   const [versionLoading, setVersionLoading] = useState(false);
+  const [historyRefreshKey, setHistoryRefreshKey] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -68,6 +70,19 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
 
     try {
       const selected = await api.selectRepository(repository.githubRepoId);
+      const previouslySelectedId = repositories.find((item) => item.selected)?.githubRepoId;
+      if (previouslySelectedId !== selected.githubRepoId) {
+        setAnalysis(null);
+        setAnalysisError(null);
+        setVersionProposal(null);
+        setVersionOverride("");
+        setVersionTag(null);
+        setVersionError(null);
+        setGeneratedChangelog("");
+        setChangelogText("");
+        setChangelogEdited(false);
+        setChangelogError(null);
+      }
       setRepositories((current) =>
         current.map((item) => ({
           ...item,
@@ -346,7 +361,10 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                     Override version
                     <input
                       value={versionOverride}
-                      onChange={(event) => setVersionOverride(event.target.value)}
+                      onChange={(event) => {
+                        setVersionOverride(event.target.value);
+                        setVersionTag(null);
+                      }}
                       placeholder="1.2.3"
                       className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2"
                     />
@@ -548,7 +566,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
           )}
         </section>
 
-        <ReleaseHistory />
+        <ReleaseHistory refreshKey={historyRefreshKey} />
       </div>
     </main>
   );
