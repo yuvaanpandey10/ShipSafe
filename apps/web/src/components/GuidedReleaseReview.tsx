@@ -414,7 +414,9 @@ export default function GuidedReleaseReview({
         </div>
         <div>
           <dt className="text-slate-500">Release branch</dt>
-          <dd className="mt-1 break-words font-medium">{repository.defaultBranch}</dd>
+          <dd className="mt-1 break-words font-medium">
+            {initialRelease?.releaseBranch ?? repository.defaultBranch}
+          </dd>
         </div>
         <div>
           <dt className="text-slate-500">Version and tag</dt>
@@ -424,7 +426,9 @@ export default function GuidedReleaseReview({
         </div>
         <div>
           <dt className="text-slate-500">Exact target commit</dt>
-          <dd className="mt-1 break-all font-mono text-xs">{analysis.latestCommitSha}</dd>
+          <dd className="mt-1 break-all font-mono text-xs">
+            {initialRelease?.targetCommitSha ?? analysis.latestCommitSha}
+          </dd>
         </div>
       </dl>
 
@@ -578,7 +582,7 @@ export default function GuidedReleaseReview({
             Open GitHub Release
           </a>
         </div>
-      ) : (
+      ) : !needsNewReview ? (
         <>
           {needsNewReview && (
             <p className="mt-4 text-sm text-amber-200">
@@ -625,7 +629,7 @@ export default function GuidedReleaseReview({
                     : "No GitHub write occurs until you explicitly confirm above."}
           </p>
         </>
-      )}
+      ) : null}
     </section>
   );
 }
