@@ -290,6 +290,32 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
     }
   }
 
+  async function readTagCommit(owner: string, repo: string, tag: string): Promise<string | null> {
+    return callWithNotFound(async () => {
+      const { data: refData } = await octokit.rest.git.getRef({
+        owner,
+        repo,
+        ref: `tags/${tag}`,
+      });
+      const parsedRef = githubGitRefSchema.safeParse(refData);
+      if (!parsedRef.success) throw new GitHubApiError("github_unavailable");
+
+      if (parsedRef.data.object.type === "commit") return parsedRef.data.object.sha;
+      if (parsedRef.data.object.type !== "tag") throw new GitHubApiError("github_unavailable");
+
+      const { data: tagData } = await octokit.rest.git.getTag({
+        owner,
+        repo,
+        tag_sha: parsedRef.data.object.sha,
+      });
+      const parsedTag = githubTagObjectSchema.safeParse(tagData);
+      if (!parsedTag.success || parsedTag.data.object.type !== "commit") {
+        throw new GitHubApiError("github_unavailable");
+      }
+      return parsedTag.data.object.sha;
+    }, null);
+  }
+
   return {
     getAuthenticatedUser() {
       return call(async () => {
@@ -438,34 +464,12 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
       }, false);
     },
 
-    async getTagCommit(owner, repo, tag) {
-      return callWithNotFound(async () => {
-        const { data: refData } = await octokit.rest.git.getRef({
-          owner,
-          repo,
-          ref: `tags/${tag}`,
-        });
-        const parsedRef = githubGitRefSchema.safeParse(refData);
-        if (!parsedRef.success) throw new GitHubApiError("github_unavailable");
-
-        if (parsedRef.data.object.type === "commit") return parsedRef.data.object.sha;
-        if (parsedRef.data.object.type !== "tag") throw new GitHubApiError("github_unavailable");
-
-        const { data: tagData } = await octokit.rest.git.getTag({
-          owner,
-          repo,
-          tag_sha: parsedRef.data.object.sha,
-        });
-        const parsedTag = githubTagObjectSchema.safeParse(tagData);
-        if (!parsedTag.success || parsedTag.data.object.type !== "commit") {
-          throw new GitHubApiError("github_unavailable");
-        }
-        return parsedTag.data.object.sha;
-      }, null);
+    getTagCommit(owner, repo, tag) {
+      return readTagCommit(owner, repo, tag);
     },
 
     async createAnnotatedTag(owner, repo, tag, message, targetCommitSha) {
-      const existing = await this.getTagCommit(owner, repo, tag);
+      const existing = await readTagCommit(owner, repo, tag);
       if (existing !== null) {
         if (existing.toLowerCase() !== targetCommitSha.toLowerCase()) {
           throw new GitHubApiError("github_unavailable");
@@ -492,7 +496,7 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
           });
         } catch (error) {
           // A concurrent publisher may have created the ref after our initial read.
-          const raced = await this.getTagCommit(owner, repo, tag);
+          const raced = await readTagCommit(owner, repo, tag);
           if (raced?.toLowerCase() === targetCommitSha.toLowerCase()) return;
           throw error;
         }
