@@ -1,10 +1,7 @@
 import { Router, type NextFunction, type Response } from "express";
 import { z } from "zod";
 import { buildChangelog } from "../domain/changelog.js";
-import {
-  proposeVersion,
-  validateVersionOverride,
-} from "../domain/version-proposal.js";
+import { proposeVersion, validateVersionOverride } from "../domain/version-proposal.js";
 import {
   CommitHistoryServiceError,
   type CommitHistoryService,
@@ -17,10 +14,7 @@ import {
 } from "../services/repository-service.js";
 import type { SessionService } from "../services/session-service.js";
 import { InvalidReleaseTransitionError } from "../domain/release-lifecycle.js";
-import {
-  ReleaseServiceError,
-  type ReleaseService,
-} from "../services/release-service.js";
+import { ReleaseServiceError, type ReleaseService } from "../services/release-service.js";
 import {
   PublishReleaseServiceError,
   type PublishReleaseService,
