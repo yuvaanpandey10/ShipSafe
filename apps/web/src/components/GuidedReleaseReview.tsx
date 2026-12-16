@@ -129,7 +129,9 @@ export default function GuidedReleaseReview({
   const [publishedUrl, setPublishedUrl] = useState<string | null>(
     initialRelease?.status === "PUBLISHED"
       ? githubReleaseUrl ??
-          `https://github.com/${repository.fullName}/releases/tag/${encodeURIComponent(initialRelease.tag)}`
+          `https://github.com/${repository.fullName}/releases/tag/${encodeURIComponent(
+              initialRelease.tag,
+            )}`
       : null,
   );
   const [error, setError] = useState<string | null>(null);
@@ -193,7 +195,9 @@ export default function GuidedReleaseReview({
     setPublishedUrl(
       initialRelease?.status === "PUBLISHED"
         ? githubReleaseUrl ??
-            `https://github.com/${repository.fullName}/releases/tag/${encodeURIComponent(initialRelease.tag)}`
+            `https://github.com/${repository.fullName}/releases/tag/${encodeURIComponent(
+              initialRelease.tag,
+            )}`
         : null,
     );
     setError(null);
@@ -547,16 +551,25 @@ export default function GuidedReleaseReview({
         </div>
       )}
 
-      {initialRelease && (initialRelease.status === "BLOCKED" || initialRelease.status === "CANCELLED") && (
-        <p role="status" className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-100">
-          This saved attempt is {initialRelease.status.toLowerCase()} and cannot be resumed. Start a new analysis to create a new review.
-        </p>
-      )}
+      {initialRelease &&
+        (initialRelease.status === "BLOCKED" || initialRelease.status === "CANCELLED") && (
+          <p
+            role="status"
+            className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-100"
+          >
+            This saved attempt is {initialRelease.status.toLowerCase()} and cannot be resumed. Start
+            a new analysis to create a new review.
+          </p>
+        )}
 
       {initialRelease &&
         analysis.latestCommitSha !== initialRelease.targetCommitSha && (
-          <p role="alert" className="mt-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-200">
-            The default branch has moved since this release was reviewed. The saved target will not be changed. Start a new analysis and review the new commit.
+          <p
+            role="alert"
+            className="mt-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-200"
+          >
+            The default branch has moved since this release was reviewed. The saved target will not
+            be changed. Start a new analysis and review the new commit.
           </p>
         )}
 
