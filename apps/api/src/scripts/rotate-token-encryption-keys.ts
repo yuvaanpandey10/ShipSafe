@@ -1,5 +1,5 @@
-import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { loadConfig } from "../config/env.js";
 import { createPrismaClient } from "../data/prisma-client.js";
 import {
@@ -26,7 +26,9 @@ export interface RotateTokensInput {
  * Performs a full, repeatable pass using bounded database pages. Re-running is
  * safe: records already encrypted with the active key are left unchanged.
  */
-export async function rotateEncryptedTokens(input: RotateTokensInput): Promise<TokenRotationCounts> {
+export async function rotateEncryptedTokens(
+  input: RotateTokensInput,
+): Promise<TokenRotationCounts> {
   if (!Number.isInteger(input.batchSize) || input.batchSize < 1 || input.batchSize > 100) {
     throw new RangeError("batchSize must be between 1 and 100");
   }
@@ -40,7 +42,9 @@ export async function rotateEncryptedTokens(input: RotateTokensInput): Promise<T
 
   while (true) {
     const rows = await input.repository.findBatch(afterId, input.batchSize);
-    if (rows.length === 0) break;
+    if (rows.length === 0) {
+      break;
+    }
 
     for (const row of rows) {
       scanned += 1;
@@ -54,9 +58,16 @@ export async function rotateEncryptedTokens(input: RotateTokensInput): Promise<T
           continue;
         }
         const replacement = input.cipher.reencrypt(row.encryptedToken, context);
-        const updated = await input.repository.replaceIfUnchanged(row.id, row.encryptedToken, replacement);
-        if (updated) rotated += 1;
-        else concurrentChanges += 1;
+        const updated = await input.repository.replaceIfUnchanged(
+          row.id,
+          row.encryptedToken,
+          replacement,
+        );
+        if (updated) {
+          rotated += 1;
+        } else {
+          concurrentChanges += 1;
+        }
       } catch {
         // Stop at the first unreadable record. Keep all keys and investigate;
         // never skip an undecryptable credential silently.
@@ -81,7 +92,9 @@ async function main(): Promise<void> {
       batchSize,
     });
     console.info(`Token rotation counts: ${JSON.stringify(result)}`);
-    if (result.failed > 0) process.exitCode = 1;
+    if (result.failed > 0) {
+      process.exitCode = 1;
+    }
   } catch {
     console.error("Token rotation failed. No credentials or encryption material were logged.");
     process.exitCode = 1;
