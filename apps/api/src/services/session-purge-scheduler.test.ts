@@ -98,4 +98,34 @@ describe("session purge scheduler", () => {
     expect(logError).toHaveBeenCalledTimes(2);
     scheduler.stop();
   });
-});
+});\n  it("stops future purges and waits for a purge already in progress", async () => {
+    let resolvePurge!: (count: number) => void;
+    const purgeExpired = vi.fn(
+      () =>
+        new Promise<number>((resolve) => {
+          resolvePurge = resolve;
+        }),
+    );
+    const fakeTimer = createFakeTimer();
+    const scheduler = createSessionPurgeScheduler({
+      sessions: { purgeExpired },
+      timer: fakeTimer.timer,
+      logDeletedCount: vi.fn(),
+    });
+
+    scheduler.start();
+    scheduler.stop();
+    let settled = false;
+    const idle = scheduler.waitForIdle().then(() => {
+      settled = true;
+    });
+    await Promise.resolve();
+    expect(settled).toBe(false);
+
+    resolvePurge(0);
+    await idle;
+    fakeTimer.tick();
+    expect(purgeExpired).toHaveBeenCalledOnce();
+    expect(settled).toBe(true);
+  });
+
