@@ -4,7 +4,7 @@ This procedure rotates encrypted GitHub access tokens without returning plaintex
 
 ## Format and configuration
 
-New ciphertexts use `v2.<key-id>.<iv>.<auth-tag>.<ciphertext>` with AES-256-GCM. The user-specific AAD remains exactly `user:<GitHub numeric ID>`. Existing `v1` ciphertexts are decrypted only with `TOKEN_ENCRYPTION_KEY`; the application never tries every key in the keyring.
+New ciphertexts use `v2.<key-id>.<iv>.<auth-tag>.<ciphertext>` with AES-256-GCM. The user-specific AAD retains `user:<GitHub numeric ID>` and additionally authenticates the ciphertext version and key ID. Existing `v1` ciphertexts are decrypted only with `TOKEN_ENCRYPTION_KEY`; the application never tries every key in the keyring.
 
 - `TOKEN_ENCRYPTION_KEY`: legacy v1 decryption key. Required when no keyring is configured; can be omitted after all v1 records have been verified migrated.
 - `TOKEN_ENCRYPTION_KEYS`: JSON array of 1–8 entries, each `{"id":"key-id","key":"<base64-32-byte-key>"}`.
