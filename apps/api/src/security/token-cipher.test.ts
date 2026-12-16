@@ -125,6 +125,25 @@ describe("TokenCipher", () => {
     expect(cipher.decrypt(payload, CONTEXT)).toBe(FAKE_TOKEN);
   });
 
+  it("authenticates the embedded key ID", () => {
+    const shared = randomBytes(32);
+    const cipher = new TokenCipher({
+      activeKeyId: "primary",
+      keys: new Map([["primary", shared], ["alias", shared]]),
+    });
+    const payload = cipher.encrypt(FAKE_TOKEN, CONTEXT).replace("v2.primary.", "v2.alias.");
+    expect(() => cipher.decrypt(payload, CONTEXT)).toThrow(TokenDecryptionError);
+  });
+
+  it("fails closed on legacy v1 data after the legacy key is retired", () => {
+    const payload = makeLegacyPayload(randomBytes(32), FAKE_TOKEN, CONTEXT);
+    const cipher = new TokenCipher({
+      activeKeyId: "active",
+      keys: new Map([["active", randomBytes(32)]]),
+    });
+    expect(() => cipher.decrypt(payload, CONTEXT)).toThrow(TokenDecryptionError);
+  });
+
   it("rejects a keyring without its active key", () => {
     expect(() => new TokenCipher({ activeKeyId: "missing", keys: new Map(), legacyKey: randomBytes(32) })).toThrow(RangeError);
   });
