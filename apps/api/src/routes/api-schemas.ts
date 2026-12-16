@@ -95,3 +95,34 @@ export const releaseResponseSchema = z.object({
   failureStage: z.string().nullable(),
   failureCode: z.string().nullable(),
 });
+
+
+/** GET /api/releases query. Cursors are opaque owner-scoped release IDs. */
+export const releaseHistoryQuerySchema = z.object({
+  githubRepoId: z.string().regex(/^\\d{1,19}$/).optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+  cursor: z.string().min(1).max(100).optional(),
+});
+
+export const releaseHistoryItemSchema = z.object({
+  id: z.string(),
+  githubRepoId: z.string().regex(/^\\d+$/),
+  repositoryName: z.string(),
+  status: z.enum(RELEASE_STATUSES),
+  version: z.string(),
+  tag: z.string(),
+  targetCommitSha: z.string(),
+  createdAt: z.string(),
+  publishedAt: z.string().nullable(),
+  githubReleaseUrl: z.string().url().nullable(),
+  failureStage: z.string().nullable(),
+  failureCode: z.string().nullable(),
+});
+
+export const releaseHistoryResponseSchema = z.object({
+  releases: z.array(releaseHistoryItemSchema),
+  hasMore: z.boolean(),
+  nextCursor: z.string().nullable(),
+});
+
+export type ReleaseHistoryResponse = z.infer<typeof releaseHistoryResponseSchema>;
