@@ -475,6 +475,18 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
           </section>
         )}
 
+        {selectedRepository && analysis && versionProposal && versionTag && (
+          <GuidedReleaseReview
+            key={`${selectedRepository.githubRepoId}:${analysis.latestCommitSha}:${versionTag}`}
+            repository={selectedRepository}
+            analysis={analysis}
+            version={versionOverride}
+            tag={versionTag}
+            changelog={changelogText}
+            onPublished={() => setHistoryRefreshKey((value) => value + 1)}
+          />
+        )}
+
         <section className="rounded-2xl border border-slate-800 bg-slate-900/50 p-6">
           <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div>
