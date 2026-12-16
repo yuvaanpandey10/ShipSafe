@@ -7,7 +7,11 @@ import type { UserProfile } from "../data/user-repository.js";
 import { assertReleaseTransition, type ReleaseStatus } from "../domain/release-lifecycle.js";
 
 export type ReleaseServiceErrorCode =
-  "repository_not_selected" | "release_not_found" | "idempotency_conflict" | "transition_conflict";
+  | "repository_not_selected"
+  | "release_not_found"
+  | "idempotency_conflict"
+  | "transition_conflict"
+  | "invalid_cursor";
 
 export class ReleaseServiceError extends Error {
   readonly code: ReleaseServiceErrorCode;
