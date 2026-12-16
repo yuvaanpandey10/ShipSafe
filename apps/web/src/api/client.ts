@@ -8,6 +8,7 @@
 export interface CommitAnalysis {
   repository: { githubRepoId: string; fullName: string; defaultBranch: string };
   latestReleaseTag: string | null;
+  latestCommitSha: string;
   commits: Array<{
     sha: string;
     message: string;
@@ -97,6 +98,36 @@ export interface ReleaseDetail {
   publishedAt: string | null;
   failureStage: string | null;
   failureCode: string | null;
+}
+
+export interface ReadinessCheck {
+  id: string;
+  status: "pass" | "fail" | "warn";
+  severity: "blocking" | "warning";
+  message: string;
+  acknowledgmentRequired: boolean;
+}
+
+export interface ReadinessResult {
+  repository: {
+    githubRepoId: string;
+    fullName: string;
+    defaultBranch: string;
+  };
+  checks: ReadinessCheck[];
+  summary: {
+    canPublish: boolean;
+    blockingFailures: string[];
+    acknowledgmentRequiredWarnings: string[];
+    requiresAcknowledgment: boolean;
+  };
+}
+
+export interface ReadinessInput {
+  githubRepoId: string;
+  releaseBranch: string;
+  releaseCommitSha: string;
+  proposedTag: string;
 }
 
 interface ApiErrorResponse {
@@ -191,6 +222,43 @@ export const api = {
     request<Repository>("/api/repositories/select", {
       method: "POST",
       body: JSON.stringify({ githubRepoId }),
+    }),
+
+  getReadiness: (input: ReadinessInput) => {
+    const params = new URLSearchParams({
+      githubRepoId: input.githubRepoId,
+      releaseBranch: input.releaseBranch,
+      releaseCommitSha: input.releaseCommitSha,
+      proposedTag: input.proposedTag,
+    });
+    return request<ReadinessResult>(`/api/readiness?${params.toString()}`);
+  },
+
+  recheckReadiness: (input: ReadinessInput) =>
+    request<ReadinessResult>("/api/readiness/recheck", {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
+
+  createReleaseDraft: (input: {
+    githubRepoId: string;
+    idempotencyKey: string;
+    releaseBranch: string;
+    targetCommitSha: string;
+    version: string;
+    tag: string;
+    changelog: string;
+    readinessSnapshot: ReadinessResult;
+  }) =>
+    request<ReleaseDetail>("/api/releases", {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
+
+  publishRelease: (releaseId: string, acknowledgedWarningIds: string[]) =>
+    request<ReleaseDetail>(`/api/releases/${encodeURIComponent(releaseId)}/publish`, {
+      method: "POST",
+      body: JSON.stringify({ confirmed: true, acknowledgedWarningIds }),
     }),
 
   getReleaseHistory: (

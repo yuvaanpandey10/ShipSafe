@@ -16,9 +16,10 @@ function statusLabel(status: ReleaseHistoryItem["status"]): string {
 
 interface ReleaseHistoryProps {
   repositoryId?: string;
+  refreshKey?: number;
 }
 
-export default function ReleaseHistory({ repositoryId }: ReleaseHistoryProps) {
+export default function ReleaseHistory({ repositoryId, refreshKey = 0 }: ReleaseHistoryProps) {
   const [items, setItems] = useState<ReleaseHistoryItem[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
@@ -59,7 +60,7 @@ export default function ReleaseHistory({ repositoryId }: ReleaseHistoryProps) {
     return () => {
       active = false;
     };
-  }, [repositoryId, reloadKey]);
+  }, [repositoryId, refreshKey, reloadKey]);
 
   async function openRelease(id: string) {
     setSelectedId(id);

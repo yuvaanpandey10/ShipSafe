@@ -1,274 +1,160 @@
-# ShipSafe: Product Requirements Document (PRD)
+# ShipSafe: Product Requirements Document
 
-**Version:** 1.0 (draft for v1.0.0 release)
-**Status:** Accepted for development
-**Related docs:** `project-vision.md`, `tech-stack.md`, `architecture.md`, `roadmap.md`, `git-workflow.md`
-
----
+**Version:** 1.1
+**Status:** Accepted product requirements for v1.0.0; implementation status is tracked in the roadmap and GitHub issues.
 
 ## 1. Summary
 
-ShipSafe is an open-source web application that guides a developer through a safe GitHub release. It checks whether a repository is ready to release, proposes a version number and changelog from commit history, and publishes a GitHub Release only after explicit human confirmation. It keeps a record of every release.
+ShipSafe is a GitHub-focused web application that checks release readiness, proposes a semantic version and changelog from commit history, and publishes a GitHub Release only after explicit human confirmation. It stores owner-scoped release history and supports safe recovery from partial publication failures.
 
-**North-star check:** never release while CI is failing or still running.
+**North-star safety rule:** never create or publish a release while required CI is failing or still running.
 
-## 2. Goals and Non-Goals
+## 2. Goals and non-goals
 
 ### Goals
 
-1. Prevent common release mistakes with automated readiness checks.
-2. Propose a correct semantic version and an editable changelog.
-3. Keep a human in control of the final publish step.
-4. Keep a history of releases and check results.
-5. Be usable within minutes, with no config files required in the target repository.
+1. Prevent common release mistakes with explainable readiness checks.
+2. Propose a semantic version and editable release notes.
+3. Keep the maintainer in control of the final GitHub write.
+4. Preserve a private-to-owner release audit history.
+5. Require no configuration files in the target repository for the standard workflow.
+
+### Non-goals for v1
 
-### Non-Goals (v1.0.0)
+- CI/CD platform or deployment automation.
+- Package publishing to npm, PyPI, or other registries.
+- GitLab or Bitbucket support.
+- Local repository mode, monorepo support, or automated commit rewriting.
+- Team roles and multi-person approval workflows.
+- Replacing semantic-release, release-please, or changesets.
+
+## 3. Users and glossary
+
+Primary users are solo developers and small-team maintainers who release manually. A release is a versioned snapshot marked by a Git tag and GitHub Release. A readiness check evaluates whether the proposed branch, commit, CI state, tag, and change set are safe to publish.
+
+## 4. MVP features
 
-- Not a CI/CD or deployment platform.
-- Not a replacement for semantic-release, release-please, or changesets.
-- No package publishing (npm, PyPI).
-- GitHub only (no GitLab or Bitbucket).
-- No monorepo support.
-- Does not block or rewrite commits; it only reports.
-- No team roles or organization management.
-
-## 3. Users
-
-- **Primary:** solo developer or small-team maintainer (1-5 contributors) who releases manually.
-- **Secondary:** team lead or open-source maintainer who wants a consistent process and release history.
-
-See `project-vision.md` for personas.
-
-## 4. Glossary
-
-| Term                | Meaning                                                                                      |
-| ------------------- | -------------------------------------------------------------------------------------------- |
-| Release             | A versioned snapshot of software, marked by a Git tag and published on GitHub                |
-| Tag                 | A named pointer to a specific commit (for example `v1.2.0`)                                  |
-| Semver              | Versioning as MAJOR.MINOR.PATCH                                                              |
-| Conventional Commit | Commit message format like `feat: add login` or `fix: handle null`                           |
-| Readiness check     | An automated test of whether the repository is safe to release                               |
-| CI                  | Continuous integration: automated tests that run on each commit (for example GitHub Actions) |
-
-## 5. MVP Scope (v1.0.0)
-
-### Must-have features (essential)
-
-| ID  | Feature              | Summary                                                                       |
-| --- | -------------------- | ----------------------------------------------------------------------------- |
-| F1  | GitHub sign-in       | Log in with GitHub OAuth                                                      |
-| F2  | Repository selection | List repositories the user can release from and select one                    |
-| F3  | Readiness checks     | Run checks and show clear pass / fail / warning results                       |
-| F4  | Commit analysis      | Read commits since the last release and report Conventional Commit compliance |
-| F5  | Version proposal     | Suggest next semver version with reasoning; user can override                 |
-| F6  | Changelog draft      | Generate an editable changelog grouped by change type                         |
-| F7  | Guided publish       | Review summary, confirm, then create tag and GitHub Release                   |
-| F8  | Release history      | Persistent list of releases and their check results                           |
-
-### Deferred (not in v1.0.0)
-
-See section 10.
-
-## 6. Functional Requirements
-
-Each requirement has acceptance criteria that can be tested.
-
-### F1: GitHub sign-in
-
-**Story:** As a maintainer, I want to sign in with GitHub so that ShipSafe can access my repositories without a separate password.
-
-Acceptance criteria:
-
-- AC1: A "Sign in with GitHub" button starts the OAuth flow.
-- AC2: After approval, the user lands on the repository list and sees their GitHub username.
-- AC3: If the user denies access, they return to the home page with a clear message.
-- AC4: Logging out ends the session and removes access to protected pages.
-- AC5: Only the minimum required OAuth scopes are requested.
-
-### F2: Repository selection
-
-**Story:** As a maintainer, I want to pick a repository so that I can run a release for it.
-
-Acceptance criteria:
-
-- AC1: The list shows repositories where the user has permission to create releases.
-- AC2: The list is searchable by name.
-- AC3: Selecting a repository opens its release dashboard.
-- AC4: A user with no eligible repositories sees an explanatory empty state.
-
-### F3: Readiness checks
-
-**Story:** As a maintainer, I want to know if my repository is safe to release so that I don't ship a mistake.
-
-| Check                  | Rule                                                       | Severity                                      |
-| ---------------------- | ---------------------------------------------------------- | --------------------------------------------- |
-| CI status (north star) | Latest CI result on the release commit must be **passing** | **Blocking** if failing or running            |
-| No CI configured       | No CI results found for the release commit                 | **Warning**, requires explicit acknowledgment |
-| Release branch         | Release is created from the repository's default branch    | **Blocking** if different                     |
-| Release commit         | Release targets the latest commit on the default branch    | **Blocking** if not the latest                |
-| Tag conflict           | Proposed tag does not already exist                        | **Blocking** if exists                        |
-| Changes exist          | At least one commit exists since the last release          | **Blocking** if none                          |
-
-Acceptance criteria:
-
-- AC1: Each check displays a status (pass, fail, warning) and a plain-language explanation.
-- AC2: If CI is failing or still running, the Publish button is disabled and the reason is shown.
-- AC3: If no CI is configured, the user must tick an acknowledgment before publishing.
-- AC4: Checks can be re-run with a "Re-check" button.
-- AC5: Check results are saved with the release record.
-
-### F4: Commit analysis
-
-**Story:** As a maintainer, I want to see what changed since the last release so that I know what I'm shipping.
-
-Acceptance criteria:
-
-- AC1: Commits since the latest release tag are listed (or all commits if there is no tag yet).
-- AC2: Each commit is labeled as Conventional or Non-conventional, with its type (feat, fix, and so on) when valid.
-- AC3: A summary shows how many commits follow the convention.
-- AC4: Non-conforming commits produce a **warning only** and never block a release.
-- AC5: Commits marked as breaking changes (`!` or `BREAKING CHANGE:`) are highlighted.
-
-### F5: Version proposal
-
-**Story:** As a maintainer, I want a suggested next version so that I don't skip or misnumber releases.
-
-Rules:
-
-- Any breaking change suggests a **major** bump.
-- Otherwise any `feat` suggests a **minor** bump.
-- Otherwise any `fix` (or other changes) suggests a **patch** bump.
-- Before 1.0.0 (0.x.y), breaking changes bump **minor** (documented behavior).
-- No previous tag: suggest `0.1.0` or `1.0.0`, user's choice.
-
-Acceptance criteria:
-
-- AC1: The proposed version and the reason are displayed.
-- AC2: The user can override the version; invalid semver is rejected.
-- AC3: A version that is lower than or equal to the latest release is rejected.
-- AC4: The tag name uses the format `v<version>`.
-
-### F6: Changelog draft
-
-**Story:** As a maintainer, I want release notes written for me so that I can review instead of write.
-
-Acceptance criteria:
-
-- AC1: Commits are grouped by type (Features, Bug Fixes, Other) with breaking changes listed first.
-- AC2: The draft is editable in the browser before publishing.
-- AC3: Non-conventional commits appear under "Other changes".
-- AC4: Edited text is preserved if the user re-runs checks.
-
-### F7: Guided publish
-
-**Story:** As a maintainer, I want one final review step so that nothing is published by accident.
-
-Acceptance criteria:
-
-- AC1: A summary screen shows repository, version, tag, commit, check results, and changelog.
-- AC2: Publishing requires an explicit confirm action.
-- AC3: On confirmation, ShipSafe creates the tag and the GitHub Release with the changelog as notes.
-- AC4: Checks are re-validated immediately before publishing; if any blocking check now fails, publishing is cancelled with an explanation.
-- AC5: Double-clicking or retrying does not create duplicate releases.
-- AC6: On success, the user sees a link to the GitHub Release.
-
-### F8: Release history
-
-**Story:** As a maintainer, I want a record of past releases so that I can see what was released, when, and by whom.
-
-Acceptance criteria:
-
-- AC1: History lists version, date, publisher, and link to GitHub for each release made through ShipSafe.
-- AC2: A release's saved check results and changelog can be viewed.
-- AC3: History is visible only to the user who created the record.
-
-## 7. Error and Edge-Case Behavior
-
-| Situation                                           | Required behavior                                                                         |
-| --------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| GitHub API unavailable                              | Show a clear error and a retry option. **Never publish** when checks cannot be completed. |
-| OAuth token expired or revoked                      | Redirect to sign-in and return the user to where they were.                               |
-| GitHub rate limit reached                           | Show when the limit resets; do not retry in a loop.                                       |
-| Repository has no commits since last release        | Block with "Nothing to release".                                                          |
-| Repository has no tags                              | Treat as first release and analyze full history.                                          |
-| Very large commit history                           | Analyze a capped range with a visible notice (limit defined in architecture).             |
-| Publish fails halfway (tag created, release failed) | Report the exact state and offer a safe retry; do not create duplicates.                  |
-| Another release published meanwhile                 | Re-validation before publish detects it and cancels.                                      |
-
-## 8. Non-Functional Requirements
-
-| Area            | Requirement                                                                                                                                                        |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Security        | Minimum OAuth scopes; tokens encrypted at rest and never logged; no secrets in repo; input validation on all endpoints; CSRF protection and secure session cookies |
-| Safety          | No write action to GitHub without explicit user confirmation                                                                                                       |
-| Reliability     | Publish is idempotent; failures leave a recorded, recoverable state                                                                                                |
-| Performance     | Readiness checks complete in under 10 seconds for a typical repository; UI interactions respond in under 1 second                                                  |
-| Usability       | First readiness check reachable within 5 minutes of reading the README; clear plain-language messages                                                              |
-| Accessibility   | Keyboard-navigable, sufficient color contrast, status not shown by color alone                                                                                     |
-| Maintainability | TypeScript strict mode; linting and formatting enforced in CI; layered code structure                                                                              |
-| Testability     | At least 80% coverage on core logic (checks, version, changelog); Playwright covers the main flow                                                                  |
-| Documentation   | README, setup guide, OpenAPI (Swagger) reference, architecture doc, contribution guide                                                                             |
-| Observability   | Structured server logs without sensitive data; health-check endpoint                                                                                               |
-| Compatibility   | Latest two versions of Chrome, Firefox, Safari, Edge                                                                                                               |
-
-## 9. Assumptions and Risks
-
-| Item                                                   | Notes                                                             | Mitigation                                  |
-| ------------------------------------------------------ | ----------------------------------------------------------------- | ------------------------------------------- |
-| Users have GitHub accounts and repository write access | Required by design                                                | Clear error when permission is missing      |
-| CI status is readable via GitHub API                   | Works for GitHub Actions and most CI that reports checks/statuses | Treat unknown as "no CI" warning            |
-| Scope creep                                            | Biggest risk for a solo project                                   | Fixed MVP; anything new goes to the backlog |
-| GitHub rate limits                                     | Could affect checks                                               | Caching and conditional requests            |
-| Tests depend on GitHub                                 | Slow and flaky                                                    | Mock GitHub in tests; few real smoke tests  |
-| Single developer                                       | Limited time                                                      | Milestones with small, shippable increments |
-
-## 10. Future Features (post v1.0.0)
-
-Grouped by priority. None are part of v1.0.0.
-
-**Next (v1.1 to v1.3)**
-
-- Pre-release versions (alpha, beta, rc)
-- Configurable readiness rules per repository
-- Select a non-default release branch
-- Slack or email notification after release
-- Required-checks selection (only specific CI jobs count)
-- Draft release creation (instead of publish)
-
-**Later**
-
-- Switch from OAuth App to GitHub App for finer permissions
-- Webhooks for live CI status updates
-- Team workspaces, roles, and approval before publish
-- Release PR creation (release-please style)
-- Local repository mode using Simple-Git
-- Monorepo support
-- Export release history (CSV/JSON)
-- Public API and CLI
-
-**Maybe**
-
-- GitLab and Bitbucket support
-- npm publishing
-- AI-assisted changelog wording (always editable)
-
-## 11. Success Metrics
-
-| Metric                                | Target          |
-| ------------------------------------- | --------------- |
-| v1.0.0 released using ShipSafe itself | Yes             |
-| Core logic test coverage              | 80% or higher   |
-| Main flow covered by Playwright       | Yes             |
-| CI green on every merge               | Yes             |
-| Live demo                             | Deployed        |
-| Quick-start                           | Under 5 minutes |
-| External users tried it               | 3 or more       |
-
-## 12. Definition of Done (for any feature)
-
-1. Acceptance criteria met and verified.
-2. Unit/integration tests written and passing.
-3. Types, lint, and format checks pass in CI.
-4. API changes reflected in OpenAPI docs.
-5. User-facing change documented.
-6. Reviewed and merged through a pull request.
+| ID  | Feature              | Requirement                                                      |
+| --- | -------------------- | ---------------------------------------------------------------- |
+| F1  | GitHub sign-in       | OAuth sign-in, server-side session, logout                       |
+| F2  | Repository selection | List and select repositories where the user can push             |
+| F3  | Readiness            | Explain pass/fail/warning results and allow a fresh re-check     |
+| F4  | Commit analysis      | Analyze commits since the latest release tag                     |
+| F5  | Version proposal     | Explain a SemVer proposal and validate overrides                 |
+| F6  | Changelog            | Generate and allow editing release notes                         |
+| F7  | Guided publish       | Review, acknowledge warnings, explicitly confirm, publish safely |
+| F8  | Release history      | Owner-scoped history and release details                         |
+
+## 5. Functional requirements
+
+### F1 — GitHub sign-in
+
+- OAuth state must be checked against a short-lived cookie.
+- Session cookies are HTTP-only, SameSite=Lax, and Secure in production.
+- The access token is encrypted at rest and never sent to the browser.
+- Logout destroys the server-side session.
+
+### F2 — Repository selection
+
+- List repositories where the authenticated user has push-equivalent permission.
+- Search by repository full name.
+- Repository identity, name, and default branch are resolved from GitHub, not trusted from client input.
+- Empty and provider-error states are explained.
+
+### F3 — Readiness
+
+The checks include:
+
+| Check                 | Rule                                               | Severity                         |
+| --------------------- | -------------------------------------------------- | -------------------------------- |
+| CI status             | The exact release commit must have successful CI   | Blocking when failing or pending |
+| No CI                 | No CI result exists for the exact commit           | Warning requiring acknowledgment |
+| Release branch        | Must be the repository default branch              | Blocking                         |
+| Release commit        | Must equal the current default-branch head         | Blocking                         |
+| Tag conflict          | Proposed tag must not already exist                | Blocking                         |
+| Changes since release | A change set must exist since the previous release | Blocking                         |
+
+The API returns check IDs, status, severity, explanation, and acknowledgment requirements. Re-check bypasses the repository read cache. Unknown provider state must fail closed; provider errors must not be converted into a pass.
+
+### F4 — Commit analysis
+
+- List commits since the latest release tag, or a bounded history for the first release.
+- Identify Conventional Commit compliance, type, scope, and breaking changes.
+- Non-conventional commits are warnings and do not block publication.
+- The exact default-branch head SHA is returned separately from author-dated commit history; author timestamps are not a safe source for identifying the current branch head.
+
+### F5 — Version proposal
+
+- Breaking changes propose a major bump; features propose minor; fixes/other changes propose patch.
+- Before 1.0.0, breaking changes use the documented 0.x minor-bump behavior.
+- First-release baseline is explicit.
+- Overrides must be stable SemVer and greater than the latest release.
+- The tag must be exactly `v<version>`.
+
+### F6 — Changelog
+
+- Group generated notes by change type and highlight breaking changes.
+- Allow the user to edit the Markdown before publication.
+- Preserve user edits when analysis is refreshed unless the user explicitly regenerates/discards them.
+- Render untrusted commit text as text; do not interpret it as HTML.
+
+### F7 — Guided publish
+
+- Present repository, default branch, exact full commit SHA, version, tag, readiness results, required warnings, and the editable changelog for review.
+- A user must explicitly authorize publication. Required warnings must be acknowledged individually.
+- Creating a release review draft persists intent and a readiness snapshot only; it must not write to GitHub.
+- The publish request accepts confirmation and warning IDs only. The server loads the saved owner-scoped intent; it does not trust client-supplied status, repository name, tag SHA, target SHA, or release body at publish time.
+- Immediately before GitHub writes, the server refreshes repository permission/identity and revalidates readiness, branch head, tag target, and any existing release.
+- Blocking failures, moved branches, tag conflicts, or conflicting releases stop publication without overwriting existing GitHub data.
+- Duplicate requests and retries reuse the persisted idempotent release intent. Partial tag/release failures must be recoverable without duplicate tags/releases.
+- On success, show the GitHub Release link and update release history.
+- On provider uncertainty, show a safe retry state; never imply success until the server confirms PUBLISHED.
+
+The end-user review/confirmation interface is tracked in [issue #86](https://github.com/yuvaanpandey10/ShipSafe).
+
+### F8 — Release history
+
+- Show release version, tag, repository, status, creation/publication time, and GitHub link when published.
+- Show saved changelog, readiness snapshot, target commit, and lifecycle timestamps.
+- Every list/detail query is scoped to the authenticated owner.
+- Use bounded pagination and stable ordering.
+
+## 6. Error and edge-case behavior
+
+- GitHub unavailable or rate-limited: show a retryable, safe error; do not publish based on stale checks.
+- Token revoked: require sign-in again.
+- No changes since prior release: block.
+- No CI results: require explicit warning acknowledgment.
+- Large history: cap the range and disclose truncation.
+- Publish fails after tag creation: persist a recoverable failure state and safely resume.
+- Branch moves or a conflicting tag/release appears after review: stop; never retarget or overwrite.
+- Concurrent retries: converge on the same saved release intent and provider objects.
+
+## 7. Non-functional requirements
+
+| Area            | Requirement                                                                                                   |
+| --------------- | ------------------------------------------------------------------------------------------------------------- |
+| Security        | Least privilege, encrypted tokens, owner-scoped access, validated inputs, safe errors/logging, secure cookies |
+| Safety          | No GitHub write without explicit human confirmation and server-side revalidation                              |
+| Reliability     | Idempotent publishing, durable lifecycle, safe partial-failure recovery                                       |
+| Performance     | Typical readiness check target under 10 seconds; avoid unbounded GitHub pagination                            |
+| Usability       | Plain-language reasons, actionable errors, visible progress and retry states                                  |
+| Accessibility   | Keyboard operation, visible focus, sufficient contrast, semantic labels, non-color status                     |
+| Maintainability | Strict TypeScript, layered services, formatting/lint/type checks in CI                                        |
+| Testability     | 80% core logic coverage and Playwright coverage of the primary journey                                        |
+| Documentation   | Setup guide, README, OpenAPI, architecture, contribution and security policies                                |
+| Observability   | Health check and logs that exclude credentials and sensitive provider payloads                                |
+
+## 8. Deferred features
+
+Pre-release versions, configurable checks, non-default release branches, notifications, GitHub App permissions, webhooks, teams/approvals, local Git mode, monorepos, export, CLI, other Git providers, and package publishing are post-v1 considerations.
+
+## 9. Definition of done
+
+1. Acceptance criteria are implemented and verified.
+2. Unit/integration tests cover changed behavior; E2E covers the critical user journey.
+3. Formatting, lint, typecheck, build, database validation, and tests pass in CI.
+4. API behavior is represented in OpenAPI.
+5. User-facing and operational documentation is updated.
+6. Security-sensitive changes are reviewed for authorization, trust boundaries, replay, concurrency, and failure recovery.
+7. The change is merged through a reviewed pull request; the issue and milestone tracking are correct.

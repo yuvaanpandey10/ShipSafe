@@ -418,7 +418,90 @@ export function buildOpenApiDocument(): OpenApiDocument {
             { name: "githubRepoId", in: "query", required: true, schema: { type: "string" } },
           ],
           responses: {
-            "200": { description: "Commit analysis and compliance summary." },
+            "200": {
+              description: "Commit analysis, exact default-branch head, and compliance summary.",
+              content: {
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    required: [
+                      "repository",
+                      "latestReleaseTag",
+                      "latestCommitSha",
+                      "commits",
+                      "summary",
+                      "truncated",
+                      "totalAvailable",
+                    ],
+                    properties: {
+                      repository: {
+                        type: "object",
+                        required: ["githubRepoId", "fullName", "defaultBranch"],
+                        properties: {
+                          githubRepoId: { type: "string" },
+                          fullName: { type: "string" },
+                          defaultBranch: { type: "string" },
+                        },
+                      },
+                      latestReleaseTag: { type: ["string", "null"] },
+                      latestCommitSha: { type: "string", pattern: "^[0-9a-f]{40}$" },
+                      commits: {
+                        type: "array",
+                        items: {
+                          type: "object",
+                          required: [
+                            "sha",
+                            "message",
+                            "url",
+                            "compliance",
+                            "parseStatus",
+                            "isBreaking",
+                          ],
+                          properties: {
+                            sha: { type: "string", pattern: "^[0-9a-f]{40}$" },
+                            message: { type: "string" },
+                            authorName: { type: ["string", "null"] },
+                            authoredAt: { type: ["string", "null"], format: "date-time" },
+                            url: { type: "string", format: "uri" },
+                            header: { type: "string" },
+                            compliance: { enum: ["conventional", "non_conventional"] },
+                            parseStatus: { enum: ["valid", "malformed", "non_conventional"] },
+                            type: { type: ["string", "null"] },
+                            scope: { type: ["string", "null"] },
+                            description: { type: ["string", "null"] },
+                            isBreaking: { type: "boolean" },
+                            breakingChangeDescriptions: {
+                              type: "array",
+                              items: { type: "string" },
+                            },
+                            reason: { type: ["string", "null"] },
+                          },
+                        },
+                      },
+                      summary: {
+                        type: "object",
+                        required: [
+                          "total",
+                          "conventional",
+                          "nonConventional",
+                          "compliancePercent",
+                          "breaking",
+                        ],
+                        properties: {
+                          total: { type: "integer" },
+                          conventional: { type: "integer" },
+                          nonConventional: { type: "integer" },
+                          compliancePercent: { type: "integer", minimum: 0, maximum: 100 },
+                          breaking: { type: "integer" },
+                        },
+                      },
+                      truncated: { type: "boolean" },
+                      totalAvailable: { type: "integer", minimum: 0 },
+                    },
+                  },
+                },
+              },
+            },
             "400": errorResponse("Invalid query."),
             "401": unauthorized,
             "404": errorResponse("Repository is not selected or accessible."),

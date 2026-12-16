@@ -58,23 +58,7 @@ export interface ReleaseService {
   ): Promise<ReleaseRecord>;
 }
 
-function canonicalJson(value: unknown): string {
-  if (Array.isArray(value)) {
-    return `[${value.map(canonicalJson).join(",")}]`;
-  }
-
-  if (value !== null && typeof value === "object") {
-    const entries = Object.entries(value as Record<string, unknown>).sort(([left], [right]) =>
-      left < right ? -1 : left > right ? 1 : 0,
-    );
-    return `{${entries
-      .map(([key, item]) => `${JSON.stringify(key)}:${canonicalJson(item)}`)
-      .join(",")}}`;
-  }
-
-  return JSON.stringify(value) ?? "null";
-}
-
+/** The readiness snapshot is audit evidence, not part of the user's release intent. */
 function sameIntent(existing: ReleaseRecord, input: CreateReleaseInput): boolean {
   return (
     existing.repository.githubRepoId === input.githubRepoId &&
@@ -82,8 +66,7 @@ function sameIntent(existing: ReleaseRecord, input: CreateReleaseInput): boolean
     existing.targetCommitSha === input.targetCommitSha &&
     existing.version === input.version &&
     existing.tag === input.tag &&
-    existing.changelog === input.changelog &&
-    canonicalJson(existing.readinessSnapshot) === canonicalJson(input.readinessSnapshot)
+    existing.changelog === input.changelog
   );
 }
 

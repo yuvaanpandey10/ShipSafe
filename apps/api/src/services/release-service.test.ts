@@ -156,13 +156,16 @@ describe("release service", () => {
     expect(created.ownerUserId).toBe(user.id);
   });
 
-  it("ignores readiness snapshot object key order for idempotency", async () => {
+  it("reuses the same release intent when readiness evidence changes on retry", async () => {
     const { service } = setup();
 
     const first = await service.createDraft(user, input);
     const second = await service.createDraft(user, {
       ...input,
-      readinessSnapshot: { checks: [], summary: { canPublish: true } },
+      readinessSnapshot: {
+        checks: [{ id: "ci-status", status: "warn" }],
+        summary: { canPublish: true },
+      },
     });
 
     expect(second.id).toBe(first.id);

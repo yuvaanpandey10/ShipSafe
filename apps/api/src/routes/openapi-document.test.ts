@@ -40,6 +40,31 @@ describe("buildOpenApiDocument", () => {
     expect(operationsOf(buildOpenApiDocument())).toEqual([...expected].sort());
   });
 
+  it("documents the exact default-branch head returned by commit analysis", () => {
+    const doc = buildOpenApiDocument();
+
+    expect(doc.paths).toMatchObject({
+      "/api/commits": {
+        get: {
+          responses: {
+            "200": {
+              content: {
+                "application/json": {
+                  schema: {
+                    required: expect.arrayContaining(["latestCommitSha"]),
+                    properties: {
+                      latestCommitSha: { type: "string", pattern: "^[0-9a-f]{40}$" },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+  });
+
   it("marks the /api endpoints as needing the session cookie", () => {
     const doc = buildOpenApiDocument();
     const secured = [{ cookieAuth: [] }];

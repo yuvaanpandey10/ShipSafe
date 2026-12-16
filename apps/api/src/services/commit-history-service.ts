@@ -12,10 +12,15 @@ export class CommitHistoryServiceError extends Error {
     this.name = "CommitHistoryServiceError";
   }
 }
-type Client = Pick<GitHubClient, "listRepositories" | "getLatestReleaseTag" | "getCommitHistory">;
+type Client = Pick<
+  GitHubClient,
+  "listRepositories" | "getLatestReleaseTag" | "getCommitHistory" | "getBranchHead"
+>;
 export interface CommitHistoryResult {
   repository: { githubRepoId: string; fullName: string; defaultBranch: string };
   latestReleaseTag: string | null;
+  /** Exact current default-branch head, independent of author timestamps in commit history. */
+  latestCommitSha: string;
   commits: Array<{
     sha: string;
     message: string;
@@ -73,7 +78,10 @@ export function createCommitHistoryService(deps: {
       if (!repository) throw new CommitHistoryServiceError("repository_not_selected");
       const [owner, name] = repository.fullName.split("/");
       if (!owner || !name) throw new CommitHistoryServiceError("repository_not_selected");
-      const tag = await github.getLatestReleaseTag(owner, name);
+      const [tag, latestCommitSha] = await Promise.all([
+        github.getLatestReleaseTag(owner, name),
+        github.getBranchHead(owner, name, repository.defaultBranch),
+      ]);
       const history = await github.getCommitHistory(owner, name, repository.defaultBranch, tag);
       const commits = history.commits.map((commit) => {
         const parsed = parseConventionalCommit(commit.message);
@@ -102,6 +110,7 @@ export function createCommitHistoryService(deps: {
           defaultBranch: repository.defaultBranch,
         },
         latestReleaseTag: tag,
+        latestCommitSha,
         commits,
         summary: {
           total: commits.length,
