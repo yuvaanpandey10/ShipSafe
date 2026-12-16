@@ -39,7 +39,7 @@ function decodeSegment(value: string): Buffer {
  * AES-256-GCM token encryption.
  * New records use v2.<keyId>.<iv>.<authTag>.<ciphertext>; v1 records are
  * decrypted only with the explicitly configured legacy key.
- * The user context remains authenticated as AAD in both formats.
+ * The user context remains in AAD; v2 also authenticates its version and key ID.
  */
 export class TokenCipher {
   readonly #keys: ReadonlyMap<string, Buffer>;
