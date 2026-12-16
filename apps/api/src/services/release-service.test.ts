@@ -162,7 +162,10 @@ describe("release service", () => {
     const first = await service.createDraft(user, input);
     const second = await service.createDraft(user, {
       ...input,
-      readinessSnapshot: { checks: [{ id: "ci-status", status: "warn" }], summary: { canPublish: true } },
+      readinessSnapshot: {
+        checks: [{ id: "ci-status", status: "warn" }],
+        summary: { canPublish: true },
+      },
     });
 
     expect(second.id).toBe(first.id);
