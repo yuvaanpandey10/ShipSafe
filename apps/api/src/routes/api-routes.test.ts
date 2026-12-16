@@ -92,6 +92,23 @@ describe("CSRF origin validation", () => {
     });
   });
 
+  it.each(["null", "not a url", "http://localhost:5173/"])(
+    "rejects an invalid Origin value (%s)",
+    async (origin) => {
+      const base = await start(goodSessions());
+      const res = await fetch(`${base}/api/changelog`, {
+        method: "POST",
+        headers: {
+          cookie: `${SESSION_COOKIE}=good-token`,
+          origin,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ commits: [] }),
+      });
+      expect(res.status).toBe(403);
+    },
+  );
+
   it("rejects missing Origin and Referer on an authenticated API write", async () => {
     const base = await start(goodSessions());
     const res = await fetch(`${base}/api/changelog`, {
