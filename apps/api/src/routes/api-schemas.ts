@@ -99,14 +99,14 @@ export const releaseResponseSchema = z.object({
 
 /** GET /api/releases query. Cursors are opaque owner-scoped release IDs. */
 export const releaseHistoryQuerySchema = z.object({
-  githubRepoId: z.string().regex(/^\\d{1,19}$/).optional(),
+  githubRepoId: z.string().regex(/^\d{1,19}$/).optional(),
   limit: z.coerce.number().int().min(1).max(50).default(20),
   cursor: z.string().min(1).max(100).optional(),
 });
 
 export const releaseHistoryItemSchema = z.object({
   id: z.string(),
-  githubRepoId: z.string().regex(/^\\d+$/),
+  githubRepoId: z.string().regex(/^\d+$/),
   repositoryName: z.string(),
   status: z.enum(RELEASE_STATUSES),
   version: z.string(),
