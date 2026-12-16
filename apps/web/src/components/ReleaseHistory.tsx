@@ -359,7 +359,9 @@ export default function ReleaseHistory({
                 {resumable && (
                   <div className="rounded-xl border border-cyan-500/30 bg-cyan-500/5 p-4">
                     <p className="text-sm text-slate-300">
-                      Resume this exact saved release intent. ShipSafe will re-check the current branch and readiness; warning acknowledgments and confirmation must be completed again.
+                      Resume this exact saved release intent. ShipSafe will re-check the current
+                      branch and readiness; warning acknowledgments and confirmation must be
+                      completed again.
                     </p>
                     {!resumeAnalysis && (
                       <button
@@ -402,8 +404,12 @@ export default function ReleaseHistory({
                 )}
 
                 {(detail.status === "BLOCKED" || detail.status === "CANCELLED") && (
-                  <p role="status" className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-100">
-                    This attempt is {detail.status.toLowerCase()} and is terminal. Select its repository in the dashboard and run a new analysis to create a new review.
+                  <p
+                    role="status"
+                    className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-100"
+                  >
+                    This attempt is {detail.status.toLowerCase()} and is terminal. Select its
+                    repository in the dashboard and run a new analysis to create a new review.
                   </p>
                 )}
 
