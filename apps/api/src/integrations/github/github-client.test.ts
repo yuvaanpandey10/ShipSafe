@@ -126,6 +126,29 @@ function clientResponding(respond: (url: URL) => Response) {
   return { client: createGitHubClient({ accessToken: TOKEN, fetch: fetchStub }), calls };
 }
 
+interface CapturedHttpCall {
+  readonly method: string;
+  readonly url: URL;
+  readonly headers: Headers;
+  readonly body: string;
+}
+
+function clientWithHttp(respond: (call: CapturedHttpCall) => Response) {
+  const calls: CapturedHttpCall[] = [];
+  const fetchStub: typeof fetch = async (input, init) => {
+    const request = input instanceof Request ? input : new Request(input, init);
+    const call: CapturedHttpCall = {
+      method: request.method,
+      url: new URL(request.url),
+      headers: new Headers(request.headers),
+      body: await request.clone().text(),
+    };
+    calls.push(call);
+    return respond(call);
+  };
+  return { client: createGitHubClient({ accessToken: TOKEN, fetch: fetchStub }), calls };
+}
+
 function repo(id: number, fullName: string, permissions?: Record<string, boolean>) {
   return {
     id,
@@ -227,6 +250,137 @@ describe("createGitHubClient.listRepositories", () => {
     expect(failure.code).toBe("token_revoked");
     expect(failure.message).not.toContain("secret-detail");
     expect(failure.message).not.toContain(TOKEN);
+  });
+});
+
+describe("GitHub release write operations", () => {
+  it("creates an annotated tag ref and resolves it to the intended commit", async () => {
+    const targetCommitSha = "a".repeat(40);
+    const tagObjectSha = "b".repeat(40);
+    let tagExists = false;
+    const { client, calls } = clientWithHttp(({ method, url }) => {
+      if (method === "GET" && url.pathname.endsWith("/git/ref/tags/v1.2.3")) {
+        return tagExists
+          ? jsonResponse(200, {
+              ref: "refs/tags/v1.2.3",
+              object: { sha: tagObjectSha, type: "tag" },
+            })
+          : jsonResponse(404, { message: "Not Found" });
+      }
+      if (method === "POST" && url.pathname.endsWith("/git/tags")) {
+        return jsonResponse(201, {
+          sha: tagObjectSha,
+          tag: "v1.2.3",
+          message: "test annotated tag",
+          object: { sha: targetCommitSha, type: "commit" },
+        });
+      }
+      if (method === "POST" && url.pathname.endsWith("/git/refs")) {
+        tagExists = true;
+        return jsonResponse(201, {
+          ref: "refs/tags/v1.2.3",
+          object: { sha: tagObjectSha, type: "tag" },
+        });
+      }
+      if (method === "GET" && url.pathname.endsWith(`/git/tags/${tagObjectSha}`)) {
+        return jsonResponse(200, { object: { sha: targetCommitSha, type: "commit" } });
+      }
+      throw new Error(`Unexpected GitHub request: ${method} ${url.pathname}`);
+    });
+
+    await client.createAnnotatedTag(
+      "octocat",
+      "example",
+      "v1.2.3",
+      "test annotated tag",
+      targetCommitSha,
+    );
+
+    const tagRequest = calls.find(
+      (call) => call.method === "POST" && call.url.pathname.endsWith("/git/tags"),
+    );
+    const refRequest = calls.find(
+      (call) => call.method === "POST" && call.url.pathname.endsWith("/git/refs"),
+    );
+
+    expect(JSON.parse(tagRequest?.body ?? "{}")).toMatchObject({
+      tag: "v1.2.3",
+      message: "test annotated tag",
+      object: targetCommitSha,
+      type: "commit",
+    });
+    expect(JSON.parse(refRequest?.body ?? "{}")).toMatchObject({
+      ref: "refs/tags/v1.2.3",
+      sha: tagObjectSha,
+    });
+    expect(await client.getTagCommit("octocat", "example", "v1.2.3")).toBe(targetCommitSha);
+    expect(calls.every((call) => call.headers.get("authorization")?.includes(TOKEN))).toBe(true);
+  });
+
+  it("does not retarget a tag that already points to another commit", async () => {
+    const existingCommitSha = "b".repeat(40);
+    const { client, calls } = clientWithHttp(({ method, url }) => {
+      if (method === "GET" && url.pathname.endsWith("/git/ref/tags/v1.2.3")) {
+        return jsonResponse(200, {
+          ref: "refs/tags/v1.2.3",
+          object: { sha: existingCommitSha, type: "commit" },
+        });
+      }
+      throw new Error("A conflicting existing tag must not be modified.");
+    });
+
+    const failure = await failureOf(
+      client.createAnnotatedTag("octocat", "example", "v1.2.3", "message", "a".repeat(40)),
+    );
+
+    expect(failure.code).toBe("github_unavailable");
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.method).toBe("GET");
+  });
+
+  it("creates and reads a published GitHub Release using the persisted tag and notes", async () => {
+    const release = {
+      id: 123,
+      tag_name: "v1.2.3",
+      name: "v1.2.3",
+      body: "Release notes",
+      draft: false,
+      prerelease: false,
+    };
+    const { client, calls } = clientWithHttp(({ method, url }) => {
+      if (method === "POST" && url.pathname.endsWith("/releases")) {
+        return jsonResponse(201, release);
+      }
+      if (method === "GET" && url.pathname.endsWith("/releases/tags/v1.2.3")) {
+        return jsonResponse(200, release);
+      }
+      throw new Error(`Unexpected GitHub request: ${method} ${url.pathname}`);
+    });
+
+    const created = await client.createRelease("octocat", "example", {
+      tag: "v1.2.3",
+      name: "v1.2.3",
+      body: "Release notes",
+    });
+    const fetched = await client.getReleaseByTag("octocat", "example", "v1.2.3");
+
+    expect(created).toEqual({
+      id: 123,
+      tagName: "v1.2.3",
+      name: "v1.2.3",
+      body: "Release notes",
+      draft: false,
+      prerelease: false,
+    });
+    expect(fetched).toEqual(created);
+    expect(JSON.parse(calls[0]?.body ?? "{}")).toMatchObject({
+      tag_name: "v1.2.3",
+      name: "v1.2.3",
+      body: "Release notes",
+      draft: false,
+      prerelease: false,
+    });
+    expect(calls[0]?.headers.get("authorization")).toContain(TOKEN);
   });
 });
 
