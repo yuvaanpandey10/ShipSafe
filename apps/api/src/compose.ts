@@ -31,7 +31,7 @@ export function composeApp(config: Config): Express {
   const sessionPurgeScheduler = createSessionPurgeScheduler({
     sessions: sessionService,
   });
-  const cipher = new TokenCipher(config.tokenEncryptionKey);
+  const cipher = new TokenCipher(config.tokenEncryption);
   const tokens = createTokenRepository(prisma);
   const selections = createSelectionRepository(prisma);
 
