@@ -34,7 +34,7 @@ jobs:
       - name: Check Conventional Commit title
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
-        run: printf '%s\n' "$PR_TITLE" | pnpm exec commitlint
+        run: printf '%s\\n' "$PR_TITLE" | pnpm exec commitlint
 
   verify:
     name: Verify
@@ -64,6 +64,8 @@ jobs:
           node-version-file: ".nvmrc"
           cache: "pnpm"
       - run: pnpm install --frozen-lockfile
+      - name: Audit all workspace dependencies
+        run: pnpm audit --audit-level high
       - run: pnpm format:check
       - run: pnpm lint
       - name: Generate Prisma client
