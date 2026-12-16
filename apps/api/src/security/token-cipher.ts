@@ -29,9 +29,13 @@ function assertKey(key: Buffer): void {
 }
 
 function decodeSegment(value: string): Buffer {
-  if (!/^[A-Za-z0-9_-]*$/.test(value)) throw new TokenDecryptionError();
+  if (!/^[A-Za-z0-9_-]*$/.test(value)) {
+    throw new TokenDecryptionError();
+  }
   const decoded = Buffer.from(value, "base64url");
-  if (decoded.toString("base64url") !== value) throw new TokenDecryptionError();
+  if (decoded.toString("base64url") !== value) {
+    throw new TokenDecryptionError();
+  }
   return decoded;
 }
 
@@ -59,10 +63,14 @@ export class TokenCipher {
     if (!KEY_ID_PATTERN.test(config.activeKeyId) || !config.keys.has(config.activeKeyId)) {
       throw new RangeError("Active encryption key ID must identify a configured key");
     }
-    if (config.legacyKey) assertKey(config.legacyKey);
+    if (config.legacyKey) {
+      assertKey(config.legacyKey);
+    }
     const copied = new Map<string, Buffer>();
     for (const [id, key] of config.keys) {
-      if (!KEY_ID_PATTERN.test(id)) throw new RangeError("Invalid encryption key ID");
+      if (!KEY_ID_PATTERN.test(id)) {
+        throw new RangeError("Invalid encryption key ID");
+      }
       assertKey(key);
       copied.set(id, Buffer.from(key));
     }
@@ -76,29 +84,39 @@ export class TokenCipher {
   }
 
   encrypt(plaintext: string, context: string): string {
-    return this.#encryptWithKey(plaintext, context, this.#activeKeyId, this.#keys.get(this.#activeKeyId)!);
+    const activeKey = this.#keys.get(this.#activeKeyId)!;
+    return this.#encryptWithKey(plaintext, context, this.#activeKeyId, activeKey);
   }
 
   decrypt(payload: string, context: string): string {
     const parts = payload.split(".");
     if (parts[0] === LEGACY_VERSION && parts.length === 4) {
-      if (!this.#legacyKey) throw new TokenDecryptionError();
+      if (!this.#legacyKey) {
+        throw new TokenDecryptionError();
+      }
       return this.#decryptParts(parts[1]!, parts[2]!, parts[3]!, this.#legacyKey, context);
     }
     if (parts[0] !== KEYED_VERSION || parts.length !== 5) {
       throw new TokenDecryptionError();
     }
+
     const keyId = parts[1]!;
-    if (!KEY_ID_PATTERN.test(keyId)) throw new TokenDecryptionError();
+    if (!KEY_ID_PATTERN.test(keyId)) {
+      throw new TokenDecryptionError();
+    }
     const key = this.#keys.get(keyId);
-    if (!key) throw new TokenDecryptionError();
+    if (!key) {
+      throw new TokenDecryptionError();
+    }
     return this.#decryptParts(parts[2]!, parts[3]!, parts[4]!, key, context, keyId);
   }
 
   /** True for legacy records or v2 records not encrypted by the active key. */
   needsRotation(payload: string): boolean {
     const parts = payload.split(".");
-    if (parts[0] === LEGACY_VERSION && parts.length === 4) return true;
+    if (parts[0] === LEGACY_VERSION && parts.length === 4) {
+      return true;
+    }
     if (parts[0] !== KEYED_VERSION || parts.length !== 5) {
       throw new TokenDecryptionError();
     }
@@ -108,7 +126,9 @@ export class TokenCipher {
   /** Decrypts and re-encrypts without exposing plaintext to the caller. */
   reencrypt(payload: string, context: string): string {
     const plaintext = this.decrypt(payload, context);
-    if (!this.needsRotation(payload)) return payload;
+    if (!this.needsRotation(payload)) {
+      return payload;
+    }
     return this.encrypt(plaintext, context);
   }
 
@@ -137,10 +157,14 @@ export class TokenCipher {
     const iv = decodeSegment(ivPart);
     const tag = decodeSegment(tagPart);
     const data = decodeSegment(dataPart);
-    if (iv.length !== IV_BYTES || tag.length !== TAG_BYTES) throw new TokenDecryptionError();
+    if (iv.length !== IV_BYTES || tag.length !== TAG_BYTES) {
+      throw new TokenDecryptionError();
+    }
     try {
       const decipher = createDecipheriv("aes-256-gcm", key, iv, { authTagLength: TAG_BYTES });
-      decipher.setAAD(Buffer.from(keyId === undefined ? context : `${context}\u0000${KEYED_VERSION}\u0000${keyId}`, "utf8"));
+      const aad =
+        keyId === undefined ? context : `${context}\u0000${KEYED_VERSION}\u0000${keyId}`;
+      decipher.setAAD(Buffer.from(aad, "utf8"));
       decipher.setAuthTag(tag);
       return Buffer.concat([decipher.update(data), decipher.final()]).toString("utf8");
     } catch {
