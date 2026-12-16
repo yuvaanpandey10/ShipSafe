@@ -39,6 +39,26 @@ const githubCombinedStatusSchema = z.object({
 const githubReleaseSchema = z.object({
   tag_name: z.string().min(1),
 });
+const githubReleaseDetailsSchema = z.object({
+  id: z.number().int().positive(),
+  tag_name: z.string().min(1),
+  name: z.string().nullable(),
+  body: z.string().nullable(),
+  draft: z.boolean(),
+  prerelease: z.boolean(),
+});
+const githubGitRefSchema = z.object({
+  object: z.object({
+    sha: z.string().regex(/^[0-9a-f]{40}$/i),
+    type: z.string(),
+  }),
+});
+const githubTagObjectSchema = z.object({
+  object: z.object({
+    sha: z.string().regex(/^[0-9a-f]{40}$/i),
+    type: z.string(),
+  }),
+});
 
 const githubComparisonSchema = z.object({
   total_commits: z.number().int().nonnegative().safe(),
@@ -100,6 +120,15 @@ const githubHistoryCommitSchema = z.object({
     author: z.object({ name: z.string().nullable(), date: z.string().nullable() }).nullable(),
   }),
 });
+export interface GitHubReleaseSnapshot {
+  readonly id: number;
+  readonly tagName: string;
+  readonly name: string;
+  readonly body: string;
+  readonly draft: boolean;
+  readonly prerelease: boolean;
+}
+
 export interface GitHubClient {
   getAuthenticatedUser(): Promise<GitHubUser>;
   listRepositories(): Promise<GitHubRepository[]>;
@@ -107,6 +136,20 @@ export interface GitHubClient {
   getCommitCi(owner: string, repo: string, commitSha: string): Promise<GitHubCommitCi>;
   getLatestReleaseTag(owner: string, repo: string): Promise<string | null>;
   releaseTagExists(owner: string, repo: string, tag: string): Promise<boolean>;
+  getTagCommit(owner: string, repo: string, tag: string): Promise<string | null>;
+  createAnnotatedTag(
+    owner: string,
+    repo: string,
+    tag: string,
+    message: string,
+    targetCommitSha: string,
+  ): Promise<void>;
+  getReleaseByTag(owner: string, repo: string, tag: string): Promise<GitHubReleaseSnapshot | null>;
+  createRelease(
+    owner: string,
+    repo: string,
+    input: { readonly tag: string; readonly name: string; readonly body: string },
+  ): Promise<GitHubReleaseSnapshot>;
   compareCommitCount(owner: string, repo: string, base: string, head: string): Promise<number>;
   getCommitHistory(
     owner: string,
@@ -393,6 +436,107 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
 
         return true;
       }, false);
+    },
+
+    async getTagCommit(owner, repo, tag) {
+      return callWithNotFound(async () => {
+        const { data: refData } = await octokit.rest.git.getRef({
+          owner,
+          repo,
+          ref: `tags/${tag}`,
+        });
+        const parsedRef = githubGitRefSchema.safeParse(refData);
+        if (!parsedRef.success) throw new GitHubApiError("github_unavailable");
+
+        if (parsedRef.data.object.type === "commit") return parsedRef.data.object.sha;
+        if (parsedRef.data.object.type !== "tag") throw new GitHubApiError("github_unavailable");
+
+        const { data: tagData } = await octokit.rest.git.getTag({
+          owner,
+          repo,
+          tag_sha: parsedRef.data.object.sha,
+        });
+        const parsedTag = githubTagObjectSchema.safeParse(tagData);
+        if (!parsedTag.success || parsedTag.data.object.type !== "commit") {
+          throw new GitHubApiError("github_unavailable");
+        }
+        return parsedTag.data.object.sha;
+      }, null);
+    },
+
+    async createAnnotatedTag(owner, repo, tag, message, targetCommitSha) {
+      const existing = await this.getTagCommit(owner, repo, tag);
+      if (existing !== null) {
+        if (existing.toLowerCase() !== targetCommitSha.toLowerCase()) {
+          throw new GitHubApiError("github_unavailable");
+        }
+        return;
+      }
+
+      return call(async () => {
+        const { data: tagObject } = await octokit.rest.git.createTag({
+          owner,
+          repo,
+          tag,
+          message,
+          object: targetCommitSha,
+          type: "commit",
+        });
+
+        try {
+          await octokit.rest.git.createRef({
+            owner,
+            repo,
+            ref: `refs/tags/${tag}`,
+            sha: tagObject.sha,
+          });
+        } catch (error) {
+          // A concurrent publisher may have created the ref after our initial read.
+          const raced = await this.getTagCommit(owner, repo, tag);
+          if (raced?.toLowerCase() === targetCommitSha.toLowerCase()) return;
+          throw error;
+        }
+      });
+    },
+
+    getReleaseByTag(owner, repo, tag) {
+      return callWithNotFound(async () => {
+        const { data } = await octokit.rest.repos.getReleaseByTag({ owner, repo, tag });
+        const parsed = githubReleaseDetailsSchema.safeParse(data);
+        if (!parsed.success) throw new GitHubApiError("github_unavailable");
+        return {
+          id: parsed.data.id,
+          tagName: parsed.data.tag_name,
+          name: parsed.data.name ?? "",
+          body: parsed.data.body ?? "",
+          draft: parsed.data.draft,
+          prerelease: parsed.data.prerelease,
+        };
+      }, null);
+    },
+
+    createRelease(owner, repo, input) {
+      return call(async () => {
+        const { data } = await octokit.rest.repos.createRelease({
+          owner,
+          repo,
+          tag_name: input.tag,
+          name: input.name,
+          body: input.body,
+          draft: false,
+          prerelease: false,
+        });
+        const parsed = githubReleaseDetailsSchema.safeParse(data);
+        if (!parsed.success) throw new GitHubApiError("github_unavailable");
+        return {
+          id: parsed.data.id,
+          tagName: parsed.data.tag_name,
+          name: parsed.data.name ?? "",
+          body: parsed.data.body ?? "",
+          draft: parsed.data.draft,
+          prerelease: parsed.data.prerelease,
+        };
+      });
     },
 
     getCommitHistory(owner, repo, branch, sinceTag) {
