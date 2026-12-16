@@ -77,12 +77,23 @@ function setup(initial: ReleaseRecord[] = []) {
     async listOwned(query) {
       return [...rows.values()]
         .filter((item) => item.ownerUserId === query.ownerUserId)
-        .filter((item) => query.githubRepoId === undefined || item.repository.githubRepoId === query.githubRepoId)
-        .filter((item) => query.before === undefined ||
-          item.createdAt < query.before.createdAt ||
-          (item.createdAt.getTime() === query.before.createdAt.getTime() && item.id < query.before.id))
-        .sort((left, right) =>
-          right.createdAt.getTime() - left.createdAt.getTime() || right.id.localeCompare(left.id))
+        .filter(
+          (item) =>
+            query.githubRepoId === undefined ||
+            item.repository.githubRepoId === query.githubRepoId,
+        )
+        .filter(
+          (item) =>
+            query.before === undefined ||
+            item.createdAt < query.before.createdAt ||
+            (item.createdAt.getTime() === query.before.createdAt.getTime() &&
+              item.id < query.before.id),
+        )
+        .sort(
+          (left, right) =>
+            right.createdAt.getTime() - left.createdAt.getTime() ||
+            right.id.localeCompare(left.id),
+        )
         .slice(0, query.take);
     },
     async findByIdempotencyKey(ownerUserId, key) {
@@ -189,8 +200,15 @@ describe("release service", () => {
 
   it("lists only the signed-in owner's releases with bounded pagination", async () => {
     const first = record({ id: "release-a" });
-    const second = record({ id: "release-b", input: { ...input, idempotencyKey: "request-2" } });
-    const { service } = setup([first, second, record({ id: "other-user", ownerUserId: otherUser.id })]);
+    const second = record({
+      id: "release-b",
+      input: { ...input, idempotencyKey: "request-2" },
+    });
+    const { service } = setup([
+      first,
+      second,
+      record({ id: "other-user", ownerUserId: otherUser.id }),
+    ]);
 
     const page = await service.list(user, { limit: 1 });
 
