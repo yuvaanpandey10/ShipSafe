@@ -449,7 +449,14 @@ export function buildOpenApiDocument(): OpenApiDocument {
                         type: "array",
                         items: {
                           type: "object",
-                          required: ["sha", "message", "url", "compliance", "parseStatus", "isBreaking"],
+                          required: [
+                            "sha",
+                            "message",
+                            "url",
+                            "compliance",
+                            "parseStatus",
+                            "isBreaking",
+                          ],
                           properties: {
                             sha: { type: "string", pattern: "^[0-9a-f]{40}$" },
                             message: { type: "string" },
@@ -463,14 +470,23 @@ export function buildOpenApiDocument(): OpenApiDocument {
                             scope: { type: ["string", "null"] },
                             description: { type: ["string", "null"] },
                             isBreaking: { type: "boolean" },
-                            breakingChangeDescriptions: { type: "array", items: { type: "string" } },
+                            breakingChangeDescriptions: {
+                              type: "array",
+                              items: { type: "string" },
+                            },
                             reason: { type: ["string", "null"] },
                           },
                         },
                       },
                       summary: {
                         type: "object",
-                        required: ["total", "conventional", "nonConventional", "compliancePercent", "breaking"],
+                        required: [
+                          "total",
+                          "conventional",
+                          "nonConventional",
+                          "compliancePercent",
+                          "breaking",
+                        ],
                         properties: {
                           total: { type: "integer" },
                           conventional: { type: "integer" },
