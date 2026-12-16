@@ -2,6 +2,7 @@ import type { SelectionRepository } from "../data/selection-repository.js";
 import type { TokenRepository } from "../data/token-repository.js";
 import type { UserProfile } from "../data/user-repository.js";
 import type { ReleaseRecord } from "../data/release-repository.js";
+import { InvalidReleaseTransitionError } from "../domain/release-lifecycle.js";
 import type { GitHubClient } from "../integrations/github/github-client.js";
 import { TokenDecryptionError, type TokenCipher } from "../security/token-cipher.js";
 import { ReadinessServiceError, type ReadinessService } from "./readiness-service.js";
@@ -96,7 +97,10 @@ export function createPublishReleaseService(
     try {
       return await deps.releases.transition(user, releaseId, nextStatus, failure);
     } catch (error) {
-      if (error instanceof ReleaseServiceError && error.code === "transition_conflict") {
+      const isTransitionConflict =
+        error instanceof InvalidReleaseTransitionError ||
+        (error instanceof ReleaseServiceError && error.code === "transition_conflict");
+      if (isTransitionConflict) {
         const latest = await deps.releases.get(user, releaseId);
         if (
           latest.status === nextStatus ||
@@ -104,6 +108,7 @@ export function createPublishReleaseService(
         ) {
           return latest;
         }
+        throw new PublishReleaseServiceError("transition_conflict");
       }
       throw error;
     }
