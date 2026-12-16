@@ -107,14 +107,15 @@ export class TokenCipher {
 
   /** Decrypts and re-encrypts without exposing plaintext to the caller. */
   reencrypt(payload: string, context: string): string {
+    const plaintext = this.decrypt(payload, context);
     if (!this.needsRotation(payload)) return payload;
-    return this.encrypt(this.decrypt(payload, context), context);
+    return this.encrypt(plaintext, context);
   }
 
   #encryptWithKey(plaintext: string, context: string, keyId: string, key: Buffer): string {
     const iv = randomBytes(IV_BYTES);
     const cipher = createCipheriv("aes-256-gcm", key, iv, { authTagLength: TAG_BYTES });
-    cipher.setAAD(Buffer.from(`${context}\\0${KEYED_VERSION}\\0${keyId}`, "utf8"));
+    cipher.setAAD(Buffer.from(`${context}\u0000${KEYED_VERSION}\u0000${keyId}`, "utf8"));
     const ciphertext = Buffer.concat([cipher.update(plaintext, "utf8"), cipher.final()]);
     return [
       KEYED_VERSION,
@@ -139,7 +140,7 @@ export class TokenCipher {
     if (iv.length !== IV_BYTES || tag.length !== TAG_BYTES) throw new TokenDecryptionError();
     try {
       const decipher = createDecipheriv("aes-256-gcm", key, iv, { authTagLength: TAG_BYTES });
-      decipher.setAAD(Buffer.from(keyId === undefined ? context : `${context}\\0${KEYED_VERSION}\\0${keyId}`, "utf8"));
+      decipher.setAAD(Buffer.from(keyId === undefined ? context : `${context}\u0000${KEYED_VERSION}\u0000${keyId}`, "utf8"));
       decipher.setAuthTag(tag);
       return Buffer.concat([decipher.update(data), decipher.final()]).toString("utf8");
     } catch {
