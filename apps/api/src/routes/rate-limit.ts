@@ -23,7 +23,6 @@ export function createAuthRateLimiter(options: RateLimitOptions = DEFAULTS): Req
   });
 }
 
-
 const API_DEFAULTS: RateLimitOptions = { windowMs: 15 * 60 * 1000, limit: 60 };
 
 /**
