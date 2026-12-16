@@ -114,7 +114,7 @@ export class TokenCipher {
   #encryptWithKey(plaintext: string, context: string, keyId: string, key: Buffer): string {
     const iv = randomBytes(IV_BYTES);
     const cipher = createCipheriv("aes-256-gcm", key, iv, { authTagLength: TAG_BYTES });
-    cipher.setAAD(Buffer.from(context, "utf8"));
+    cipher.setAAD(Buffer.from(`${context}\\0${KEYED_VERSION}\\0${keyId}`, "utf8"));
     const ciphertext = Buffer.concat([cipher.update(plaintext, "utf8"), cipher.final()]);
     return [
       KEYED_VERSION,
@@ -125,14 +125,21 @@ export class TokenCipher {
     ].join(".");
   }
 
-  #decryptParts(ivPart: string, tagPart: string, dataPart: string, key: Buffer, context: string): string {
+  #decryptParts(
+    ivPart: string,
+    tagPart: string,
+    dataPart: string,
+    key: Buffer,
+    context: string,
+    keyId?: string,
+  ): string {
     const iv = decodeSegment(ivPart);
     const tag = decodeSegment(tagPart);
     const data = decodeSegment(dataPart);
     if (iv.length !== IV_BYTES || tag.length !== TAG_BYTES) throw new TokenDecryptionError();
     try {
       const decipher = createDecipheriv("aes-256-gcm", key, iv, { authTagLength: TAG_BYTES });
-      decipher.setAAD(Buffer.from(context, "utf8"));
+      decipher.setAAD(Buffer.from(keyId === undefined ? context : `${context}\\0${KEYED_VERSION}\\0${keyId}`, "utf8"));
       decipher.setAuthTag(tag);
       return Buffer.concat([decipher.update(data), decipher.final()]).toString("utf8");
     } catch {
