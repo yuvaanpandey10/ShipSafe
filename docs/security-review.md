@@ -111,7 +111,7 @@ There is no checked-in Dockerfile, production reverse-proxy configuration, infra
 | Session cookie and session storage               | Implemented; explicit CSRF Origin protection is enforced for cookie-authenticated writes |
 | CSRF/origin policy                               | Implemented for cookie-authenticated API writes and logout; no synchronizer token        |
 | CORS                                             | No CORS middleware is configured; keep deployment same-origin                            |
-| Rate limiting                                    | Partial; auth per-IP and selected expensive API routes per-user; process-local              |
+| Rate limiting                                    | Partial; auth per-IP and selected expensive API routes per-user; process-local           |
 | Multi-instance behavior                          | Not supported                                                                            |
 | Encryption key lifecycle and rotation            | Encryption implemented; safe rotation workflow absent                                    |
 | Backup/key recovery                              | Operational procedure documented; no automated backup/key recovery system                |
