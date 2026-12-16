@@ -19,18 +19,14 @@ export interface TokenRotationCounts {
 export interface RotateTokensInput {
   readonly repository: TokenRotationRepository;
   readonly cipher: TokenCipher;
-  readonly maxRecords: number;
   readonly batchSize: number;
 }
 
 /**
- * Performs a bounded, resumable pass. A conditional update prevents a rotation
- * from overwriting a newer OAuth token written concurrently.
+ * Performs a full, repeatable pass using bounded database pages. Re-running is
+ * safe: records already encrypted with the active key are left unchanged.
  */
 export async function rotateEncryptedTokens(input: RotateTokensInput): Promise<TokenRotationCounts> {
-  if (!Number.isInteger(input.maxRecords) || input.maxRecords < 1 || input.maxRecords > 5000) {
-    throw new RangeError("maxRecords must be between 1 and 5000");
-  }
   if (!Number.isInteger(input.batchSize) || input.batchSize < 1 || input.batchSize > 100) {
     throw new RangeError("batchSize must be between 1 and 100");
   }
@@ -42,9 +38,8 @@ export async function rotateEncryptedTokens(input: RotateTokensInput): Promise<T
   let concurrentChanges = 0;
   let failed = 0;
 
-  while (scanned < input.maxRecords) {
-    const take = Math.min(input.batchSize, input.maxRecords - scanned);
-    const rows = await input.repository.findBatch(afterId, take);
+  while (true) {
+    const rows = await input.repository.findBatch(afterId, input.batchSize);
     if (rows.length === 0) break;
 
     for (const row of rows) {
@@ -61,8 +56,8 @@ export async function rotateEncryptedTokens(input: RotateTokensInput): Promise<T
         if (updated) rotated += 1;
         else concurrentChanges += 1;
       } catch {
-        // Stop at the first unreadable record. Keep all keys and let an operator
-        // investigate; never skip an undecryptable credential silently.
+        // Stop at the first unreadable record. Keep all keys and investigate;
+        // never skip an undecryptable credential silently.
         failed += 1;
         return { scanned, rotated, alreadyCurrent, concurrentChanges, failed };
       }
@@ -76,13 +71,11 @@ async function main(): Promise<void> {
   let prisma: ReturnType<typeof createPrismaClient> | undefined;
   try {
     const config = loadConfig();
-    const maxRecords = Number(process.env.TOKEN_ROTATION_MAX_RECORDS ?? "500");
     const batchSize = Number(process.env.TOKEN_ROTATION_BATCH_SIZE ?? "100");
     prisma = createPrismaClient(config.databaseUrl);
     const result = await rotateEncryptedTokens({
       repository: createTokenRotationRepository(prisma),
       cipher: new TokenCipher(config.tokenEncryption),
-      maxRecords,
       batchSize,
     });
     console.info(`Token rotation counts: ${JSON.stringify(result)}`);
