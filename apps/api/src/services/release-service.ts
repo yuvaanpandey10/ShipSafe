@@ -7,7 +7,11 @@ import type { UserProfile } from "../data/user-repository.js";
 import { assertReleaseTransition, type ReleaseStatus } from "../domain/release-lifecycle.js";
 
 export type ReleaseServiceErrorCode =
-  "repository_not_selected" | "release_not_found" | "idempotency_conflict" | "transition_conflict";
+  | "repository_not_selected"
+  | "release_not_found"
+  | "idempotency_conflict"
+  | "transition_conflict"
+  | "invalid_cursor";
 
 export class ReleaseServiceError extends Error {
   readonly code: ReleaseServiceErrorCode;
@@ -30,9 +34,22 @@ export interface CreateReleaseInput {
   readonly readinessSnapshot: Readonly<Record<string, unknown>>;
 }
 
+export interface ReleaseHistoryInput {
+  readonly githubRepoId?: bigint;
+  readonly limit: number;
+  readonly cursor?: string;
+}
+
+export interface ReleaseHistoryPage {
+  readonly releases: ReleaseRecord[];
+  readonly hasMore: boolean;
+  readonly nextCursor: string | null;
+}
+
 export interface ReleaseService {
   createDraft(user: UserProfile, input: CreateReleaseInput): Promise<ReleaseRecord>;
   get(user: UserProfile, releaseId: string): Promise<ReleaseRecord>;
+  list(user: UserProfile, input: ReleaseHistoryInput): Promise<ReleaseHistoryPage>;
   transition(
     user: UserProfile,
     releaseId: string,
@@ -123,6 +140,35 @@ export function createReleaseService(deps: {
       const release = await deps.releases.findOwned(releaseId, user.id);
       if (release === null) throw new ReleaseServiceError("release_not_found");
       return release;
+    },
+
+    async list(user, input) {
+      let before: { createdAt: Date; id: string } | undefined;
+      if (input.cursor !== undefined) {
+        const cursorRelease = await deps.releases.findOwned(input.cursor, user.id);
+        if (
+          cursorRelease === null ||
+          (input.githubRepoId !== undefined &&
+            cursorRelease.repository.githubRepoId !== input.githubRepoId)
+        ) {
+          throw new ReleaseServiceError("invalid_cursor");
+        }
+        before = { createdAt: cursorRelease.createdAt, id: cursorRelease.id };
+      }
+
+      const rows = await deps.releases.listOwned({
+        ownerUserId: user.id,
+        ...(input.githubRepoId === undefined ? {} : { githubRepoId: input.githubRepoId }),
+        ...(before === undefined ? {} : { before }),
+        take: input.limit + 1,
+      });
+      const hasMore = rows.length > input.limit;
+      const releases = hasMore ? rows.slice(0, input.limit) : rows;
+      return {
+        releases,
+        hasMore,
+        nextCursor: hasMore ? (releases.at(-1)?.id ?? null) : null,
+      };
     },
 
     async transition(user, releaseId, nextStatus, failure) {

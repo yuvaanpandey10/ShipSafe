@@ -109,6 +109,7 @@ function setup(
   const releaseService: ReleaseService = {
     createDraft: vi.fn(),
     get: vi.fn(async () => current),
+    list: vi.fn(async () => ({ releases: [], hasMore: false, nextCursor: null })),
     transition: vi.fn(async (_profile, _id, nextStatus, failure) => {
       current = {
         ...current,

@@ -8,6 +8,8 @@ import {
   createReleaseBodySchema,
   releaseResponseSchema,
   publishReleaseBodySchema,
+  releaseHistoryQuerySchema,
+  releaseHistoryResponseSchema,
 } from "./api-schemas.js";
 import { SESSION_COOKIE } from "./cookies.js";
 import {
@@ -219,6 +221,41 @@ export function buildOpenApiDocument(): OpenApiDocument {
         },
       },
       "/api/releases": {
+        get: {
+          tags: ["Releases"],
+          summary: "List your saved release history",
+          description:
+            "Returns a bounded newest-first page of releases owned by the signed-in user. An optional repository filter and owner-scoped cursor can be used to page through history.",
+          security: signedIn,
+          parameters: [
+            {
+              name: "githubRepoId",
+              in: "query",
+              required: false,
+              schema: jsonSchemaOf(releaseHistoryQuerySchema.shape.githubRepoId),
+            },
+            {
+              name: "limit",
+              in: "query",
+              required: false,
+              schema: jsonSchemaOf(releaseHistoryQuerySchema.shape.limit),
+            },
+            {
+              name: "cursor",
+              in: "query",
+              required: false,
+              schema: jsonSchemaOf(releaseHistoryQuerySchema.shape.cursor),
+            },
+          ],
+          responses: {
+            "200": {
+              description: "A page of owned release history.",
+              ...jsonContent("ReleaseHistory"),
+            },
+            "400": errorResponse("Invalid history filter or cursor."),
+            "401": unauthorized,
+          },
+        },
         post: {
           tags: ["Releases"],
           summary: "Create an idempotent release review draft",
@@ -467,6 +504,7 @@ export function buildOpenApiDocument(): OpenApiDocument {
         CreateReleaseRequest: jsonSchemaOf(createReleaseBodySchema),
         PublishReleaseRequest: jsonSchemaOf(publishReleaseBodySchema),
         Release: jsonSchemaOf(releaseResponseSchema),
+        ReleaseHistory: jsonSchemaOf(releaseHistoryResponseSchema),
         ReadinessRequest: jsonSchemaOf(readinessInputSchema),
         ReadinessResult: jsonSchemaOf(readinessResponseSchema),
         ApiError: jsonSchemaOf(apiErrorSchema),

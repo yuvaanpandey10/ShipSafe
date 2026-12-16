@@ -28,6 +28,8 @@ import {
   createReleaseBodySchema,
   releaseResponseSchema,
   publishReleaseBodySchema,
+  releaseHistoryQuerySchema,
+  releaseHistoryResponseSchema,
 } from "./api-schemas.js";
 import { sendError } from "./http-errors.js";
 import { getAuth, requireAuth } from "./require-auth.js";
@@ -189,6 +191,9 @@ function failReleaseRequest(error: unknown, res: Response, next: NextFunction): 
       case "release_not_found":
         sendError(res, 404, error.code, "The requested release or repository was not found.");
         return;
+      case "invalid_cursor":
+        sendError(res, 400, error.code, "Provide a valid release history cursor.");
+        return;
       case "idempotency_conflict":
       case "transition_conflict":
         sendError(res, 409, error.code, "The release request conflicts with its saved state.");
@@ -342,6 +347,55 @@ export function createApiRouter(deps: ApiRouterDeps): Router {
       res.json(toReleaseResponse(release));
     } catch (error) {
       failPublishRequest(error, res, next);
+    }
+  });
+
+  router.get("/releases", async (req, res, next) => {
+    if (!deps.releaseService) {
+      sendError(res, 503, "unavailable", "Release management is unavailable.");
+      return;
+    }
+    const query = releaseHistoryQuerySchema.safeParse(req.query);
+    if (!query.success) {
+      sendError(res, 400, "invalid_query", "Provide valid release history filters.");
+      return;
+    }
+    try {
+      const { user } = getAuth(res);
+      const page = await deps.releaseService.list(user, {
+        ...(query.data.githubRepoId === undefined
+          ? {}
+          : { githubRepoId: BigInt(query.data.githubRepoId) }),
+        limit: Number(query.data.limit ?? "20"),
+        ...(query.data.cursor === undefined ? {} : { cursor: query.data.cursor }),
+      });
+      res.json(
+        releaseHistoryResponseSchema.parse({
+          releases: page.releases.map((release) => ({
+            id: release.id,
+            githubRepoId: release.repository.githubRepoId.toString(),
+            repositoryName: release.repository.fullName,
+            status: release.status,
+            version: release.version,
+            tag: release.tag,
+            targetCommitSha: release.targetCommitSha,
+            createdAt: release.createdAt.toISOString(),
+            publishedAt: release.publishedAt?.toISOString() ?? null,
+            githubReleaseUrl:
+              release.status === "PUBLISHED"
+                ? `https://github.com/${release.repository.fullName}/releases/tag/${encodeURIComponent(
+                    release.tag,
+                  )}`
+                : null,
+            failureStage: release.failureStage,
+            failureCode: release.failureCode,
+          })),
+          hasMore: page.hasMore,
+          nextCursor: page.nextCursor,
+        }),
+      );
+    } catch (error) {
+      failReleaseRequest(error, res, next);
     }
   });
 

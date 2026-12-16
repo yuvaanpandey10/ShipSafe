@@ -18,6 +18,13 @@ export type ReleaseRecord = PrismaRelease & {
   readonly repository: { readonly githubRepoId: bigint; readonly fullName: string };
 };
 
+export interface ListOwnedReleasesInput {
+  readonly ownerUserId: string;
+  readonly githubRepoId?: bigint;
+  readonly before?: { readonly createdAt: Date; readonly id: string };
+  readonly take: number;
+}
+
 export interface TransitionReleaseRecordInput {
   readonly id: string;
   readonly ownerUserId: string;
@@ -29,6 +36,7 @@ export interface TransitionReleaseRecordInput {
 
 export interface ReleaseRepository {
   findOwned(id: string, ownerUserId: string): Promise<ReleaseRecord | null>;
+  listOwned(input: ListOwnedReleasesInput): Promise<ReleaseRecord[]>;
   findByIdempotencyKey(ownerUserId: string, idempotencyKey: string): Promise<ReleaseRecord | null>;
   create(input: CreateReleaseRecordInput): Promise<ReleaseRecord | null>;
   transition(input: TransitionReleaseRecordInput): Promise<ReleaseRecord | null>;
@@ -45,6 +53,28 @@ export function createReleaseRepository(prisma: PrismaClient): ReleaseRepository
         where: { id, ownerUserId },
         include: releaseInclude,
       }) as Promise<ReleaseRecord | null>;
+    },
+
+    listOwned(input) {
+      return prisma.release.findMany({
+        where: {
+          ownerUserId: input.ownerUserId,
+          ...(input.githubRepoId === undefined
+            ? {}
+            : { repository: { githubRepoId: input.githubRepoId } }),
+          ...(input.before === undefined
+            ? {}
+            : {
+                OR: [
+                  { createdAt: { lt: input.before.createdAt } },
+                  { createdAt: input.before.createdAt, id: { lt: input.before.id } },
+                ],
+              }),
+        },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        take: input.take,
+        include: releaseInclude,
+      }) as Promise<ReleaseRecord[]>;
     },
 
     findByIdempotencyKey(ownerUserId, idempotencyKey) {
