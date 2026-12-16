@@ -162,8 +162,7 @@ export class TokenCipher {
     }
     try {
       const decipher = createDecipheriv("aes-256-gcm", key, iv, { authTagLength: TAG_BYTES });
-      const aad =
-        keyId === undefined ? context : `${context}\u0000${KEYED_VERSION}\u0000${keyId}`;
+      const aad = keyId === undefined ? context : `${context}\u0000${KEYED_VERSION}\u0000${keyId}`;
       decipher.setAAD(Buffer.from(aad, "utf8"));
       decipher.setAuthTag(tag);
       return Buffer.concat([decipher.update(data), decipher.final()]).toString("utf8");
