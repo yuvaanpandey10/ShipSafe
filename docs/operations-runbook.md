@@ -149,6 +149,7 @@ A restore is not complete merely because `pg_restore` exits successfully. Perfor
 New GitHub token ciphertexts use AES-256-GCM with a versioned key ID. The application decrypts v2 records using only the embedded key ID and decrypts legacy v1 records only with the explicitly configured `TOKEN_ENCRYPTION_KEY`. The authenticated context retains `user:<GitHub numeric ID>` and v2 additionally authenticates the ciphertext version and key ID.
 
 Configuration:
+
 - `TOKEN_ENCRYPTION_KEY`: legacy v1 key; retain until all v1 rows are migrated.
 - `TOKEN_ENCRYPTION_KEYS`: JSON array of 1–8 unique key IDs and base64-encoded 32-byte keys.
 - `TOKEN_ENCRYPTION_ACTIVE_KEY_ID`: key ID used for all new ciphertexts.
