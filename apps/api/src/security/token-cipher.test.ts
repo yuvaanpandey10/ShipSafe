@@ -10,7 +10,11 @@ function makeCipher(): TokenCipher {
 }
 
 function makeKeyedCipher(activeKeyId: string, keys: Record<string, Buffer>): TokenCipher {
-  return new TokenCipher({ activeKeyId, keys: new Map(Object.entries(keys)), legacyKey: keys.legacy ?? randomBytes(32) });
+  return new TokenCipher({
+    activeKeyId,
+    keys: new Map(Object.entries(keys)),
+    legacyKey: keys.legacy ?? randomBytes(32),
+  });
 }
 
 function makeLegacyPayload(key: Buffer, plaintext: string, context: string): string {
@@ -18,7 +22,12 @@ function makeLegacyPayload(key: Buffer, plaintext: string, context: string): str
   const cipher = createCipheriv("aes-256-gcm", key, iv, { authTagLength: 16 });
   cipher.setAAD(Buffer.from(context, "utf8"));
   const ciphertext = Buffer.concat([cipher.update(plaintext, "utf8"), cipher.final()]);
-  return ["v1", iv.toString("base64url"), cipher.getAuthTag().toString("base64url"), ciphertext.toString("base64url")].join(".");
+  return [
+    "v1",
+    iv.toString("base64url"),
+    cipher.getAuthTag().toString("base64url"),
+    ciphertext.toString("base64url"),
+  ].join(".");
 }
 
 describe("TokenCipher", () => {
@@ -47,7 +56,11 @@ describe("TokenCipher", () => {
 
   it("decrypts v1 only with the explicit legacy key", () => {
     const legacyKey = randomBytes(32);
-    const cipher = new TokenCipher({ activeKeyId: "new", keys: new Map([["new", randomBytes(32)]]), legacyKey });
+    const cipher = new TokenCipher({
+      activeKeyId: "new",
+      keys: new Map([["new", randomBytes(32)]]),
+      legacyKey,
+    });
     const legacyPayload = makeLegacyPayload(legacyKey, FAKE_TOKEN, CONTEXT);
     expect(cipher.decrypt(legacyPayload, CONTEXT)).toBe(FAKE_TOKEN);
     expect(cipher.needsRotation(legacyPayload)).toBe(true);
@@ -129,7 +142,10 @@ describe("TokenCipher", () => {
     const shared = randomBytes(32);
     const cipher = new TokenCipher({
       activeKeyId: "primary",
-      keys: new Map([["primary", shared], ["alias", shared]]),
+      keys: new Map([
+        ["primary", shared],
+        ["alias", shared],
+      ]),
     });
     const payload = cipher.encrypt(FAKE_TOKEN, CONTEXT).replace("v2.primary.", "v2.alias.");
     expect(() => cipher.decrypt(payload, CONTEXT)).toThrow(TokenDecryptionError);
@@ -145,6 +161,13 @@ describe("TokenCipher", () => {
   });
 
   it("rejects a keyring without its active key", () => {
-    expect(() => new TokenCipher({ activeKeyId: "missing", keys: new Map(), legacyKey: randomBytes(32) })).toThrow(RangeError);
+    expect(
+      () =>
+        new TokenCipher({
+          activeKeyId: "missing",
+          keys: new Map(),
+          legacyKey: randomBytes(32),
+        }),
+    ).toThrow(RangeError);
   });
 });
