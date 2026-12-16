@@ -162,7 +162,7 @@ function releaseRecord(overrides: Partial<ReleaseRecord> = {}): ReleaseRecord {
     failureCode: null,
     createdAt: new Date("2026-12-16T00:00:00.000Z"),
     updatedAt: new Date("2026-12-16T00:00:00.000Z"),
-    repository: { githubRepoId: 123n },
+    repository: { githubRepoId: 123n, fullName: "octocat/example" },
     ...overrides,
   } as ReleaseRecord;
 }
