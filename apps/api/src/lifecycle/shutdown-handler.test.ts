@@ -1,4 +1,4 @@
-import type { Server } from "node:http";
+import { createServer, type Server } from "node:http";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createShutdownHandler,
@@ -55,6 +55,22 @@ describe("graceful shutdown handler", () => {
     expect(server.closeAllConnections).not.toHaveBeenCalled();
     expect(setExitCode).not.toHaveBeenCalled();
     expect(logger.info).toHaveBeenLastCalledWith("API shutdown completed.");
+  });
+
+  it("stops accepting new TCP connections when shutdown begins", async () => {
+    const server = createServer((_request, response) => {
+      response.end("ok");
+    });
+    await new Promise<void>((resolve) => server.listen(0, resolve));
+    const address = server.address();
+    if (address === null || typeof address === "string") {
+      throw new Error("Expected a TCP server address.");
+    }
+
+    const shutdown = createShutdownHandler(server, createRuntime());
+    await shutdown("SIGTERM");
+
+    await expect(fetch(`http://127.0.0.1:${address.port}`)).rejects.toThrow();
   });
 
   it("waits for in-flight work before disconnecting resources", async () => {
