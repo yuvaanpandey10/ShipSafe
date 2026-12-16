@@ -63,13 +63,7 @@ export interface ReleaseHistoryItem {
   githubRepoId: string;
   repositoryName: string;
   status:
-    | "REVIEW"
-    | "PUBLISHING"
-    | "TAG_CREATED"
-    | "PUBLISHED"
-    | "BLOCKED"
-    | "FAILED"
-    | "CANCELLED";
+    | "REVIEW" | "PUBLISHING" | "TAG_CREATED" | "PUBLISHED" | "BLOCKED" | "FAILED" | "CANCELLED";
   version: string;
   tag: string;
   targetCommitSha: string;
