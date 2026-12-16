@@ -69,6 +69,14 @@ export const createReleaseBodySchema = z
     }
   });
 
+/** Explicit publish confirmation. No client-controlled release intent is accepted here. */
+export const publishReleaseBodySchema = z
+  .object({
+    confirmed: z.literal(true),
+    acknowledgedWarningIds: z.array(z.string().min(1).max(120)).max(100).default([]),
+  })
+  .strict();
+
 export const releaseResponseSchema = z.object({
   id: z.string(),
   githubRepoId: z.string().regex(/^\d+$/),
