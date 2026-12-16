@@ -1,10 +1,16 @@
 import { describe, expect, it, vi } from "vitest";
 import type { ReleaseRecord } from "../data/release-repository.js";
 import type { UserProfile } from "../data/user-repository.js";
-import type { GitHubClient, GitHubReleaseSnapshot } from "../integrations/github/github-client.js";
+import type {
+  GitHubClient,
+  GitHubReleaseSnapshot,
+} from "../integrations/github/github-client.js";
 import type { ReadinessService, ReadinessResult } from "./readiness-service.js";
 import type { ReleaseService } from "./release-service.js";
-import { PublishReleaseServiceError, createPublishReleaseService } from "./publish-release-service.js";
+import {
+  PublishReleaseServiceError,
+  createPublishReleaseService,
+} from "./publish-release-service.js";
 
 const user: UserProfile = {
   id: "user-1",
@@ -84,9 +90,17 @@ function setup(options: {
   const github = {
     getBranchHead: vi.fn(async () => options.branchHead ?? commitSha),
     getTagCommit: vi.fn(async () => tagCommit),
-    createAnnotatedTag: vi.fn(async (_owner: string, _repo: string, _tag: string, _message: string, target: string) => {
+    createAnnotatedTag: vi.fn(
+      async (
+        _owner: string,
+        _repo: string,
+        _tag: string,
+        _message: string,
+        target: string,
+      ) => {
       tagCommit = target;
-    }),
+      },
+    ),
     getReleaseByTag: vi.fn(async () => remoteRelease),
     createRelease: vi.fn(async () => {
       if (releaseFailure) {
@@ -140,7 +154,9 @@ describe("guided publish service", () => {
     expect(github.createRelease).not.toHaveBeenCalled();
   });
 
-  it("revalidates, creates an annotated tag and release, then marks the record published", async () => {
+  it(
+    "revalidates, creates an annotated tag and release, then marks the record published",
+    async () => {
     const { service, github, releaseService, readiness, getRelease } = setup();
 
     const result = await service.publish(user, "release-1", {
@@ -157,7 +173,12 @@ describe("guided publish service", () => {
       body: "## Changes\n\n- A feature",
     });
     expect(readiness.recheck).toHaveBeenCalledTimes(3);
-    expect(releaseService.transition).toHaveBeenCalledWith(user, "release-1", "PUBLISHING", undefined);
+    expect(releaseService.transition).toHaveBeenCalledWith(
+      user,
+      "release-1",
+      "PUBLISHING",
+      undefined,
+    );
   });
 
   it("requires every current acknowledgment warning before creating a tag", async () => {
@@ -184,7 +205,9 @@ describe("guided publish service", () => {
     expect(releaseService.transition).toHaveBeenCalledWith(user, "release-1", "BLOCKED", undefined);
   });
 
-  it("recovers a matching tag after a failed DB checkpoint and creates only the release", async () => {
+  it(
+    "recovers a matching tag after a failed DB checkpoint and creates only the release",
+    async () => {
     const { service, github } = setup({
       initial: { status: "FAILED", tagCreatedAt: null },
       existingTag: commitSha,
