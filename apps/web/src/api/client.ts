@@ -199,11 +199,13 @@ export const api = {
       body: JSON.stringify({ githubRepoId }),
     }),
 
-  getReleaseHistory: (input: {
-    githubRepoId?: string;
-    limit?: number;
-    cursor?: string;
-  } = {}) => {
+  getReleaseHistory: (
+    input: {
+      githubRepoId?: string;
+      limit?: number;
+      cursor?: string;
+    } = {},
+  ) => {
     const params = new URLSearchParams();
     if (input.githubRepoId) params.set("githubRepoId", input.githubRepoId);
     if (input.limit !== undefined) params.set("limit", String(input.limit));
