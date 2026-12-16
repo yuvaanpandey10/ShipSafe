@@ -588,7 +588,10 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
           )}
         </section>
 
-        <ReleaseHistory refreshKey={historyRefreshKey} />
+        <ReleaseHistory
+          refreshKey={historyRefreshKey}
+          onPublishingChange={setReleasePublishing}
+        />
       </div>
     </main>
   );
