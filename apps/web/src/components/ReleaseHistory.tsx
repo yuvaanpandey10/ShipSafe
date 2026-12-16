@@ -49,9 +49,7 @@ export default function ReleaseHistory({ repositoryId }: ReleaseHistoryProps) {
       })
       .catch((cause: unknown) => {
         if (active) {
-          setError(
-            cause instanceof Error ? cause.message : "Could not load release history.",
-          );
+          setError(cause instanceof Error ? cause.message : "Could not load release history.");
         }
       })
       .finally(() => {
@@ -72,9 +70,7 @@ export default function ReleaseHistory({ repositoryId }: ReleaseHistoryProps) {
     try {
       setDetail(await api.getRelease(id));
     } catch (cause) {
-      setDetailError(
-        cause instanceof Error ? cause.message : "Could not load this release.",
-      );
+      setDetailError(cause instanceof Error ? cause.message : "Could not load this release.");
     } finally {
       setDetailLoading(false);
     }
@@ -95,9 +91,7 @@ export default function ReleaseHistory({ repositoryId }: ReleaseHistoryProps) {
       setCursor(page.nextCursor);
       setHasMore(page.hasMore);
     } catch (cause) {
-      setError(
-        cause instanceof Error ? cause.message : "Could not load more releases.",
-      );
+      setError(cause instanceof Error ? cause.message : "Could not load more releases.");
     } finally {
       setLoadingMore(false);
     }
@@ -116,9 +110,7 @@ export default function ReleaseHistory({ repositoryId }: ReleaseHistoryProps) {
           <h2 id="release-history-title" className="text-lg font-semibold">
             Release history
           </h2>
-          <p className="mt-1 text-sm text-slate-500">
-            Previously reviewed and published releases.
-          </p>
+          <p className="mt-1 text-sm text-slate-500">Previously reviewed and published releases.</p>
         </div>
         <button
           type="button"
@@ -273,9 +265,7 @@ export default function ReleaseHistory({ repositoryId }: ReleaseHistoryProps) {
                   </div>
                   <div>
                     <dt className="text-slate-500">Target commit</dt>
-                    <dd className="break-all font-mono text-xs">
-                      {detail.targetCommitSha}
-                    </dd>
+                    <dd className="break-all font-mono text-xs">{detail.targetCommitSha}</dd>
                   </div>
                   <div>
                     <dt className="text-slate-500">Created</dt>
