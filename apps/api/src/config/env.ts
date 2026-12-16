@@ -102,7 +102,7 @@ function parseKeyring(
   if (!keys.has(activeKeyId)) {
     throw new ConfigError([{ name: "TOKEN_ENCRYPTION_ACTIVE_KEY_ID", message: "must identify a key in TOKEN_ENCRYPTION_KEYS" }]);
   }
-  return { activeKeyId, keys, legacyKey };
+  return legacyKey ? { activeKeyId, keys, legacyKey } : { activeKeyId, keys };
 }
 
 export function loadConfig(source: Record<string, string | undefined> = process.env): Config {
