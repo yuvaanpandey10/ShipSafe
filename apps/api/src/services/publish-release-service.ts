@@ -239,7 +239,7 @@ export function createPublishReleaseService(
           }
         } else {
           await runFreshReadiness(false);
-          const targetCommitSha = await github.getBranchHead(owner, repo, release.releaseBranch);
+          const targetCommitSha = release.targetCommitSha;
           try {
             await github.createAnnotatedTag(
               owner,
