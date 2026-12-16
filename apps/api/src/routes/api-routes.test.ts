@@ -172,6 +172,7 @@ function releaseServiceWith(overrides: Partial<ReleaseService> = {}): ReleaseSer
   return {
     createDraft: vi.fn(async () => record),
     get: vi.fn(async () => record),
+    list: vi.fn(async () => ({ releases: [], hasMore: false, nextCursor: null })),
     transition: vi.fn(async () => record),
     ...overrides,
   };
@@ -232,6 +233,43 @@ describe("release API", () => {
       status: "REVIEW",
       tag: "v1.2.0",
     });
+  });
+
+  it("returns a safe, owner-scoped release history page", async () => {
+    const record = releaseRecord({ status: "PUBLISHED", publishedAt: new Date("2026-12-16T00:02:00.000Z") });
+    const list = vi.fn(async () => ({ releases: [record], hasMore: true, nextCursor: record.id }));
+    const base = await start(goodSessions(), releaseServiceWith({ list }));
+
+    const res = await fetch(`${base}/api/releases?githubRepoId=123&limit=10`, { headers: signedIn });
+    const body = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(list).toHaveBeenCalledWith(expect.objectContaining({ id: "user-1" }), {
+      githubRepoId: 123n,
+      limit: 10,
+    });
+    expect(body).toMatchObject({
+      hasMore: true,
+      nextCursor: "release-1",
+      releases: [{
+        id: "release-1",
+        repositoryName: "octocat/example",
+        githubReleaseUrl: "https://github.com/octocat/example/releases/tag/v1.2.0",
+        status: "PUBLISHED",
+      }],
+    });
+    expect(body.releases[0]).not.toHaveProperty("ownerUserId");
+    expect(body.releases[0]).not.toHaveProperty("idempotencyKey");
+  });
+
+  it("rejects invalid release history filters before querying", async () => {
+    const list = vi.fn();
+    const base = await start(goodSessions(), releaseServiceWith({ list }));
+
+    const res = await fetch(`${base}/api/releases?limit=1000&githubRepoId=not-an-id`, { headers: signedIn });
+
+    expect(res.status).toBe(400);
+    expect(list).not.toHaveBeenCalled();
   });
 
   it("returns not found when the signed-in user does not own the release", async () => {
