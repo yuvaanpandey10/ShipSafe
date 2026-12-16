@@ -98,7 +98,8 @@ describe("session purge scheduler", () => {
     expect(logError).toHaveBeenCalledTimes(2);
     scheduler.stop();
   });
-});\n  it("stops future purges and waits for a purge already in progress", async () => {
+
+  it("stops future purges and waits for a purge already in progress", async () => {
     let resolvePurge!: (count: number) => void;
     const purgeExpired = vi.fn(
       () =>
@@ -128,4 +129,4 @@ describe("session purge scheduler", () => {
     expect(purgeExpired).toHaveBeenCalledOnce();
     expect(settled).toBe(true);
   });
-
+});
