@@ -40,30 +40,33 @@ export const selectRepositoryBodySchema = z.object({
 export type SelectRepositoryBody = z.infer<typeof selectRepositoryBodySchema>;
 
 import { RELEASE_STATUSES } from "../domain/release-lifecycle.js";
+import { parseStableVersion } from "../domain/version-proposal.js";
 
-export const createReleaseBodySchema = z.object({
-  githubRepoId: z.string().regex(/^\d{1,19}$/),
-  idempotencyKey: z.string().min(1).max(200),
-  releaseBranch: z.string().min(1).max(255),
-  targetCommitSha: z.string().regex(/^[a-f0-9]{7,64}$/i),
-  version: z.string().min(1).max(100),
-  tag: z.string().min(1).max(120),
-  changelog: z.string().max(100_000),
-  readinessSnapshot: z.record(z.string(), z.unknown()),
-});
-
-export const releaseTransitionBodySchema = z
+export const createReleaseBodySchema = z
   .object({
-    nextStatus: z.enum(RELEASE_STATUSES),
-    failure: z
-      .object({
-        stage: z.string().min(1).max(100),
-        code: z.string().min(1).max(100),
-      })
-      .optional(),
+    githubRepoId: z.string().regex(/^\d{1,19}$/),
+    idempotencyKey: z.string().min(1).max(200),
+    releaseBranch: z.string().min(1).max(255),
+    targetCommitSha: z.string().regex(/^[a-f0-9]{7,64}$/i),
+    version: z
+      .string()
+      .min(1)
+      .max(100)
+      .refine((value) => parseStableVersion(value) !== null, {
+        message: "Version must be a stable semantic version (MAJOR.MINOR.PATCH).",
+      }),
+    tag: z.string().min(1).max(120),
+    changelog: z.string().max(100_000),
+    readinessSnapshot: z.record(z.string(), z.unknown()),
   })
-  .refine((value) => value.nextStatus !== "FAILED" || value.failure !== undefined, {
-    message: "Failure details are required when transitioning to FAILED.",
+  .superRefine((value, context) => {
+    if (value.tag !== `v${value.version}`) {
+      context.addIssue({
+        code: "custom",
+        path: ["tag"],
+        message: "Tag must exactly match v<version>.",
+      });
+    }
   });
 
 export const releaseResponseSchema = z.object({

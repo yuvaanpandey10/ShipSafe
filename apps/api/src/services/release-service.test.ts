@@ -136,6 +136,18 @@ describe("release service", () => {
     expect(created.ownerUserId).toBe(user.id);
   });
 
+  it("returns the existing draft when a repeated snapshot has different object key order", async () => {
+    const { service } = setup();
+
+    const first = await service.createDraft(user, input);
+    const second = await service.createDraft(user, {
+      ...input,
+      readinessSnapshot: { checks: [], summary: { canPublish: true } },
+    });
+
+    expect(second.id).toBe(first.id);
+  });
+
   it("returns the existing draft for a repeated idempotency key and identical intent", async () => {
     const { service } = setup();
 

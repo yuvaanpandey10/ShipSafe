@@ -248,38 +248,47 @@ describe("release API", () => {
     );
   });
 
-  it("routes valid lifecycle transitions through the release service", async () => {
-    const updated = releaseRecord({ status: "PUBLISHING" });
-    const transition = vi.fn(async () => updated);
-    const base = await start(goodSessions(), releaseServiceWith({ transition }));
+  it("rejects invalid stable versions and tags that do not match the version", async () => {
+    const createDraft = vi.fn();
+    const base = await start(goodSessions(), releaseServiceWith({ createDraft }));
+    const common = {
+      githubRepoId: "123",
+      idempotencyKey: "request-1",
+      releaseBranch: "main",
+      targetCommitSha: "abcdef1234567",
+      changelog: "Release notes",
+      readinessSnapshot: { summary: "ready" },
+    };
 
-    const res = await fetch(`${base}/api/releases/release-1/transition`, {
-      method: "POST",
-      headers: { ...signedIn, "content-type": "application/json" },
-      body: JSON.stringify({ nextStatus: "PUBLISHING" }),
-    });
+    for (const invalid of [
+      { version: "banana", tag: "latest" },
+      { version: "1.2.3", tag: "v1.2.4" },
+      { version: "01.2.3", tag: "v01.2.3" },
+      { version: "1.2.3-beta.1", tag: "v1.2.3-beta.1" },
+    ]) {
+      const res = await fetch(`${base}/api/releases`, {
+        method: "POST",
+        headers: { ...signedIn, "content-type": "application/json" },
+        body: JSON.stringify({ ...common, ...invalid }),
+      });
 
-    expect(res.status).toBe(200);
-    expect(transition).toHaveBeenCalledWith(
-      expect.objectContaining({ id: "user-1" }),
-      "release-1",
-      "PUBLISHING",
-      undefined,
-    );
-    expect(await res.json()).toMatchObject({ status: "PUBLISHING" });
+      expect(res.status).toBe(400);
+    }
+
+    expect(createDraft).not.toHaveBeenCalled();
   });
 
-  it("rejects malformed transition requests before calling the service", async () => {
+  it("does not expose a public release lifecycle transition endpoint", async () => {
     const transition = vi.fn();
     const base = await start(goodSessions(), releaseServiceWith({ transition }));
 
     const res = await fetch(`${base}/api/releases/release-1/transition`, {
       method: "POST",
       headers: { ...signedIn, "content-type": "application/json" },
-      body: JSON.stringify({ nextStatus: "NOT_A_STATUS" }),
+      body: JSON.stringify({ nextStatus: "PUBLISHED" }),
     });
 
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(404);
     expect(transition).not.toHaveBeenCalled();
   });
 });

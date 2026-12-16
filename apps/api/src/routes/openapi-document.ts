@@ -6,7 +6,6 @@ import {
   repositoryListResponseSchema,
   selectRepositoryBodySchema,
   createReleaseBodySchema,
-  releaseTransitionBodySchema,
   releaseResponseSchema,
 } from "./api-schemas.js";
 import { SESSION_COOKIE } from "./cookies.js";
@@ -253,29 +252,7 @@ export function buildOpenApiDocument(): OpenApiDocument {
           },
         },
       },
-      "/api/releases/{releaseId}/transition": {
-        post: {
-          tags: ["Releases"],
-          summary: "Request a validated release lifecycle transition",
-          description:
-            "Only allowed lifecycle transitions are accepted. This endpoint does not perform GitHub writes.",
-          security: signedIn,
-          parameters: [
-            { name: "releaseId", in: "path", required: true, schema: { type: "string" } },
-          ],
-          requestBody: {
-            required: true,
-            content: { "application/json": { schema: ref("ReleaseTransitionRequest") } },
-          },
-          responses: {
-            "200": { description: "Updated release lifecycle state.", ...jsonContent("Release") },
-            "400": errorResponse("Invalid transition request."),
-            "401": unauthorized,
-            "404": errorResponse("Release not found."),
-            "409": errorResponse("Transition is not valid for the current state."),
-          },
-        },
-      },
+
       "/api/changelog": {
         post: {
           tags: ["Commits"],
@@ -460,7 +437,7 @@ export function buildOpenApiDocument(): OpenApiDocument {
         RepositoryList: jsonSchemaOf(repositoryListResponseSchema),
         SelectRepositoryRequest: jsonSchemaOf(selectRepositoryBodySchema),
         CreateReleaseRequest: jsonSchemaOf(createReleaseBodySchema),
-        ReleaseTransitionRequest: jsonSchemaOf(releaseTransitionBodySchema),
+
         Release: jsonSchemaOf(releaseResponseSchema),
         ReadinessRequest: jsonSchemaOf(readinessInputSchema),
         ReadinessResult: jsonSchemaOf(readinessResponseSchema),

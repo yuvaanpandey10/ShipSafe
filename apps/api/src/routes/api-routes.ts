@@ -13,7 +13,7 @@ import {
   type RepositoryService,
 } from "../services/repository-service.js";
 import type { SessionService } from "../services/session-service.js";
-import { InvalidReleaseTransitionError, type ReleaseStatus } from "../domain/release-lifecycle.js";
+import { InvalidReleaseTransitionError } from "../domain/release-lifecycle.js";
 import { ReleaseServiceError, type ReleaseService } from "../services/release-service.js";
 import {
   meResponseSchema,
@@ -22,7 +22,6 @@ import {
   repositoryListResponseSchema,
   selectRepositoryBodySchema,
   createReleaseBodySchema,
-  releaseTransitionBodySchema,
   releaseResponseSchema,
 } from "./api-schemas.js";
 import { sendError } from "./http-errors.js";
@@ -279,29 +278,6 @@ export function createApiRouter(deps: ApiRouterDeps): Router {
     }
   });
 
-  router.post("/releases/:releaseId/transition", async (req, res, next) => {
-    if (!deps.releaseService) {
-      sendError(res, 503, "unavailable", "Release management is unavailable.");
-      return;
-    }
-    const body = releaseTransitionBodySchema.safeParse(req.body);
-    if (!body.success) {
-      sendError(res, 400, "invalid_body", "Provide a valid release status transition.");
-      return;
-    }
-    try {
-      const { user } = getAuth(res);
-      const release = await deps.releaseService.transition(
-        user,
-        req.params.releaseId ?? "",
-        body.data.nextStatus as ReleaseStatus,
-        body.data.failure,
-      );
-      res.json(toReleaseResponse(release));
-    } catch (error) {
-      failReleaseRequest(error, res, next);
-    }
-  });
   router.get("/me", (_req, res) => {
     const { user } = getAuth(res);
     // Explicit fields only: nothing else on the user object can reach the browser.
