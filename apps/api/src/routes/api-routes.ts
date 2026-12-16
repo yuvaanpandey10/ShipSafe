@@ -118,6 +118,10 @@ function toWireItem(item: RepositoryListItem): unknown {
   };
 }
 
+function getRouteParam(value: string | string[] | undefined): string {
+  return Array.isArray(value) ? (value[0] ?? "") : (value ?? "");
+}
+
 function toReleaseResponse(release: import("../data/release-repository.js").ReleaseRecord) {
   return releaseResponseSchema.parse({
     id: release.id,
@@ -344,7 +348,7 @@ export function createApiRouter(deps: ApiRouterDeps): Router {
       const { user } = getAuth(res);
       const release = await deps.publishReleaseService.publish(
         user,
-        req.params.releaseId ?? "",
+        getRouteParam(req.params.releaseId),
         body.data,
       );
       res.json(toReleaseResponse(release));
@@ -409,7 +413,7 @@ export function createApiRouter(deps: ApiRouterDeps): Router {
     }
     try {
       const { user } = getAuth(res);
-      const release = await deps.releaseService.get(user, req.params.releaseId ?? "");
+      const release = await deps.releaseService.get(user, getRouteParam(req.params.releaseId));
       res.json(toReleaseResponse(release));
     } catch (error) {
       failReleaseRequest(error, res, next);
