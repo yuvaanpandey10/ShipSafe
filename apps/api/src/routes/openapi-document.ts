@@ -220,8 +220,37 @@ export function buildOpenApiDocument(): OpenApiDocument {
           tags: ["Releases"],
           summary: "Propose the next semantic version",
           security: signedIn,
-          requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["latestVersion", "commits"], properties: { latestVersion: { type: ["string", "null"] }, commits: { type: "array", items: { type: "object", required: ["type", "isBreaking"], properties: { type: { type: ["string", "null"] }, isBreaking: { type: "boolean" } } } }, firstReleaseBaseline: { enum: ["0.1.0", "1.0.0"] } } } } } },
-          responses: { "200": { description: "Deterministic version proposal." }, "400": errorResponse("Invalid proposal input.") , "401": unauthorized },
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["latestVersion", "commits"],
+                  properties: {
+                    latestVersion: { type: ["string", "null"] },
+                    commits: {
+                      type: "array",
+                      items: {
+                        type: "object",
+                        required: ["type", "isBreaking"],
+                        properties: {
+                          type: { type: ["string", "null"] },
+                          isBreaking: { type: "boolean" },
+                        },
+                      },
+                    },
+                    firstReleaseBaseline: { enum: ["0.1.0", "1.0.0"] },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            "200": { description: "Deterministic version proposal." },
+            "400": errorResponse("Invalid proposal input."),
+            "401": unauthorized,
+          },
         },
       },
       "/api/version-proposal/validate": {
@@ -229,8 +258,26 @@ export function buildOpenApiDocument(): OpenApiDocument {
           tags: ["Releases"],
           summary: "Validate a version override",
           security: signedIn,
-          requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["version", "latestVersion"], properties: { version: { type: "string" }, latestVersion: { type: ["string", "null"] } } } } } },
-          responses: { "200": { description: "Override validation result." }, "400": errorResponse("Invalid request body."), "401": unauthorized },
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["version", "latestVersion"],
+                  properties: {
+                    version: { type: "string" },
+                    latestVersion: { type: ["string", "null"] },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            "200": { description: "Override validation result." },
+            "400": errorResponse("Invalid request body."),
+            "401": unauthorized,
+          },
         },
       },
       "/api/commits": {

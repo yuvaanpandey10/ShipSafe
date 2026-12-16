@@ -38,8 +38,12 @@ export function compareStableVersions(left: string, right: string): number {
   return 0;
 }
 
-export function validateVersionOverride(value: string, latestVersion: string | null): string | null {
-  if (!parseStableVersion(value)) return "Enter a valid stable semantic version (MAJOR.MINOR.PATCH).";
+export function validateVersionOverride(
+  value: string,
+  latestVersion: string | null,
+): string | null {
+  if (!parseStableVersion(value))
+    return "Enter a valid stable semantic version (MAJOR.MINOR.PATCH).";
   if (latestVersion !== null) {
     if (!parseStableVersion(latestVersion)) return "The latest release version is invalid.";
     if (compareStableVersions(value, latestVersion) <= 0) {

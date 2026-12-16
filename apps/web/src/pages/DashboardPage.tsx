@@ -17,7 +17,9 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   const [analysisLoading, setAnalysisLoading] = useState(false);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
   const [firstReleaseBaseline, setFirstReleaseBaseline] = useState<"0.1.0" | "1.0.0">("0.1.0");
-  const [versionProposal, setVersionProposal] = useState<import("../api/client").VersionProposal | null>(null);
+  const [versionProposal, setVersionProposal] = useState<
+    import("../api/client").VersionProposal | null
+  >(null);
   const [versionOverride, setVersionOverride] = useState("");
   const [versionError, setVersionError] = useState<string | null>(null);
   const [versionTag, setVersionTag] = useState<string | null>(null);
@@ -300,7 +302,9 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                     First release baseline
                     <select
                       value={firstReleaseBaseline}
-                      onChange={(event) => setFirstReleaseBaseline(event.target.value as "0.1.0" | "1.0.0")}
+                      onChange={(event) =>
+                        setFirstReleaseBaseline(event.target.value as "0.1.0" | "1.0.0")
+                      }
                       className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2"
                     >
                       <option value="0.1.0">0.1.0 — initial development</option>
@@ -309,7 +313,9 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                   </label>
                 )}
                 <div className="mt-4 rounded-lg bg-slate-950 p-4">
-                  <p className="text-xs uppercase tracking-wide text-slate-500">Suggested version</p>
+                  <p className="text-xs uppercase tracking-wide text-slate-500">
+                    Suggested version
+                  </p>
                   <p className="mt-1 text-2xl font-bold text-cyan-300">{versionProposal.version}</p>
                   <p className="mt-2 text-sm text-slate-400">{versionProposal.reason}</p>
                 </div>
@@ -332,14 +338,20 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                         if (analysis.latestReleaseTag === null) {
                           const proposal = await api.proposeVersion({
                             latestVersion: null,
-                            commits: analysis.commits.map(({ type, isBreaking }) => ({ type, isBreaking })),
+                            commits: analysis.commits.map(({ type, isBreaking }) => ({
+                              type,
+                              isBreaking,
+                            })),
                             firstReleaseBaseline,
                           });
                           setVersionProposal(proposal);
                           setVersionOverride(proposal.version);
                           setVersionTag(proposal.tag);
                         } else {
-                          const result = await api.validateVersionOverride(versionOverride, analysis.latestReleaseTag.replace(/^v/, ""));
+                          const result = await api.validateVersionOverride(
+                            versionOverride,
+                            analysis.latestReleaseTag.replace(/^v/, ""),
+                          );
                           if (!result.valid) {
                             setVersionError(result.error ?? "Invalid version.");
                             setVersionTag(null);
@@ -349,7 +361,9 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                           }
                         }
                       } catch (cause) {
-                        setVersionError(cause instanceof Error ? cause.message : "Could not validate version.");
+                        setVersionError(
+                          cause instanceof Error ? cause.message : "Could not validate version.",
+                        );
                       } finally {
                         setVersionLoading(false);
                       }
@@ -360,8 +374,14 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                     {analysis.latestReleaseTag === null ? "Apply baseline" : "Validate override"}
                   </button>
                 </div>
-                {versionError && <p role="alert" className="mt-3 text-sm text-red-300">{versionError}</p>}
-                {versionTag && <p className="mt-3 text-sm text-emerald-300">Release tag: {versionTag}</p>}
+                {versionError && (
+                  <p role="alert" className="mt-3 text-sm text-red-300">
+                    {versionError}
+                  </p>
+                )}
+                {versionTag && (
+                  <p className="mt-3 text-sm text-emerald-300">Release tag: {versionTag}</p>
+                )}
               </>
             ) : (
               <p className="mt-3 text-sm text-slate-400">Analyze commits to propose a version.</p>
