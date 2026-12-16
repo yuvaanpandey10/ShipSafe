@@ -45,6 +45,7 @@ With only `TOKEN_ENCRYPTION_KEY` configured, the application uses it as the acti
    and conditionally replaces the stored ciphertext only if it has not changed since it was read.
    It prints aggregate counts only. It stops at the first decryption or processing failure; it
    does not skip bad records.
+
 5. If `failed` is nonzero, stop. Keep all keys, investigate the record and restore the
    missing/correct key or recover from backup before retrying. Never delete or overwrite an old key
    to make the command pass.
