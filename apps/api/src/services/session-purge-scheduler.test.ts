@@ -7,7 +7,9 @@ import {
 
 function createFakeTimer() {
   let callback: (() => void) | undefined;
-  const cancel = vi.fn();
+  const cancel = vi.fn(() => {
+    callback = undefined;
+  });
   const timer: SessionPurgeTimer = {
     every(nextCallback, intervalMs) {
       expect(intervalMs).toBe(SESSION_PURGE_INTERVAL_MS);
