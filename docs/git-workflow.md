@@ -4,7 +4,7 @@ How this project uses Git and GitHub. The same rules apply to every change, incl
 
 ## 1. Branching model: GitHub Flow
 
-- `main` is the protected integration branch and should remain releasable.
+- `main` is the integration branch and should remain releasable.
 - Make every change on a short-lived branch and merge it through a pull request (PR).
 - Branches should live days, not weeks.
 
