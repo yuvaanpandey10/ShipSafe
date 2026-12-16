@@ -38,10 +38,6 @@ export default function ReleaseHistory({ repositoryId }: ReleaseHistoryProps) {
         setItems(page.releases);
         setCursor(page.nextCursor);
         setHasMore(page.hasMore);
-        if (selectedId && !page.releases.some((item) => item.id === selectedId)) {
-          setSelectedId(null);
-          setDetail(null);
-        }
       })
       .catch((cause: unknown) => {
         if (active) setError(cause instanceof Error ? cause.message : "Could not load release history.");
