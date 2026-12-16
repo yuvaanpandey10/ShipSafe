@@ -383,7 +383,9 @@ export function createApiRouter(deps: ApiRouterDeps): Router {
             publishedAt: release.publishedAt?.toISOString() ?? null,
             githubReleaseUrl:
               release.status === "PUBLISHED"
-                ? `https://github.com/${release.repository.fullName}/releases/tag/${encodeURIComponent(release.tag)}`
+                ? `https://github.com/${release.repository.fullName}/releases/tag/${encodeURIComponent(
+                    release.tag,
+                  )}`
                 : null,
             failureStage: release.failureStage,
             failureCode: release.failureCode,
