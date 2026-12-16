@@ -1,5 +1,12 @@
 import { useEffect, useState } from "react";
-import { api, type ReleaseDetail, type ReleaseHistoryItem } from "../api/client";
+import {
+  api,
+  type CommitAnalysis,
+  type ReleaseDetail,
+  type ReleaseHistoryItem,
+  type Repository,
+} from "../api/client";
+import GuidedReleaseReview from "./GuidedReleaseReview";
 
 function formatDate(value: string | null): string {
   if (value === null) return "Not published";
@@ -17,9 +24,14 @@ function statusLabel(status: ReleaseHistoryItem["status"]): string {
 interface ReleaseHistoryProps {
   repositoryId?: string;
   refreshKey?: number;
+  onPublishingChange?: (publishing: boolean) => void;
 }
 
-export default function ReleaseHistory({ repositoryId, refreshKey = 0 }: ReleaseHistoryProps) {
+export default function ReleaseHistory({
+  repositoryId,
+  refreshKey = 0,
+  onPublishingChange = () => undefined,
+}: ReleaseHistoryProps) {
   const [items, setItems] = useState<ReleaseHistoryItem[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
@@ -31,6 +43,9 @@ export default function ReleaseHistory({ repositoryId, refreshKey = 0 }: Release
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const [resumeAnalysis, setResumeAnalysis] = useState<CommitAnalysis | null>(null);
+  const [resumeLoading, setResumeLoading] = useState(false);
+  const [resumeError, setResumeError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -65,6 +80,8 @@ export default function ReleaseHistory({ repositoryId, refreshKey = 0 }: Release
   async function openRelease(id: string) {
     setSelectedId(id);
     setDetail(null);
+    setResumeAnalysis(null);
+    setResumeError(null);
     setDetailError(null);
     setDetailLoading(true);
 
@@ -99,6 +116,36 @@ export default function ReleaseHistory({ repositoryId, refreshKey = 0 }: Release
   }
 
   const selectedItem = items.find((item) => item.id === selectedId);
+
+  async function resumeRelease(savedRelease: ReleaseDetail) {
+    if (resumeLoading) return;
+    setResumeLoading(true);
+    setResumeError(null);
+    setResumeAnalysis(null);
+    try {
+      const currentAnalysis = await api.getCommitAnalysis(savedRelease.githubRepoId);
+      setResumeAnalysis(currentAnalysis);
+    } catch (cause) {
+      setResumeError(
+        cause instanceof Error
+          ? cause.message
+          : "Could not load the current repository state for this saved release.",
+      );
+    } finally {
+      setResumeLoading(false);
+    }
+  }
+
+  const resumableStatuses: ReleaseHistoryItem["status"][] = [
+    "REVIEW",
+    "PUBLISHING",
+    "TAG_CREATED",
+    "FAILED",
+  ];
+  const resumable = detail !== null && resumableStatuses.includes(detail.status);
+  const resumeRepository: Repository | null = resumeAnalysis
+    ? { ...resumeAnalysis.repository, selected: false }
+    : null;
 
   return (
     <section
@@ -307,6 +354,63 @@ export default function ReleaseHistory({ repositoryId, refreshKey = 0 }: Release
                   >
                     Open GitHub release
                   </a>
+                )}
+
+                {resumable && (
+                  <div className="rounded-xl border border-cyan-500/30 bg-cyan-500/5 p-4">
+                    <p className="text-sm text-slate-300">
+                      Resume this exact saved release intent. ShipSafe will re-check the current
+                      branch and readiness; warning acknowledgments and confirmation must be
+                      completed again.
+                    </p>
+                    {!resumeAnalysis && (
+                      <button
+                        type="button"
+                        onClick={() => void resumeRelease(detail)}
+                        disabled={resumeLoading}
+                        className="mt-3 rounded-lg bg-cyan-400 px-4 py-2 text-sm font-bold text-slate-950 hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {resumeLoading ? "Loading saved review..." : "Resume review"}
+                      </button>
+                    )}
+                    {resumeLoading && (
+                      <p role="status" className="mt-3 text-sm text-slate-400">
+                        Loading current repository state...
+                      </p>
+                    )}
+                    {resumeError && (
+                      <p role="alert" className="mt-3 text-sm text-red-200">
+                        {resumeError}
+                      </p>
+                    )}
+                    {resumeAnalysis && resumeRepository && (
+                      <GuidedReleaseReview
+                        key={detail.id}
+                        repository={resumeRepository}
+                        analysis={resumeAnalysis}
+                        version={detail.version}
+                        tag={detail.tag}
+                        changelog={detail.changelog}
+                        initialRelease={detail}
+                        githubReleaseUrl={selectedItem?.githubReleaseUrl}
+                        onPublished={() => {
+                          setReloadKey((value) => value + 1);
+                          void openRelease(detail.id);
+                        }}
+                        onPublishingChange={onPublishingChange}
+                      />
+                    )}
+                  </div>
+                )}
+
+                {(detail.status === "BLOCKED" || detail.status === "CANCELLED") && (
+                  <p
+                    role="status"
+                    className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-100"
+                  >
+                    This attempt is {detail.status.toLowerCase()} and is terminal. Select its
+                    repository in the dashboard and run a new analysis to create a new review.
+                  </p>
                 )}
 
                 <div>
