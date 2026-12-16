@@ -4,15 +4,15 @@
 
 ## Accepted product decisions
 
-| Decision | Choice | Rationale |
-| --- | --- | --- |
-| Primary problem | Prevent unsafe GitHub releases, especially while CI is failing or running | This is the highest-impact failure that can be checked through GitHub APIs |
-| Product shape | Hosted, API-first web application | No local clone or execution of untrusted repository code is required |
-| Initial provider | GitHub only | Keeps authentication, permissions, CI, tags, and releases within one provider |
-| Initial access | GitHub OAuth with `public_repo` scope | Deliberately limited first release; private-repository support needs a separate permission decision |
-| Final authority | Human confirmation | No automated release is allowed to bypass the maintainer's final review |
-| Release intent | Persisted, owner-scoped record | Enables idempotency, audit history, and recovery after partial failure |
-| Local Git support | Deferred | A hosted service does not have the user's working tree; local checks would require a different product mode |
+| Decision          | Choice                                                                    | Rationale                                                                                                   |
+| ----------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Primary problem   | Prevent unsafe GitHub releases, especially while CI is failing or running | This is the highest-impact failure that can be checked through GitHub APIs                                  |
+| Product shape     | Hosted, API-first web application                                         | No local clone or execution of untrusted repository code is required                                        |
+| Initial provider  | GitHub only                                                               | Keeps authentication, permissions, CI, tags, and releases within one provider                               |
+| Initial access    | GitHub OAuth with `public_repo` scope                                     | Deliberately limited first release; private-repository support needs a separate permission decision         |
+| Final authority   | Human confirmation                                                        | No automated release is allowed to bypass the maintainer's final review                                     |
+| Release intent    | Persisted, owner-scoped record                                            | Enables idempotency, audit history, and recovery after partial failure                                      |
+| Local Git support | Deferred                                                                  | A hosted service does not have the user's working tree; local checks would require a different product mode |
 
 ## Research validation
 
