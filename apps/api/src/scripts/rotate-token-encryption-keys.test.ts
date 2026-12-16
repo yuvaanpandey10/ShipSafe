@@ -40,24 +40,24 @@ function memoryRepository(initial: EncryptedTokenRecord[], raceIds: string[] = [
 }
 
 describe("rotateEncryptedTokens", () => {
-  it("rotates in bounded pages and is safe to resume", async () => {
+  it("rotates every bounded page and is safe to rerun", async () => {
     const rows = [
       record("a", 101n, oldCipher.encrypt("token-a", "user:101")),
       record("b", 102n, activeCipher.encrypt("token-b", "user:102")),
       record("c", 103n, oldCipher.encrypt("token-c", "user:103")),
     ];
     const memory = memoryRepository(rows);
-    const first = await rotateEncryptedTokens({ repository: memory.repository, cipher: activeCipher, maxRecords: 2, batchSize: 1 });
-    expect(first).toMatchObject({ scanned: 2, rotated: 1, alreadyCurrent: 1, failed: 0 });
-    const second = await rotateEncryptedTokens({ repository: memory.repository, cipher: activeCipher, maxRecords: 5, batchSize: 2 });
-    expect(second).toMatchObject({ scanned: 3, rotated: 1, alreadyCurrent: 2, failed: 0 });
+    const first = await rotateEncryptedTokens({ repository: memory.repository, cipher: activeCipher, batchSize: 1 });
+    expect(first).toMatchObject({ scanned: 3, rotated: 2, alreadyCurrent: 1, failed: 0 });
+    const second = await rotateEncryptedTokens({ repository: memory.repository, cipher: activeCipher, batchSize: 2 });
+    expect(second).toMatchObject({ scanned: 3, rotated: 0, alreadyCurrent: 3, failed: 0 });
     expect(activeCipher.decrypt(memory.rows.get("a")!.encryptedToken, "user:101")).toBe("token-a");
     expect(activeCipher.decrypt(memory.rows.get("c")!.encryptedToken, "user:103")).toBe("token-c");
   });
 
   it("does not overwrite a concurrent OAuth token update", async () => {
     const memory = memoryRepository([record("a", 101n, oldCipher.encrypt("old-token", "user:101"))], ["a"]);
-    const result = await rotateEncryptedTokens({ repository: memory.repository, cipher: activeCipher, maxRecords: 10, batchSize: 10 });
+    const result = await rotateEncryptedTokens({ repository: memory.repository, cipher: activeCipher, batchSize: 10 });
     expect(result.concurrentChanges).toBe(1);
     expect(result.rotated).toBe(0);
   });
@@ -67,14 +67,13 @@ describe("rotateEncryptedTokens", () => {
       record("a", 101n, "v2.unknown.a.b.c"),
       record("b", 102n, oldCipher.encrypt("token-b", "user:102")),
     ]);
-    const result = await rotateEncryptedTokens({ repository: memory.repository, cipher: activeCipher, maxRecords: 10, batchSize: 10 });
+    const result = await rotateEncryptedTokens({ repository: memory.repository, cipher: activeCipher, batchSize: 10 });
     expect(result).toMatchObject({ scanned: 1, failed: 1, rotated: 0 });
     expect(memory.calls).toHaveLength(0);
   });
 
-  it("rejects unbounded or invalid batch settings", async () => {
+  it("rejects invalid batch settings", async () => {
     const memory = memoryRepository([]);
-    await expect(rotateEncryptedTokens({ repository: memory.repository, cipher: activeCipher, maxRecords: 5001, batchSize: 10 })).rejects.toThrow(RangeError);
-    await expect(rotateEncryptedTokens({ repository: memory.repository, cipher: activeCipher, maxRecords: 10, batchSize: 101 })).rejects.toThrow(RangeError);
+    await expect(rotateEncryptedTokens({ repository: memory.repository, cipher: activeCipher, batchSize: 101 })).rejects.toThrow(RangeError);
   });
 });
