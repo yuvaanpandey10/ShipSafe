@@ -315,21 +315,18 @@ describe("release API", () => {
     });
 
     expect(res.status).toBe(200);
-    expect(publish).toHaveBeenCalledWith(
-      expect.objectContaining({ id: "user-1" }),
-      "release-1",
-      { confirmed: true, acknowledgedWarningIds: ["ci-warning"] },
-    );
+    expect(publish).toHaveBeenCalledWith(expect.objectContaining({ id: "user-1" }), "release-1", {
+      confirmed: true,
+      acknowledgedWarningIds: ["ci-warning"],
+    });
     expect(await res.json()).toMatchObject({ status: "PUBLISHED", tag: "v1.2.0" });
   });
 
   it("requires authentication before guided publishing", async () => {
     const publish = vi.fn();
-    const base = await start(
-      goodSessions(),
-      releaseServiceWith(),
-      { publish } as unknown as PublishReleaseService,
-    );
+    const base = await start(goodSessions(), releaseServiceWith(), {
+      publish,
+    } as unknown as PublishReleaseService);
 
     const res = await fetch(`${base}/api/releases/release-1/publish`, {
       method: "POST",
