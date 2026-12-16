@@ -123,7 +123,7 @@ There is no checked-in Dockerfile, production reverse-proxy configuration, infra
 
 Do not represent the service as production-ready until the following are completed and verified:
 
-- [x] Implement and test explicit Origin/CSRF protection for cookie-authenticated writes (Origin with same-origin Referer fallback).
+- [ ] Implement and test explicit Origin/CSRF protection for cookie-authenticated writes (PR #97 is open; merge and CI verification are still required).
 - [ ] Define API abuse limits and a scaling-safe rate-limit strategy.
 - [ ] Implement a safe encryption-key rotation or reauthorization procedure.
 - [ ] Implement graceful shutdown and deployment draining.
