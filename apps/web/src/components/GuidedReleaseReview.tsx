@@ -1,0 +1,440 @@
+import { useEffect, useMemo, useState } from "react";
+import {
+  ApiError,
+  api,
+  type CommitAnalysis,
+  type ReadinessInput,
+  type ReadinessResult,
+  type ReleaseDetail,
+  type Repository,
+} from "../api/client";
+
+interface GuidedReleaseReviewProps {
+  repository: Repository;
+  analysis: CommitAnalysis;
+  version: string;
+  tag: string;
+  changelog: string;
+  onPublished: () => void;
+}
+
+function statusLabel(status: ReadinessResult["checks"][number]["status"]): string {
+  switch (status) {
+    case "pass":
+      return "Passed";
+    case "fail":
+      return "Failed";
+    case "warn":
+      return "Warning";
+  }
+}
+
+function publishErrorMessage(error: unknown): string {
+  if (!(error instanceof ApiError)) {
+    return "ShipSafe could not confirm the publish result. Retry safely; the saved release intent is reused.";
+  }
+
+  switch (error.code) {
+    case "readiness_blocked":
+      return "A blocking readiness check failed during the final server-side re-check. Nothing was published. Run analysis again before starting a new review.";
+    case "branch_moved":
+      return "The default branch changed after review. Nothing was published. Run analysis again to review the new commit.";
+    case "tag_conflict":
+      return "This tag now exists or points to a different commit. ShipSafe stopped without overwriting it.";
+    case "release_conflict":
+      return "A GitHub Release already exists with different content. ShipSafe stopped without changing it.";
+    case "acknowledgment_required":
+      return "The latest readiness check contains a warning that has not been acknowledged. Re-check readiness and review the warning.";
+    case "sign_in_required":
+    case "token_revoked":
+      return "Your GitHub session is no longer valid. Sign in again before publishing.";
+    case "github_rate_limited":
+      return "GitHub is rate limiting requests. Wait before retrying; ShipSafe will safely reuse the saved release intent.";
+    case "github_unavailable":
+      return "GitHub is temporarily unavailable. Retry later; ShipSafe will safely reuse the saved release intent.";
+    default:
+      return error.message;
+  }
+}
+
+function newIdempotencyKey(): string {
+  return window.crypto.randomUUID();
+}
+
+export default function GuidedReleaseReview({
+  repository,
+  analysis,
+  version,
+  tag,
+  changelog,
+  onPublished,
+}: GuidedReleaseReviewProps) {
+  const [readiness, setReadiness] = useState<ReadinessResult | null>(null);
+  const [checking, setChecking] = useState(true);
+  const [publishing, setPublishing] = useState(false);
+  const [acknowledged, setAcknowledged] = useState<Set<string>>(() => new Set());
+  const [confirmed, setConfirmed] = useState(false);
+  const [release, setRelease] = useState<ReleaseDetail | null>(null);
+  const [publishedUrl, setPublishedUrl] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [needsNewReview, setNeedsNewReview] = useState(false);
+  const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey);
+
+  const input = useMemo<ReadinessInput>(
+    () => ({
+      githubRepoId: repository.githubRepoId,
+      releaseBranch: repository.defaultBranch,
+      releaseCommitSha: analysis.latestCommitSha,
+      proposedTag: tag,
+    }),
+    [analysis.latestCommitSha, repository.defaultBranch, repository.githubRepoId, tag],
+  );
+
+  useEffect(() => {
+    let active = true;
+    setChecking(true);
+    setReadiness(null);
+    setAcknowledged(new Set());
+    setConfirmed(false);
+    setRelease(null);
+    setPublishedUrl(null);
+    setError(null);
+    setNeedsNewReview(false);
+
+    api
+      .getReadiness(input)
+      .then((result) => {
+        if (active) setReadiness(result);
+      })
+      .catch((cause: unknown) => {
+        if (active) {
+          setError(cause instanceof Error ? cause.message : "Could not check release readiness.");
+        }
+      })
+      .finally(() => {
+        if (active) setChecking(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [analysis, input]);
+
+  useEffect(() => {
+    setIdempotencyKey(newIdempotencyKey());
+    setRelease(null);
+    setPublishedUrl(null);
+    setConfirmed(false);
+    setNeedsNewReview(false);
+  }, [
+    analysis.latestCommitSha,
+    changelog,
+    repository.defaultBranch,
+    repository.githubRepoId,
+    tag,
+    version,
+  ]);
+
+  async function handleRecheck() {
+    setChecking(true);
+    setError(null);
+    setAcknowledged(new Set());
+    setConfirmed(false);
+    try {
+      setReadiness(await api.recheckReadiness(input));
+      setNeedsNewReview(false);
+      setRelease(null);
+      setIdempotencyKey(newIdempotencyKey());
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not re-check release readiness.");
+    } finally {
+      setChecking(false);
+    }
+  }
+
+  async function handlePublish() {
+    if (
+      !readiness ||
+      !readiness.summary.canPublish ||
+      readiness.summary.acknowledgmentRequiredWarnings.some((id) => !acknowledged.has(id)) ||
+      tag !== `v${version}` ||
+      changelog.trim().length === 0 ||
+      !confirmed ||
+      needsNewReview
+    ) {
+      return;
+    }
+
+    setPublishing(true);
+    setError(null);
+
+    try {
+      let savedRelease = release;
+      if (!savedRelease) {
+        savedRelease = await api.createReleaseDraft({
+          githubRepoId: repository.githubRepoId,
+          idempotencyKey,
+          releaseBranch: repository.defaultBranch,
+          targetCommitSha: analysis.latestCommitSha,
+          version,
+          tag,
+          changelog,
+          readinessSnapshot: readiness,
+        });
+        setRelease(savedRelease);
+      }
+
+      const result = await api.publishRelease(
+        savedRelease.id,
+        readiness.summary.acknowledgmentRequiredWarnings.filter((id) => acknowledged.has(id)),
+      );
+      setRelease(result);
+
+      if (result.status === "PUBLISHED") {
+        setPublishedUrl(
+          `https://github.com/${repository.fullName}/releases/tag/${encodeURIComponent(tag)}`,
+        );
+        onPublished();
+      } else {
+        setError("The release has not reached the published state. Review its status in release history before retrying.");
+      }
+    } catch (cause) {
+      if (
+        cause instanceof ApiError &&
+        ["readiness_blocked", "branch_moved", "tag_conflict", "release_conflict", "invalid_release_state"].includes(
+          cause.code ?? "",
+        )
+      ) {
+        setNeedsNewReview(true);
+      }
+      setError(publishErrorMessage(cause));
+    } finally {
+      setPublishing(false);
+    }
+  }
+
+  const requiredWarnings = readiness?.checks.filter(
+    (check) => check.status === "warn" && check.acknowledgmentRequired,
+  ) ?? [];
+  const allWarningsAcknowledged = requiredWarnings.every((check) => acknowledged.has(check.id));
+  const versionIsConsistent = version.trim().length > 0 && tag === `v${version}`;
+  const canPublish =
+    readiness?.summary.canPublish === true &&
+    allWarningsAcknowledged &&
+    versionIsConsistent &&
+    changelog.trim().length > 0 &&
+    confirmed &&
+    !checking &&
+    !publishing &&
+    !needsNewReview;
+
+  return (
+    <section
+      aria-labelledby="guided-release-title"
+      className="mb-8 rounded-2xl border border-cyan-400/30 bg-slate-900/70 p-6"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wider text-cyan-300">
+            Final safety review
+          </p>
+          <h2 id="guided-release-title" className="mt-1 text-xl font-bold">
+            Review and publish
+          </h2>
+          <p className="mt-2 max-w-2xl text-sm text-slate-400">
+            ShipSafe checks the exact commit and tag below. The server repeats the safety checks
+            immediately before creating anything on GitHub.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => void handleRecheck()}
+          disabled={checking || publishing || release?.status === "PUBLISHED"}
+          className="rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-200 hover:border-cyan-400 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {checking ? "Checking..." : "Re-check readiness"}
+        </button>
+      </div>
+
+      <dl className="mt-5 grid gap-4 rounded-xl border border-slate-800 bg-slate-950/70 p-4 text-sm sm:grid-cols-2">
+        <div>
+          <dt className="text-slate-500">Repository</dt>
+          <dd className="mt-1 break-words font-medium">{repository.fullName}</dd>
+        </div>
+        <div>
+          <dt className="text-slate-500">Release branch</dt>
+          <dd className="mt-1 break-words font-medium">{repository.defaultBranch}</dd>
+        </div>
+        <div>
+          <dt className="text-slate-500">Version and tag</dt>
+          <dd className="mt-1 font-semibold text-cyan-300">
+            {version} · {tag}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-slate-500">Exact target commit</dt>
+          <dd className="mt-1 break-all font-mono text-xs">{analysis.latestCommitSha}</dd>
+        </div>
+      </dl>
+
+      {checking && !readiness ? (
+        <p role="status" className="mt-5 text-sm text-slate-300">
+          Checking GitHub CI, branch, commit, tag, and release history...
+        </p>
+      ) : readiness ? (
+        <div className="mt-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h3 className="font-semibold">Readiness checks</h3>
+            <p
+              className={
+                "text-sm font-semibold " +
+                (readiness.summary.canPublish ? "text-emerald-300" : "text-red-300")
+              }
+            >
+              {readiness.summary.canPublish ? "No blocking failures" : "Publishing blocked"}
+            </p>
+          </div>
+          <ul className="mt-3 space-y-2">
+            {readiness.checks.map((check) => (
+              <li
+                key={check.id}
+                className="rounded-lg border border-slate-800 bg-slate-950/70 p-3"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={
+                      "rounded-md border px-2 py-0.5 text-xs font-semibold " +
+                      (check.status === "pass"
+                        ? "border-emerald-500/30 text-emerald-300"
+                        : check.status === "fail"
+                          ? "border-red-500/30 text-red-300"
+                          : "border-amber-500/30 text-amber-200")
+                    }
+                  >
+                    {statusLabel(check.status)}
+                  </span>
+                  <span className="text-xs text-slate-500">
+                    {check.severity === "blocking" ? "Blocking check" : "Warning"}
+                  </span>
+                  {check.acknowledgmentRequired && (
+                    <span className="text-xs text-amber-200">Acknowledgment required</span>
+                  )}
+                </div>
+                <p className="mt-2 text-sm text-slate-200">{check.message}</p>
+              </li>
+            ))}
+          </ul>
+
+          {requiredWarnings.length > 0 && (
+            <fieldset className="mt-5 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4">
+              <legend className="px-1 text-sm font-semibold text-amber-100">
+                Required warning acknowledgments
+              </legend>
+              <div className="space-y-3">
+                {requiredWarnings.map((check) => (
+                  <label key={check.id} className="flex items-start gap-3 text-sm text-slate-200">
+                    <input
+                      type="checkbox"
+                      checked={acknowledged.has(check.id)}
+                      onChange={(event) => {
+                        setAcknowledged((current) => {
+                          const next = new Set(current);
+                          if (event.target.checked) next.add(check.id);
+                          else next.delete(check.id);
+                          return next;
+                        });
+                      }}
+                      disabled={publishing || Boolean(release)}
+                      className="mt-1 h-4 w-4 shrink-0 accent-amber-400"
+                    />
+                    <span>
+                      I understand and accept: {check.message}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
+        </div>
+      ) : (
+        <p className="mt-5 text-sm text-slate-400">
+          Readiness could not be loaded. Retry the check before publishing.
+        </p>
+      ) : null}
+
+      {error && (
+        <div role="alert" className="mt-5 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-200">
+          {error}
+        </div>
+      )}
+
+      {release && release.status !== "PUBLISHED" && (
+        <p className="mt-4 text-sm text-slate-400">
+          Saved release attempt: <span className="font-mono">{release.id}</span> · Status: {release.status}.
+          Retrying reuses this saved release intent.
+        </p>
+      )}
+
+      {publishedUrl ? (
+        <div
+          role="status"
+          className="mt-5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4"
+        >
+          <p className="font-semibold text-emerald-200">Release published successfully.</p>
+          <a
+            href={publishedUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-2 inline-block text-sm text-emerald-100 underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-300"
+          >
+            Open GitHub Release
+          </a>
+        </div>
+      ) : (
+        <>
+          {needsNewReview && (
+            <p className="mt-4 text-sm text-amber-200">
+              This review can no longer be published safely. Re-analyze the repository to start a new review.
+            </p>
+          )}
+          <label className="mt-5 flex items-start gap-3 text-sm text-slate-200">
+            <input
+              type="checkbox"
+              checked={confirmed}
+              onChange={(event) => setConfirmed(event.target.checked)}
+              disabled={!readiness || publishing || needsNewReview || Boolean(release)}
+              className="mt-1 h-4 w-4 shrink-0 accent-cyan-400"
+            />
+            <span>
+              I reviewed this repository, version, commit, changelog, and readiness result. I
+              authorize ShipSafe to create the Git tag and publish the GitHub Release.
+            </span>
+          </label>
+          <button
+            type="button"
+            onClick={() => void handlePublish()}
+            disabled={!canPublish}
+            className="mt-4 w-full rounded-lg bg-cyan-400 px-5 py-3 text-sm font-bold text-slate-950 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
+          >
+            {publishing
+              ? "Publishing safely..."
+              : release
+                ? "Retry publishing saved release"
+                : "Confirm and publish release"}
+          </button>
+          <p className="mt-2 text-xs text-slate-500">
+            {readiness?.summary.canPublish === false
+              ? "Resolve every blocking check before publishing."
+              : !allWarningsAcknowledged
+                ? "Acknowledge every required warning before continuing."
+                : !versionIsConsistent
+                  ? "Validate the version and tag before publishing."
+                  : changelog.trim().length === 0
+                    ? "A changelog is required."
+                    : "No GitHub write occurs until you explicitly confirm above."}
+          </p>
+        </>
+      )}
+    </section>
+  );
+}
