@@ -7,7 +7,9 @@ import {
 
 function createFakeTimer() {
   let callback: (() => void) | undefined;
-  const cancel = vi.fn();
+  const cancel = vi.fn(() => {
+    callback = undefined;
+  });
   const timer: SessionPurgeTimer = {
     every(nextCallback, intervalMs) {
       expect(intervalMs).toBe(SESSION_PURGE_INTERVAL_MS);
@@ -97,5 +99,36 @@ describe("session purge scheduler", () => {
     expect(purgeExpired).toHaveBeenCalledTimes(2);
     expect(logError).toHaveBeenCalledTimes(2);
     scheduler.stop();
+  });
+
+  it("stops future purges and waits for a purge already in progress", async () => {
+    let resolvePurge!: (count: number) => void;
+    const purgeExpired = vi.fn(
+      () =>
+        new Promise<number>((resolve) => {
+          resolvePurge = resolve;
+        }),
+    );
+    const fakeTimer = createFakeTimer();
+    const scheduler = createSessionPurgeScheduler({
+      sessions: { purgeExpired },
+      timer: fakeTimer.timer,
+      logDeletedCount: vi.fn(),
+    });
+
+    scheduler.start();
+    scheduler.stop();
+    let settled = false;
+    const idle = scheduler.waitForIdle().then(() => {
+      settled = true;
+    });
+    await Promise.resolve();
+    expect(settled).toBe(false);
+
+    resolvePurge(0);
+    await idle;
+    fakeTimer.tick();
+    expect(purgeExpired).toHaveBeenCalledOnce();
+    expect(settled).toBe(true);
   });
 });

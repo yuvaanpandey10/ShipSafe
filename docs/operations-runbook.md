@@ -19,11 +19,37 @@ The application does not currently include:
 - An automated database backup system.
 - An operator-run, bounded-batch encryption-key rotation command and documented recovery procedure.
 - A structured audit-event pipeline.
-- A configured graceful-shutdown and deployment-drain protocol.
+- A distributed deployment-drain protocol; the API process does implement bounded single-instance graceful shutdown.
 
 Operators must provide infrastructure-level monitoring, backup, access control, and incident response.
 
-## 2. Health checks and first response
+## 2. Graceful shutdown and deployment drain
+
+The API handles both `SIGTERM` and `SIGINT` through one idempotent shutdown path. The shutdown deadline is fixed at 30 seconds.
+
+Sequence:
+
+1. The process marks the application as draining. New requests (except `GET /health`) receive `503 server_draining` with `Retry-After: 5`; `/health` returns `503` with status `draining`.
+2. The HTTP server stops accepting new connections and closes idle keep-alive connections.
+3. The process waits for active HTTP responses, explicitly tracked release-publishing operations, and any session purge already in progress.
+4. The session-purge scheduler is stopped.
+5. Prisma disconnects after the drain completes.
+
+A client disconnect does not cancel or untrack a release-publishing operation. The operation remains tracked until its promise settles.
+
+If the 30-second deadline expires, the process logs a safe timeout classification, closes remaining HTTP connections, disconnects Prisma, and exits with a non-zero status. Work still in progress at the hard deadline may be interrupted; an interrupted publish must be treated as an uncertain outcome and reconciled using the release-operation recovery procedure below. The process never marks an unfinished publish as successful as part of shutdown.
+
+Configure the hosting platform to send `SIGTERM` and allow at least 40 seconds before force-killing the process, so the 30-second application deadline plus platform scheduling overhead can elapse. Route new traffic away before termination where the host supports a pre-stop/drain hook. This is a single-process drain; it is not distributed coordination between multiple API instances.
+
+Operator verification after deploying a version with lifecycle changes:
+
+- Confirm the host sends `SIGTERM` on normal deployment termination.
+- Start a long-running test request and a controlled publish in a dedicated test repository, then terminate the API process.
+- Confirm new requests receive `503`, `/health` reports `draining`, and the process waits for in-flight work.
+- Confirm logs show shutdown completion, or a timeout classification if the hard deadline was exceeded.
+- After a timeout, inspect saved release state and GitHub tag/Release state before retrying; never assume a timed-out client request means the GitHub write failed or succeeded.
+
+## 3. Health checks and first response
 
 ### Process health
 
@@ -56,7 +82,7 @@ When the application appears unavailable:
 
 Do not expose database URLs, cookies, OAuth codes, GitHub tokens, or encryption keys while collecting diagnostics.
 
-## 3. Logging and monitoring
+## 4. Logging and monitoring
 
 ### Current application logging behavior
 
@@ -92,7 +118,7 @@ Never log or attach:
 
 Restrict log access, use a defined retention period, and redact sensitive request metadata before exporting logs to third-party monitoring services.
 
-## 4. Database backup
+## 5. Database backup
 
 Use the database provider's supported automated backup or point-in-time recovery facility where available. This repository does not configure or verify provider backups.
 
@@ -108,7 +134,7 @@ The token-encryption key is required to decrypt the encrypted GitHub credentials
 
 Do not put the encryption key in the same storage location or access boundary as the database dump.
 
-## 5. Restore procedure
+## 6. Restore procedure
 
 Restore into a newly created, isolated PostgreSQL database first. Do not experiment against the live production database.
 
@@ -144,7 +170,7 @@ Record:
 
 A restore is not complete merely because `pg_restore` exits successfully. Perform periodic restore drills and record their results.
 
-## 6. Encryption key and OAuth credential lifecycle
+## 7. Encryption key and OAuth credential lifecycle
 
 New GitHub token ciphertexts use AES-256-GCM with a versioned key ID. The application decrypts v2 records using only the embedded key ID and decrypts legacy v1 records only with the explicitly configured `TOKEN_ENCRYPTION_KEY`. The authenticated context retains `user:<GitHub numeric ID>` and v2 additionally authenticates the ciphertext version and key ID.
 
@@ -171,7 +197,7 @@ For suspected key compromise:
 8. Verify that users reauthorize and that the application can access only the intended repositories.
 9. Document the incident, affected data, and recovery actions.
 
-## 7. Incident response
+## 8. Incident response
 
 For a suspected credential leak, authorization bypass, cross-owner data exposure, or unintended GitHub write:
 
@@ -186,7 +212,7 @@ For a suspected credential leak, authorization bypass, cross-owner data exposure
 
 Do not publish undisclosed vulnerability details in a public issue. Follow `SECURITY.md`.
 
-## 8. Release-operation recovery
+## 9. Release-operation recovery
 
 ShipSafe persists release intent and lifecycle status. Publishing performs fresh server-side validation and uses idempotent recovery. Conflicting tags/releases must not be overwritten or retargeted.
 
@@ -202,7 +228,7 @@ When a publish attempt appears stuck:
 
 For an incorrect published release, do not silently delete the ShipSafe record or rewrite the tag. Preserve evidence and coordinate a corrective release. Any manual GitHub-side deletion or remediation must be explicitly authorized by the repository owner.
 
-## 9. Application deployment rollback
+## 10. Application deployment rollback
 
 Before an application rollback, determine whether database migrations have been applied. The repository does not include automatic down migrations.
 
@@ -213,7 +239,7 @@ Before an application rollback, determine whether database migrations have been 
 
 Never use `prisma migrate reset` against production.
 
-## 10. Routine operator checklist
+## 11. Routine operator checklist
 
 ### Before each deployment
 

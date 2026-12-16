@@ -18,6 +18,7 @@ import type { RepositoryService } from "./services/repository-service.js";
 import type { SessionService } from "./services/session-service.js";
 import type { ReleaseService } from "./services/release-service.js";
 import type { PublishReleaseService } from "./services/publish-release-service.js";
+import type { DrainController } from "./lifecycle/drain-controller.js";
 
 export interface AppDeps {
   readonly authService: AuthService;
@@ -33,6 +34,7 @@ export interface AppDeps {
   readonly trustProxyHops?: number;
   /** Override for authenticated expensive-operation rate limits (primarily for tests). */
   readonly apiRateLimit?: RateLimitOptions;
+  readonly drainController?: DrainController;
 }
 
 export function createApp(deps: AppDeps): Express {
@@ -43,8 +45,13 @@ export function createApp(deps: AppDeps): Express {
   app.disable("x-powered-by");
   app.use(helmet());
   app.use(express.json());
+  if (deps.drainController) app.use(deps.drainController.middleware);
 
   app.get("/health", (_req, res) => {
+    if (deps.drainController?.isDraining()) {
+      res.status(503).json({ status: "draining" });
+      return;
+    }
     res.json({ status: "ok" });
   });
 
@@ -55,7 +62,21 @@ export function createApp(deps: AppDeps): Express {
   app.use(
     "/api",
     createCsrfOriginGuard(deps.webBaseUrl),
-    createApiRouter({ ...deps, apiRateLimiter }),
+    createApiRouter({
+      ...deps,
+      apiRateLimiter,
+      publishReleaseService:
+        deps.publishReleaseService === undefined
+          ? undefined
+          : {
+              publish: (user, releaseId, confirmation) =>
+                deps.drainController
+                  ? deps.drainController.trackOperation(() =>
+                      deps.publishReleaseService!.publish(user, releaseId, confirmation),
+                    )
+                  : deps.publishReleaseService!.publish(user, releaseId, confirmation),
+            },
+    }),
   );
 
   if (deps.readinessService) {

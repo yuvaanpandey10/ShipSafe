@@ -1,6 +1,7 @@
 import type { Express } from "express";
 import { createApp } from "./app.js";
 import type { Config } from "./config/env.js";
+import { createDrainController } from "./lifecycle/drain-controller.js";
 import { createPrismaClient } from "./data/prisma-client.js";
 import { createSelectionRepository } from "./data/selection-repository.js";
 import { createReleaseRepository } from "./data/release-repository.js";
@@ -22,9 +23,18 @@ import { createPublishReleaseService } from "./services/publish-release-service.
 import { createSessionPurgeScheduler } from "./services/session-purge-scheduler.js";
 import { createSessionService } from "./services/session-service.js";
 
+export interface ApiRuntime {
+  readonly app: Express;
+  beginDrain(): void;
+  waitForDrain(): Promise<void>;
+  stopBackgroundWork(): Promise<void>;
+  closeResources(): Promise<void>;
+}
+
 /** The one place where the real pieces are wired together. */
-export function composeApp(config: Config): Express {
+export function composeRuntime(config: Config): ApiRuntime {
   const prisma = createPrismaClient(config.databaseUrl);
+  const drainController = createDrainController();
   const sessionService = createSessionService({
     sessions: createSessionRepository(prisma),
   });
@@ -96,8 +106,36 @@ export function composeApp(config: Config): Express {
     trustProxyHops: config.trustProxyHops,
     // Plain http://localhost cannot carry Secure cookies in every browser, so only production is Secure.
     secureCookies: config.nodeEnv === "production",
+    drainController,
   });
 
   sessionPurgeScheduler.start();
-  return app;
+  let backgroundStopped = false;
+  let resourcesClosed = false;
+
+  return {
+    app,
+    beginDrain(): void {
+      drainController.beginDrain();
+    },
+    waitForDrain(): Promise<void> {
+      return drainController.waitForIdle();
+    },
+    async stopBackgroundWork(): Promise<void> {
+      if (backgroundStopped) return;
+      backgroundStopped = true;
+      sessionPurgeScheduler.stop();
+      await sessionPurgeScheduler.waitForIdle();
+    },
+    async closeResources(): Promise<void> {
+      if (resourcesClosed) return;
+      resourcesClosed = true;
+      await prisma.$disconnect();
+    },
+  };
+}
+
+/** @deprecated Use composeRuntime so the caller can close owned resources. */
+export function composeApp(config: Config): Express {
+  return composeRuntime(config).app;
 }

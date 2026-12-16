@@ -165,7 +165,15 @@ Preserve the request method, path, query string, and required forwarding headers
 
 The repository does not include a production reverse-proxy configuration. Validate the chosen proxy's routing and TLS configuration in the target environment before opening access to users.
 
-## 8. Post-deployment verification
+## 8. Graceful shutdown and host termination
+
+The API handles `SIGTERM` and `SIGINT` with a bounded, idempotent shutdown sequence. The application drain deadline is 30 seconds. On signal, it stops admitting new application requests, reports `503` from `/health`, closes idle HTTP connections, waits for in-flight requests and release-publishing operations, stops and awaits the session-purge scheduler, then disconnects Prisma.
+
+Configure the hosting platform to send `SIGTERM` and provide at least 40 seconds of termination grace before force-killing the process. Use a host pre-stop or traffic-drain hook to stop routing new traffic before termination where available. The implementation is process-local and does not coordinate drains across multiple instances; the supported deployment remains one API instance.
+
+If the 30-second deadline expires, remaining HTTP connections are closed, Prisma cleanup is attempted, and the process exits non-zero. A publish request interrupted at the deadline has an uncertain external outcome. Inspect the saved ShipSafe release state and the GitHub tag/Release before retrying; do not infer success or failure from the disconnected client.
+
+## 9. Post-deployment verification
 
 Verify all of the following:
 
@@ -184,7 +192,7 @@ Verify all of the following:
 
 A successful `/health` response alone is not a complete deployment check.
 
-## 9. Rollback
+## 10. Rollback
 
 For an application-only rollback:
 
