@@ -200,7 +200,6 @@ describe("POST /auth/logout", () => {
     expect(cleared).toContain("1970");
   });
 
-
   it("rejects a cross-origin logout without destroying the session", async () => {
     const { baseUrl, destroy } = await start();
     const res = await request(baseUrl, "/auth/logout", {
