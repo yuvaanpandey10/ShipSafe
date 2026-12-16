@@ -191,13 +191,53 @@ describe("POST /auth/logout", () => {
     const { baseUrl, destroy } = await start();
     const res = await request(baseUrl, "/auth/logout", {
       method: "POST",
-      headers: { Cookie: "shipsafe_session=raw-session-token" },
+      headers: { Cookie: "shipsafe_session=raw-session-token", Origin: WEB },
     });
     expect(res.status).toBe(204);
     expect(destroy).toHaveBeenCalledWith("raw-session-token");
     const cleared = cookieLine(res, "shipsafe_session");
     expect(cleared).toContain("shipsafe_session=;");
     expect(cleared).toContain("1970");
+  });
+
+
+  it("rejects a cross-origin logout without destroying the session", async () => {
+    const { baseUrl, destroy } = await start();
+    const res = await request(baseUrl, "/auth/logout", {
+      method: "POST",
+      headers: {
+        Cookie: "shipsafe_session=raw-session-token",
+        Origin: "https://attacker.example",
+      },
+    });
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({
+      error: { code: "csrf_origin_rejected", message: expect.any(String) },
+    });
+    expect(destroy).not.toHaveBeenCalled();
+  });
+
+  it("rejects a cookie-authenticated logout when Origin and Referer are missing", async () => {
+    const { baseUrl, destroy } = await start();
+    const res = await request(baseUrl, "/auth/logout", {
+      method: "POST",
+      headers: { Cookie: "shipsafe_session=raw-session-token" },
+    });
+    expect(res.status).toBe(403);
+    expect(destroy).not.toHaveBeenCalled();
+  });
+
+  it("accepts a same-origin Referer when Origin is absent", async () => {
+    const { baseUrl, destroy } = await start();
+    const res = await request(baseUrl, "/auth/logout", {
+      method: "POST",
+      headers: {
+        Cookie: "shipsafe_session=raw-session-token",
+        Referer: `${WEB}/settings`,
+      },
+    });
+    expect(res.status).toBe(204);
+    expect(destroy).toHaveBeenCalledWith("raw-session-token");
   });
 
   it("still answers 204 when nobody is signed in", async () => {
