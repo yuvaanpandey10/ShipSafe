@@ -15,12 +15,12 @@
 
 ```text
 Browser (React / Vite)
-  | same-origin JSON + HTTP-only session cookie
+|  |
   v
 Express API (Helmet, validation, auth middleware)
-  | routes -> services -> domain
-  |                 |-> GitHub integration (Octokit)
-  |                 |-> data repositories (Prisma)
+| --- |
+|     |
+|     |
   v                 v
 PostgreSQL         GitHub REST API
 ```
@@ -95,22 +95,22 @@ No browser-provided repository name, target SHA, tag SHA, release body, or lifec
 
 The current OpenAPI document is served at `/docs`. Important authenticated endpoints include:
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET | `/api/me` | Current signed-in user |
-| GET | `/api/repositories` | List eligible repositories |
-| POST | `/api/repositories/select` | Select a repository by GitHub ID |
-| GET | `/api/commits` | Analyze selected repository history |
-| GET | `/api/readiness` | Read readiness |
-| POST | `/api/readiness/recheck` | Fresh readiness check |
-| POST | `/api/version-proposal` | Propose a version |
-| POST | `/api/version-proposal/validate` | Validate an override |
-| POST | `/api/changelog` | Generate changelog Markdown |
-| POST | `/api/releases` | Save review draft; no GitHub writes |
-| POST | `/api/releases/{releaseId}/publish` | Explicitly confirm and publish |
-| GET | `/api/releases` | Owner-scoped paginated history |
-| GET | `/api/releases/{releaseId}` | Owner-scoped release details |
-| GET | `/health` | Process health |
+| Method | Path                                | Purpose                             |
+| ------ | ----------------------------------- | ----------------------------------- |
+| GET    | `/api/me`                           | Current signed-in user              |
+| GET    | `/api/repositories`                 | List eligible repositories          |
+| POST   | `/api/repositories/select`          | Select a repository by GitHub ID    |
+| GET    | `/api/commits`                      | Analyze selected repository history |
+| GET    | `/api/readiness`                    | Read readiness                      |
+| POST   | `/api/readiness/recheck`            | Fresh readiness check               |
+| POST   | `/api/version-proposal`             | Propose a version                   |
+| POST   | `/api/version-proposal/validate`    | Validate an override                |
+| POST   | `/api/changelog`                    | Generate changelog Markdown         |
+| POST   | `/api/releases`                     | Save review draft; no GitHub writes |
+| POST   | `/api/releases/{releaseId}/publish` | Explicitly confirm and publish      |
+| GET    | `/api/releases`                     | Owner-scoped paginated history      |
+| GET    | `/api/releases/{releaseId}`         | Owner-scoped release details        |
+| GET    | `/health`                           | Process health                      |
 
 ## 9. Testing and operations
 
