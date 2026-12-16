@@ -1,10 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { ReleaseRecord } from "../data/release-repository.js";
 import type { UserProfile } from "../data/user-repository.js";
-import type {
-  GitHubClient,
-  GitHubReleaseSnapshot,
-} from "../integrations/github/github-client.js";
+import type { GitHubClient, GitHubReleaseSnapshot } from "../integrations/github/github-client.js";
 import type { ReadinessService, ReadinessResult } from "./readiness-service.js";
 import type { ReleaseService } from "./release-service.js";
 import {
@@ -46,15 +43,17 @@ function release(overrides: Partial<ReleaseRecord> = {}): ReleaseRecord {
   } as ReleaseRecord;
 }
 
-function setup(options: {
-  initial?: Partial<ReleaseRecord>;
-  warnings?: readonly string[];
-  canPublish?: boolean;
-  branchHead?: string;
-  existingTag?: string | null;
-  existingRelease?: GitHubReleaseSnapshot | null;
-  createReleaseFailsOnce?: boolean;
-} = {}) {
+function setup(
+  options: {
+    initial?: Partial<ReleaseRecord>;
+    warnings?: readonly string[];
+    canPublish?: boolean;
+    branchHead?: string;
+    existingTag?: string | null;
+    existingRelease?: GitHubReleaseSnapshot | null;
+    createReleaseFailsOnce?: boolean;
+  } = {},
+) {
   let current = release(options.initial);
   let tagCommit = options.existingTag ?? null;
   let remoteRelease = options.existingRelease ?? null;
@@ -91,13 +90,7 @@ function setup(options: {
     getBranchHead: vi.fn(async () => options.branchHead ?? commitSha),
     getTagCommit: vi.fn(async () => tagCommit),
     createAnnotatedTag: vi.fn(
-      async (
-        _owner: string,
-        _repo: string,
-        _tag: string,
-        _message: string,
-        target: string,
-      ) => {
+      async (_owner: string, _repo: string, _tag: string, _message: string, target: string) => {
         tagCommit = target;
       },
     ),
