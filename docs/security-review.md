@@ -14,23 +14,23 @@ The currently documented deployment baseline is one API instance, PostgreSQL, an
 
 ## 2. Controls verified in the implementation
 
-| Area                  | Observed implementation                                                                                                                                     | Assessment                                                 |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| OAuth state           | Random state is stored in a short-lived HTTP-only cookie and checked against the callback value before exchanging the authorization code.                   | Implemented                                                |
-| OAuth scope           | OAuth requests `public_repo`.                                                                                                                               | Public-repository MVP only; scope is not fine-grained      |
-| Token storage         | GitHub access tokens are encrypted with AES-256-GCM and user-specific authenticated context.                                                                | Implemented                                                |
-| Session storage       | Random opaque session token; only SHA-256 hash stored in PostgreSQL; seven-day expiry.                                                                      | Implemented                                                |
-| Session cookie        | HTTP-only, SameSite=Lax; Secure enabled in production.                                                                                                      | Implemented                                                |
-| CSRF origin validation | Cookie-authenticated unsafe requests under `/api` and logout require the configured Origin, or same-origin Referer fallback. | Implemented; defense in depth, not token-based |
-| Browser exposure      | API responses explicitly select allowlisted user and release fields; access tokens are not returned to the browser.                                         | Implemented                                                |
-| Request validation    | Zod validates configuration, request inputs, and selected provider responses.                                                                               | Implemented                                                |
-| HTTP headers          | Helmet is enabled; Express `x-powered-by` is disabled.                                                                                                      | Implemented                                                |
-| Proxy trust           | `TRUST_PROXY_HOPS` is bounded and defaults to zero.                                                                                                         | Implemented; deployment must configure the exact hop count |
-| Error handling        | Public errors avoid raw provider messages; unhandled request errors log an error class rather than a raw message.                                           | Implemented                                                |
-| Data ownership        | Release queries include the authenticated owner; the composite database relation constrains releases to repositories owned by the same user.                | Implemented                                                |
-| Publish authorization | Publish uses a saved release intent, explicit confirmation, warning acknowledgments, fresh readiness checks, and current GitHub identity/permission checks. | Implemented                                                |
-| Publish recovery      | Lifecycle transitions use compare-and-set behavior; conflicting tags/releases are not intentionally overwritten or retargeted.                              | Implemented                                                |
-| CI permissions        | The checked-in CI workflow declares read-only repository contents permission.                                                                               | Implemented for this workflow                              |
+| Area                   | Observed implementation                                                                                                                                     | Assessment                                                 |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| OAuth state            | Random state is stored in a short-lived HTTP-only cookie and checked against the callback value before exchanging the authorization code.                   | Implemented                                                |
+| OAuth scope            | OAuth requests `public_repo`.                                                                                                                               | Public-repository MVP only; scope is not fine-grained      |
+| Token storage          | GitHub access tokens are encrypted with AES-256-GCM and user-specific authenticated context.                                                                | Implemented                                                |
+| Session storage        | Random opaque session token; only SHA-256 hash stored in PostgreSQL; seven-day expiry.                                                                      | Implemented                                                |
+| Session cookie         | HTTP-only, SameSite=Lax; Secure enabled in production.                                                                                                      | Implemented                                                |
+| CSRF origin validation | Cookie-authenticated unsafe requests under `/api` and logout require the configured Origin, or same-origin Referer fallback.                                | Implemented; defense in depth, not token-based             |
+| Browser exposure       | API responses explicitly select allowlisted user and release fields; access tokens are not returned to the browser.                                         | Implemented                                                |
+| Request validation     | Zod validates configuration, request inputs, and selected provider responses.                                                                               | Implemented                                                |
+| HTTP headers           | Helmet is enabled; Express `x-powered-by` is disabled.                                                                                                      | Implemented                                                |
+| Proxy trust            | `TRUST_PROXY_HOPS` is bounded and defaults to zero.                                                                                                         | Implemented; deployment must configure the exact hop count |
+| Error handling         | Public errors avoid raw provider messages; unhandled request errors log an error class rather than a raw message.                                           | Implemented                                                |
+| Data ownership         | Release queries include the authenticated owner; the composite database relation constrains releases to repositories owned by the same user.                | Implemented                                                |
+| Publish authorization  | Publish uses a saved release intent, explicit confirmation, warning acknowledgments, fresh readiness checks, and current GitHub identity/permission checks. | Implemented                                                |
+| Publish recovery       | Lifecycle transitions use compare-and-set behavior; conflicting tags/releases are not intentionally overwritten or retargeted.                              | Implemented                                                |
+| CI permissions         | The checked-in CI workflow declares read-only repository contents permission.                                                                               | Implemented for this workflow                              |
 
 These controls reduce risk but do not eliminate deployment, provider, account, or operational risk.
 
@@ -102,22 +102,22 @@ There is no checked-in Dockerfile, production reverse-proxy configuration, infra
 
 ## 4. Security checklist
 
-| Checklist item                                   | Result                                                                               |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------ |
-| Least-privilege GitHub permission scope          | Partial: `public_repo` only; OAuth App scope is not fine-grained                     |
-| OAuth callback and state validation              | Implemented; production callback configuration remains operator responsibility       |
-| Session cookie and session storage               | Implemented; explicit CSRF Origin protection is enforced for cookie-authenticated writes                           |
-| CSRF/origin policy                               | Implemented for cookie-authenticated API writes and logout; no synchronizer token    |
-| CORS                                             | No CORS middleware is configured; keep deployment same-origin                        |
-| Rate limiting                                    | Partial; auth routes only, process-local                                             |
-| Multi-instance behavior                          | Not supported                                                                        |
-| Encryption key lifecycle and rotation            | Encryption implemented; safe rotation workflow absent                                |
-| Backup/key recovery                              | Operational procedure documented; no automated backup/key recovery system            |
-| Owner-scoped data access                         | Implemented in release queries and reinforced by composite database relation         |
-| Release idempotency and partial-failure recovery | Implemented and covered by service/API tests                                         |
-| Secret-safe error handling                       | Implemented in configuration and HTTP error paths; operators must still protect logs |
-| Monitoring and incident response                 | Must be provided by the deployment operator                                          |
-| Dependency audit and penetration test            | Not established by this review                                                       |
+| Checklist item                                   | Result                                                                                   |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| Least-privilege GitHub permission scope          | Partial: `public_repo` only; OAuth App scope is not fine-grained                         |
+| OAuth callback and state validation              | Implemented; production callback configuration remains operator responsibility           |
+| Session cookie and session storage               | Implemented; explicit CSRF Origin protection is enforced for cookie-authenticated writes |
+| CSRF/origin policy                               | Implemented for cookie-authenticated API writes and logout; no synchronizer token        |
+| CORS                                             | No CORS middleware is configured; keep deployment same-origin                            |
+| Rate limiting                                    | Partial; auth routes only, process-local                                                 |
+| Multi-instance behavior                          | Not supported                                                                            |
+| Encryption key lifecycle and rotation            | Encryption implemented; safe rotation workflow absent                                    |
+| Backup/key recovery                              | Operational procedure documented; no automated backup/key recovery system                |
+| Owner-scoped data access                         | Implemented in release queries and reinforced by composite database relation             |
+| Release idempotency and partial-failure recovery | Implemented and covered by service/API tests                                             |
+| Secret-safe error handling                       | Implemented in configuration and HTTP error paths; operators must still protect logs     |
+| Monitoring and incident response                 | Must be provided by the deployment operator                                              |
+| Dependency audit and penetration test            | Not established by this review                                                           |
 
 ## 5. Pre-deployment gates
 
