@@ -159,14 +159,7 @@ export function createPublishReleaseService(
       }
 
       const github = deps.githubFor(accessToken);
-      const { owner, repo } = splitRepositoryName(release.repository.fullName);
-      const tagCommit = await github.getTagCommit(owner, repo, release.tag);
-      if (tagCommit !== null && !matchesCommit(tagCommit, release.targetCommitSha)) {
-        if (release.status === "REVIEW" || release.status === "PUBLISHING") {
-          await transition(user, release.id, "BLOCKED");
-        }
-        throw new PublishReleaseServiceError("tag_conflict");
-      }
+      let { owner, repo } = splitRepositoryName(release.repository.fullName);
 
       const runFreshReadiness = async (allowExistingTag: boolean): Promise<void> => {
         let readiness;
@@ -204,6 +197,8 @@ export function createPublishReleaseService(
           );
         }
 
+        ({ owner, repo } = splitRepositoryName(readiness.repository.fullName));
+
         const currentBranchHead = await github.getBranchHead(owner, repo, release.releaseBranch);
         if (!matchesCommit(currentBranchHead, release.targetCommitSha)) {
           if (release.status === "REVIEW" || release.status === "PUBLISHING") {
@@ -215,7 +210,15 @@ export function createPublishReleaseService(
         }
       };
 
-      await runFreshReadiness(tagCommit !== null);
+      // This fresh read also refreshes the repository name and verifies push permission.
+      await runFreshReadiness(true);
+      const tagCommit = await github.getTagCommit(owner, repo, release.tag);
+      if (tagCommit !== null && !matchesCommit(tagCommit, release.targetCommitSha)) {
+        if (release.status === "REVIEW" || release.status === "PUBLISHING") {
+          await transition(user, release.id, "BLOCKED");
+        }
+        throw new PublishReleaseServiceError("tag_conflict");
+      }
 
       if (release.status === "REVIEW") {
         release = await transition(user, release.id, "PUBLISHING");
