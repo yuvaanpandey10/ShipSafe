@@ -83,7 +83,6 @@ describe("createAuthRateLimiter", () => {
   });
 });
 
-
 describe("createAuthenticatedApiRateLimiter", () => {
   it("limits by validated user identity, isolates users, and leaves unmetered routes alone", async () => {
     const app = express();
