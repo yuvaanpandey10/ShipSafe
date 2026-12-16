@@ -18,6 +18,7 @@ import { createCommitHistoryService } from "./services/commit-history-service.js
 import { createReadinessService } from "./services/readiness-service.js";
 import { createRepositoryService } from "./services/repository-service.js";
 import { createReleaseService } from "./services/release-service.js";
+import { createPublishReleaseService } from "./services/publish-release-service.js";
 import { createSessionPurgeScheduler } from "./services/session-purge-scheduler.js";
 import { createSessionService } from "./services/session-service.js";
 
@@ -54,8 +55,9 @@ export function composeApp(config: Config): Express {
     githubFor,
   });
 
+  const releaseRepository = createReleaseRepository(prisma);
   const releaseService = createReleaseService({
-    releases: createReleaseRepository(prisma),
+    releases: releaseRepository,
   });
 
   const commitHistoryService = createCommitHistoryService({
@@ -73,6 +75,15 @@ export function composeApp(config: Config): Express {
     invalidateGitHubCache: invalidateGitHubReadCache,
   });
 
+  const publishReleaseService = createPublishReleaseService({
+    releases: releaseService,
+    readiness: readinessService,
+    tokens,
+    selections,
+    cipher,
+    githubFor,
+  });
+
   const app = createApp({
     authService,
     sessionService,
@@ -80,6 +91,7 @@ export function composeApp(config: Config): Express {
     readinessService,
     commitHistoryService,
     releaseService,
+    publishReleaseService,
     webBaseUrl: config.webBaseUrl,
     trustProxyHops: config.trustProxyHops,
     // Plain http://localhost cannot carry Secure cookies in every browser, so only production is Secure.
