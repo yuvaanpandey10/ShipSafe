@@ -23,7 +23,13 @@ export function createDrainController(): DrainController {
   };
 
   const middleware = (req: Request, res: Response, next: NextFunction): void => {
-    if (draining && req.path !== "/health") {
+    if (draining && req.path === "/health") {
+      res.set("Connection", "close");
+      next();
+      return;
+    }
+
+    if (draining) {
       res.set("Connection", "close");
       res.set("Retry-After", "5");
       res.status(503).json({
