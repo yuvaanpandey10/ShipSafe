@@ -2,7 +2,7 @@
 
 > A safety-first GitHub release workflow: verify readiness, review a version and changelog, then publish only after explicit human confirmation.
 
-**Project status:** Active development. The backend release lifecycle, safe publish orchestration, and owner-scoped release history are implemented. The guided review and confirmation interface is being completed in [#86](https://github.com/yuvaanpandey10/ShipSafe/issues/86). ShipSafe is not yet a production-ready hosted service.
+**Project status:** Active development. The guided release review, confirmation flow, release history, and browser-level regression tests are implemented. Production deployment and operations documentation remain planned work. ShipSafe is not yet a production-ready hosted service.
 
 ## What ShipSafe does
 
@@ -28,7 +28,7 @@ ShipSafe helps maintainers avoid common release mistakes by guiding them through
 - Owner-scoped release history and detail views.
 - OpenAPI reference at `/docs`.
 
-The final guided review UI is in progress. Playwright end-to-end coverage, production deployment, and deployment/operations runbooks remain planned work; see [the roadmap](docs/roadmap.md) and issues [#85](https://github.com/yuvaanpandey10/ShipSafe/issues/85) and [#88](https://github.com/yuvaanpandey10/ShipSafe/issues/88).
+The guided review and confirmation workflow is implemented. Browser-level regression coverage runs with Playwright in local development and CI. Production deployment and deployment/operations runbooks remain planned work; see [the roadmap](docs/roadmap.md) and issue [#88](https://github.com/yuvaanpandey10/ShipSafe/issues/88).
 
 ## Technology
 
@@ -41,6 +41,7 @@ TypeScript, React 19, Vite, Tailwind CSS 4, Node.js, Express 5, PostgreSQL, Pris
 - [Architecture and security boundaries](docs/architecture.md)
 - [Technology stack](docs/tech-stack.md)
 - [Development setup](docs/development-setup.md)
+- [End-to-end testing](docs/e2e-testing.md)
 - [Roadmap](docs/roadmap.md)
 - [Git and GitHub workflow](docs/git-workflow.md)
 - [Contributing](CONTRIBUTING.md)

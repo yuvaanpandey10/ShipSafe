@@ -103,7 +103,7 @@ pnpm build
 pnpm test
 ```
 
-The current workspace test command runs the API Vitest suite. Browser-level Playwright tests are planned M6 work and must not be assumed to exist.
+The workspace test command runs the API and web Vitest suites. Run the browser-level Playwright suite separately with `pnpm --filter @shipsafe/web test:e2e`. See [End-to-end testing](e2e-testing.md) for browser installation, deterministic fixtures, and CI details.
 
 ## Troubleshooting
 
