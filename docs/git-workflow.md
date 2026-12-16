@@ -1,12 +1,12 @@
 # ShipSafe: Git and GitHub Workflow
 
-How this project uses Git and GitHub. The same rules apply to every change, including the author's own, because working this way is part of the project's purpose.
+How this project uses Git and GitHub. The same rules apply to every change, including the author's own.
 
-## 1. Branching Model: GitHub Flow
+## 1. Branching model: GitHub Flow
 
-- `main` is always releasable. Nobody commits to it directly.
-- Every change is made on a short-lived branch and merged through a pull request (PR).
-- Branches live days, not weeks.
+- `main` is the protected integration branch and should remain releasable.
+- Make every change on a short-lived branch and merge it through a pull request (PR).
+- Branches should live days, not weeks.
 
 **Branch names:** `<type>/<issue-number>-<short-description>`
 
@@ -19,7 +19,7 @@ How this project uses Git and GitHub. The same rules apply to every change, incl
 | `chore`    | Tooling, dependencies               | `chore/3-eslint-setup`            |
 | `refactor` | Code change without behavior change | `refactor/44-split-check-service` |
 
-## 2. Commit Messages: Conventional Commits
+## 2. Commit messages: Conventional Commits
 
 Format: `type(scope): short description`
 
@@ -32,112 +32,119 @@ Examples:
 
 Rules:
 
-- Imperative mood ("add", not "added").
-- First line 72 characters or fewer.
-- Explain _why_ in the body when it is not obvious.
-- One logical change per commit.
-- Commit message format is checked in CI (commitlint) once the project is set up.
+- Use imperative mood ("add", not "added").
+- Keep the first line concise (72 characters or fewer is the project convention).
+- Explain why in the body when it is not obvious.
+- Make one logical change per commit.
 
-This matters twice: it is good practice, and ShipSafe's own commit analysis and changelog depend on it.
+The local Husky `commit-msg` hook runs Commitlint. The CI workflow separately checks the pull-request title against Conventional Commits. Do not describe commit-message validation as a CI job.
 
-## 3. Issues
+## 3. Issues and milestones
 
-Every piece of work starts as an issue.
+Every piece of work should start as an issue.
 
-- **Templates:** bug report, feature request, task.
-- **Required content:** problem or goal, acceptance criteria (copied or adapted from `prd.md`), and links to related docs.
-- **Labels:** `feature`, `bug`, `docs`, `test`, `chore`, `blocked`, `good first issue`, plus priority `P0` to `P2`.
-- **Milestones:** one per roadmap milestone (M0 to M7).
-- **Project board columns:** Backlog, Ready, In Progress, In Review, Done.
+- **Templates currently present:** bug report, feature request, and task.
+- **Required content:** problem or goal, acceptance criteria, and links to relevant docs.
+- **Use existing repository labels:** `bug`, `enhancement`, `chore`, `ci`, `dependencies`, `security`, `safety`, `documentation`, `test`, `testing`, `quality`, `accessibility`, and the applicable `area:*` label.
+- **Milestones:** M0 through M7, as listed in `docs/roadmap.md`. Assign each issue to exactly one milestone.
+- **Board:** use the linked ShipSafe project board if configured; recommended columns are Backlog, Ready, In Progress, In Review, and Done.
 
-## 4. Pull Requests
+Do not invent labels or assume an issue is tracked by a milestone until its GitHub issue shows that assignment.
+
+## 4. Pull requests
 
 - Link the issue with `Closes #N`.
-- Keep PRs small (ideally under 400 changed lines).
-- Fill in the PR template: what changed, why, how it was tested, screenshots for UI, checklist.
-- Review your own PR first. Read the diff as if someone else wrote it.
-- CI must pass. All conversations must be resolved.
-- **Merge method: squash and merge**, with the squash commit message following Conventional Commits. This keeps `main` history clean and the changelog accurate.
-- Delete the branch after merge.
+- Keep PRs focused and reviewable; split unrelated work into separate issues/PRs.
+- Fill in the repository PR template: summary, issue link, type, verification, documentation, and release-safety checklist.
+- Review the full diff before requesting review.
+- CI must pass and all review conversations must be resolved.
+- The repository workflow recommends squash merging with a Conventional Commit title. The PR author must not merge their own change unless the repository owner explicitly directs it.
+- Delete the feature branch after merge.
 
-**PR template checklist:**
+**PR checklist:**
 
-- [ ] Linked issue
-- [ ] Acceptance criteria met
-- [ ] Tests added or updated
-- [ ] Lint, type-check, tests pass locally
-- [ ] Docs updated (README, OpenAPI, ADR if needed)
-- [ ] No secrets or personal data in the diff
+- [ ] Linked issue and acceptance criteria addressed
+- [ ] Tests added or updated for changed behavior
+- [ ] Formatting, lint, typecheck, build, and tests pass
+- [ ] OpenAPI and user-facing docs updated when behavior changes
+- [ ] No secrets, tokens, or personal data in the diff
+- [ ] No release can be published without explicit human confirmation
 
-## 5. Branch Protection on `main`
+## 5. Branch protection
 
-Enable in repository settings:
+The following are recommended repository settings and must be verified in GitHub Settings; this document does not claim they are currently enabled:
 
 - Require a pull request before merging.
-- Require status checks to pass (lint, type-check, test, build).
+- Require the PR title and Verify status checks to pass.
 - Require branches to be up to date before merging.
 - Require conversation resolution.
-- Disallow force pushes and deletion.
-- Require linear history.
-- A solo developer cannot formally require a second reviewer; compensate with the self-review step and, when available, invite a peer to review key PRs.
+- Disallow force pushes and deletion of `main`.
+- Require linear history if compatible with the chosen merge method.
+- A solo developer cannot provide an independent second review; use a peer review for security-sensitive changes whenever possible.
 
-## 6. Continuous Integration (GitHub Actions)
+## 6. Continuous integration and automation
 
-| Workflow     | Trigger                                       | Steps                                                        |
-| ------------ | --------------------------------------------- | ------------------------------------------------------------ |
-| `ci.yml`     | Pull request, push to `main`                  | Install, lint, type-check, unit and integration tests, build |
-| `e2e.yml`    | Pull request (can start as manual or nightly) | Playwright tests                                             |
-| `codeql.yml` | Weekly and on PR                              | Security scanning                                            |
-| `deploy.yml` | Release published                             | Deploy to production demo                                    |
-| Dependabot   | Weekly                                        | Dependency update PRs                                        |
+| Workflow or automation | Current status | Purpose |
+| ---------------------- | --------------- | ------- |
+| `.github/workflows/ci.yml` | Implemented | PR title check; format, lint, Prisma generation/validation, typecheck, build, and tests |
+| `.github/dependabot.yml` | Implemented | Weekly npm and GitHub Actions dependency update PRs |
+| Playwright E2E workflow | Planned (M6) | Browser-level release journey tests; tracked in issue #85 |
+| CodeQL/security scanning | Not yet configured | Static security analysis; include in M6 security review |
+| Deployment workflow | Not yet configured | Production deployment after hosting and rollback strategy are selected |
 
-## 7. Versioning and Releases
+## 7. Versioning and releases
 
-- Semantic Versioning: `MAJOR.MINOR.PATCH`.
-- Tags are `vX.Y.Z` and are created only from `main`.
-- Each release has GitHub Release notes and an updated `CHANGELOG.md`.
-- Pre-1.0 versions (`0.x.y`) are used during development milestones when useful.
-- **v1.0.0 is released using ShipSafe itself.**
+- Use Semantic Versioning: `MAJOR.MINOR.PATCH`.
+- Tags use `vX.Y.Z` and must target the repository's verified default branch head.
+- ShipSafe creates GitHub Release notes from the reviewed changelog. A repository-level `CHANGELOG.md` is not currently generated automatically.
+- Pre-1.0 versions (`0.x.y`) are used during development as defined by the PRD.
+- **v1.0.0 is intended to be released using ShipSafe itself.**
 
 **Release checklist:**
 
-1. All milestone issues closed; `main` is green.
-2. Version proposed from commit history and reviewed.
-3. Changelog reviewed and edited.
-4. Readiness checks pass.
-5. Tag and GitHub Release published.
-6. Deployment verified.
-7. Milestone closed; retrospective written.
+1. Relevant milestone issues are closed and `main` is green.
+2. The version proposal is reviewed.
+3. The changelog is reviewed and edited.
+4. Fresh readiness checks pass and required warnings are acknowledged.
+5. The maintainer explicitly confirms publication.
+6. The Git tag and GitHub Release are verified.
+7. Deployment is verified when deployment is available.
+8. The milestone retrospective is recorded.
 
-## 8. Repository Files
+## 8. Repository documentation inventory
 
-| File                                                          | Purpose                                        |
-| ------------------------------------------------------------- | ---------------------------------------------- |
-| `README.md`                                                   | What it is, screenshots, quick start, links    |
-| `LICENSE`                                                     | MIT                                            |
-| `CONTRIBUTING.md`                                             | How to set up, branch, commit, and open PRs    |
-| `CODE_OF_CONDUCT.md`                                          | Community standards                            |
-| `SECURITY.md`                                                 | How to report vulnerabilities privately        |
-| `CHANGELOG.md`                                                | Release history                                |
-| `CODEOWNERS`                                                  | Review ownership                               |
-| `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md` | Templates                                      |
-| `docs/adr/`                                                   | Architecture Decision Records                  |
-| `.env.example`                                                | Required environment variables, no real values |
+| File or directory | Current status | Purpose |
+| ----------------- | -------------- | ------- |
+| `README.md` | Present | Product overview and documentation links |
+| `LICENSE` | Present | MIT license |
+| `docs/development-setup.md` | Present | Local development setup |
+| `apps/api/.env.example` | Present | API environment variable template without real secrets |
+| `.github/ISSUE_TEMPLATE/` | Present | Bug, feature, and task templates |
+| `.github/pull_request_template.md` | Present | Pull request checklist |
+| `CONTRIBUTING.md` | Planned (M6) | Contributor setup and workflow |
+| `CODE_OF_CONDUCT.md` | Planned (M6) | Community standards |
+| `SECURITY.md` | Planned (M6) | Private vulnerability reporting |
+| `CHANGELOG.md` | Not currently generated | Repository-level release history, if adopted |
+| `CODEOWNERS` | Not configured | Review ownership |
+| `docs/adr/` | Not yet established | Architecture Decision Records |
 
-## 9. Security Hygiene
+The missing public policies and operational documentation are tracked in issue #88.
 
-- Never commit secrets. If one leaks, rotate it immediately (removing it from history is not enough).
-- Enable GitHub secret scanning and push protection.
-- Use GitHub Actions secrets for tokens and keys.
-- Pin or review third-party Actions.
-- Enable Dependabot alerts and updates.
+## 9. Security hygiene
 
-## 10. Daily Routine
+- Never commit secrets. If a secret leaks, revoke/rotate it; deleting it from the latest commit is not enough.
+- Enable GitHub secret scanning and push protection where available; verify repository settings rather than assuming they are enabled.
+- Use GitHub Actions secrets for automation credentials.
+- Review third-party Actions and dependency updates before merging.
+- Keep Dependabot alerts and updates enabled where repository settings permit.
 
-1. Pick an issue from "Ready" and move it to "In Progress".
-2. `git switch main && git pull`, then create a branch.
-3. Make small commits with Conventional messages.
-4. Push early and open a draft PR.
-5. Self-review, run checks, mark ready.
-6. Merge when CI is green; confirm the issue closed.
-7. Write a short progress note at the end of the week.
+## 10. Daily routine
+
+1. Pick a ready issue and move it to In Progress.
+2. Update from `main` and create the issue branch.
+3. Make focused commits with Conventional Commit messages.
+4. Push and open a draft PR early when useful.
+5. Self-review the complete diff and run checks.
+6. Request review; merge only after CI and required reviews pass.
+7. Verify the issue and milestone state after merge.
+8. Record meaningful progress and blockers.
