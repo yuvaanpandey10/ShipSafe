@@ -27,6 +27,8 @@ export interface ReadinessInput {
   readonly releaseBranch: string;
   readonly releaseCommitSha: string;
   readonly proposedTag: string;
+  /** Internal publish-recovery flag; never accepted by the public readiness routes. */
+  readonly allowExistingTag?: boolean;
 }
 
 export interface ReadinessRepository {
@@ -184,7 +186,7 @@ export function createReadinessService(deps: ReadinessServiceDeps): ReadinessSer
       }),
       evaluateReleaseTag({
         proposedTag: input.proposedTag,
-        tagExists,
+        tagExists: tagExists === null ? null : tagExists && input.allowExistingTag !== true,
       }),
       evaluateChangesSinceRelease({
         commitsSincePreviousRelease,
