@@ -64,8 +64,8 @@ jobs:
           node-version-file: ".nvmrc"
           cache: "pnpm"
       - run: pnpm install --frozen-lockfile
-      - name: Audit all workspace dependencies
-        run: pnpm audit --audit-level high
+      - name: Audit all locked dependencies
+        run: pnpm audit --audit-level=low
       - run: pnpm format:check
       - run: pnpm lint
       - name: Generate Prisma client
