@@ -76,7 +76,8 @@ Every milestone ends with a working, tested, reviewed change merged to `main`. W
 - Playwright end-to-end tests for sign-in (mocked provider), analysis, review, publish, and history.
 - At least 80% coverage on core domain logic, with coverage thresholds enforced in CI.
 - Security review and dependency audit; address findings based on severity.
-- Complete README, development setup, CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, and operational documentation.
+- Verify README, development setup, CONTRIBUTING, SECURITY, and CODE_OF_CONDUCT against the deployed system.
+- Complete deployment guide and operations runbook, including backup/restore, key rotation, monitoring, and rollback.
 - Complete and verify the OpenAPI reference.
 - Deploy web, API, and database; configure production OAuth and deployment workflow.
 - Add monitoring, backup/restore guidance, and an incident/rollback runbook appropriate to the chosen host.
