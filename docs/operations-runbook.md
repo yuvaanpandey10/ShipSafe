@@ -17,9 +17,9 @@ The application does not currently include:
 - A durable background job queue.
 - A distributed rate-limit store.
 - An automated database backup system.
-- An operator-run, bounded-batch encryption-key rotation command and documented recovery procedure.
 - A structured audit-event pipeline.
-- A distributed deployment-drain protocol; the API process does implement bounded single-instance graceful shutdown.
+- A distributed deployment-drain protocol; the API process implements bounded single-instance graceful shutdown.
+- Automated database backup and restore verification; operators must configure and test these externally.
 
 Operators must provide infrastructure-level monitoring, backup, access control, and incident response.
 
@@ -164,7 +164,7 @@ Record:
 - Backup timestamp and source database.
 - Restore target and operator.
 - Migration status.
-- Whether the corresponding `TOKEN_ENCRYPTION_KEY` is available.
+- Whether the complete encryption key set corresponding to the backup is available, including legacy key material if required.
 - Application verification results.
 - Any data loss relative to the recovery point.
 
