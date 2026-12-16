@@ -8,7 +8,11 @@ export interface EncryptedTokenRecord {
 
 export interface TokenRotationRepository {
   findBatch(afterId: string | undefined, take: number): Promise<readonly EncryptedTokenRecord[]>;
-  replaceIfUnchanged(id: string, expectedCiphertext: string, nextCiphertext: string): Promise<boolean>;
+  replaceIfUnchanged(
+    id: string,
+    expectedCiphertext: string,
+    nextCiphertext: string,
+  ): Promise<boolean>;
 }
 
 export function createTokenRotationRepository(prisma: PrismaClient): TokenRotationRepository {
@@ -21,6 +25,7 @@ export function createTokenRotationRepository(prisma: PrismaClient): TokenRotati
         select: { id: true, githubId: true, encryptedToken: true },
       });
     },
+
     async replaceIfUnchanged(id, expectedCiphertext, nextCiphertext) {
       const result = await prisma.user.updateMany({
         where: { id, encryptedToken: expectedCiphertext },
