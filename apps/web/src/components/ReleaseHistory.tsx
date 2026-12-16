@@ -8,7 +8,7 @@ function formatDate(value: string | null): string {
 }
 
 function statusLabel(status: ReleaseHistoryItem["status"]): string {
-  return status.replaceAll("_", " ").toLowerCase().replace(/\\b\\w/g, (letter) => letter.toUpperCase());
+  return status.replaceAll("_", " ").toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
 interface ReleaseHistoryProps {
