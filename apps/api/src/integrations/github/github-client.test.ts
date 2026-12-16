@@ -259,7 +259,7 @@ describe("GitHub release write operations", () => {
     const tagObjectSha = "b".repeat(40);
     let tagExists = false;
     const { client, calls } = clientWithHttp(({ method, url }) => {
-      if (method === "GET" && url.pathname.endsWith("/git/ref/tags/v1.2.3")) {
+      if (method === "GET" && url.pathname.endsWith("/git/ref/tags%2Fv1.2.3")) {
         return tagExists
           ? jsonResponse(200, {
               ref: "refs/tags/v1.2.3",
@@ -320,7 +320,7 @@ describe("GitHub release write operations", () => {
   it("does not retarget a tag that already points to another commit", async () => {
     const existingCommitSha = "b".repeat(40);
     const { client, calls } = clientWithHttp(({ method, url }) => {
-      if (method === "GET" && url.pathname.endsWith("/git/ref/tags/v1.2.3")) {
+      if (method === "GET" && url.pathname.endsWith("/git/ref/tags%2Fv1.2.3")) {
         return jsonResponse(200, {
           ref: "refs/tags/v1.2.3",
           object: { sha: existingCommitSha, type: "commit" },
