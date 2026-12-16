@@ -66,7 +66,9 @@ Provide these variables to the API process through the host's secret/environment
 | `DATABASE_URL`         | PostgreSQL connection URI, using the database provider's documented TLS settings |
 | `GITHUB_CLIENT_ID`     | GitHub OAuth App client ID                                                       |
 | `GITHUB_CLIENT_SECRET` | GitHub OAuth App client secret                                                   |
-| `TOKEN_ENCRYPTION_KEY` | Base64 encoding of exactly 32 cryptographically random bytes                     |
+| `TOKEN_ENCRYPTION_KEY` | Legacy v1 decryption key; 32 random bytes, base64-encoded. Required when no keyring is configured. |
+| `TOKEN_ENCRYPTION_KEYS` | Optional JSON array of 1–8 key entries, each with a unique ID and a 32-byte base64 key. |
+| `TOKEN_ENCRYPTION_ACTIVE_KEY_ID` | ID of the key used for new token ciphertexts; required when a keyring is configured. |
 | `API_BASE_URL`         | Public HTTPS origin used to construct the OAuth callback URL                     |
 | `WEB_BASE_URL`         | Public HTTPS origin to which OAuth redirects return                              |
 | `TRUST_PROXY_HOPS`     | Exact number of trusted reverse-proxy hops between the API and the client        |
@@ -80,6 +82,8 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
 ```
 
 Put the generated value directly into the host's secret manager. Do not commit it or paste it into issues or pull requests.
+
+New token ciphertexts use a key-ID versioned format. Preserve the legacy key until all old records have been migrated. For planned rotation, configure the full keyring and follow [the token encryption key rotation procedure](token-encryption-key-rotation.md). Never replace or remove a key before a successful verification pass.
 
 Set `TRUST_PROXY_HOPS` to the exact number of trusted proxies. For a direct connection to the API, use `0`. If a load balancer and ingress proxy both forward requests, configure the actual hop count. Do not set broad proxy trust merely to make client IP detection work: the authentication rate limiter uses the IP address Express derives.
 
