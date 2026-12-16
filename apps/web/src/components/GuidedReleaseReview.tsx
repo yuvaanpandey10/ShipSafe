@@ -17,6 +17,8 @@ interface GuidedReleaseReviewProps {
   changelog: string;
   onPublished: () => void;
   onPublishingChange: (publishing: boolean) => void;
+  initialRelease?: ReleaseDetail;
+  githubReleaseUrl?: string | null;
 }
 
 function statusLabel(status: ReadinessResult["checks"][number]["status"]): string {
@@ -115,14 +117,21 @@ export default function GuidedReleaseReview({
   changelog,
   onPublished,
   onPublishingChange,
+  initialRelease,
+  githubReleaseUrl,
 }: GuidedReleaseReviewProps) {
   const [readiness, setReadiness] = useState<ReadinessResult | null>(null);
   const [checking, setChecking] = useState(true);
   const [publishing, setPublishing] = useState(false);
   const [acknowledged, setAcknowledged] = useState<Set<string>>(() => new Set());
   const [confirmed, setConfirmed] = useState(false);
-  const [release, setRelease] = useState<ReleaseDetail | null>(null);
-  const [publishedUrl, setPublishedUrl] = useState<string | null>(null);
+  const [release, setRelease] = useState<ReleaseDetail | null>(initialRelease ?? null);
+  const [publishedUrl, setPublishedUrl] = useState<string | null>(
+    initialRelease?.status === "PUBLISHED"
+      ? githubReleaseUrl ??
+          `https://github.com/${repository.fullName}/releases/tag/${encodeURIComponent(initialRelease.tag)}`
+      : null,
+  );
   const [error, setError] = useState<string | null>(null);
   const [needsNewReview, setNeedsNewReview] = useState(false);
 
@@ -159,11 +168,19 @@ export default function GuidedReleaseReview({
   const input = useMemo<ReadinessInput>(
     () => ({
       githubRepoId: repository.githubRepoId,
-      releaseBranch: repository.defaultBranch,
-      releaseCommitSha: analysis.latestCommitSha,
-      proposedTag: tag,
+      releaseBranch: initialRelease?.releaseBranch ?? repository.defaultBranch,
+      releaseCommitSha: initialRelease?.targetCommitSha ?? analysis.latestCommitSha,
+      proposedTag: initialRelease?.tag ?? tag,
     }),
-    [analysis.latestCommitSha, repository.defaultBranch, repository.githubRepoId, tag],
+    [
+      analysis.latestCommitSha,
+      initialRelease?.releaseBranch,
+      initialRelease?.targetCommitSha,
+      initialRelease?.tag,
+      repository.defaultBranch,
+      repository.githubRepoId,
+      tag,
+    ],
   );
 
   useEffect(() => {
@@ -172,13 +189,30 @@ export default function GuidedReleaseReview({
     setReadiness(null);
     setAcknowledged(new Set());
     setConfirmed(false);
-    setRelease(null);
-    setPublishedUrl(null);
+    setRelease(initialRelease ?? null);
+    setPublishedUrl(
+      initialRelease?.status === "PUBLISHED"
+        ? githubReleaseUrl ??
+            `https://github.com/${repository.fullName}/releases/tag/${encodeURIComponent(initialRelease.tag)}`
+        : null,
+    );
     setError(null);
-    setNeedsNewReview(false);
+    setNeedsNewReview(
+      initialRelease?.status === "BLOCKED" || initialRelease?.status === "CANCELLED",
+    );
 
-    api
-      .getReadiness(input)
+    if (
+      initialRelease?.status === "PUBLISHED" ||
+      initialRelease?.status === "BLOCKED" ||
+      initialRelease?.status === "CANCELLED"
+    ) {
+      setChecking(false);
+      return () => {
+        active = false;
+      };
+    }
+
+    (initialRelease ? api.recheckReadiness(input) : api.getReadiness(input))
       .then((result) => {
         if (active) setReadiness(result);
       })
@@ -194,7 +228,7 @@ export default function GuidedReleaseReview({
     return () => {
       active = false;
     };
-  }, [analysis, input]);
+  }, [analysis, githubReleaseUrl, initialRelease, input, repository.fullName]);
 
   useEffect(() => {
     if (previousIntentFingerprint.current === intentFingerprint) return;
@@ -238,7 +272,10 @@ export default function GuidedReleaseReview({
       tag !== `v${version}` ||
       changelog.trim().length === 0 ||
       !confirmed ||
-      needsNewReview
+      needsNewReview ||
+      (initialRelease !== undefined &&
+        (analysis.latestCommitSha !== initialRelease.targetCommitSha ||
+          repository.defaultBranch !== initialRelease.releaseBranch))
     ) {
       return;
     }
@@ -336,7 +373,10 @@ export default function GuidedReleaseReview({
     confirmed &&
     !checking &&
     !publishing &&
-    !needsNewReview;
+    !needsNewReview &&
+    (initialRelease === undefined ||
+      (analysis.latestCommitSha === initialRelease.targetCommitSha &&
+        repository.defaultBranch === initialRelease.releaseBranch));
 
   return (
     <section
@@ -352,8 +392,9 @@ export default function GuidedReleaseReview({
             Review and publish
           </h2>
           <p className="mt-2 max-w-2xl text-sm text-slate-400">
-            ShipSafe checks the exact commit and tag below. The server repeats the safety checks
-            immediately before creating anything on GitHub.
+            {initialRelease
+              ? "This is the exact saved release intent. ShipSafe re-checks live readiness before any retry; you must confirm again."
+              : "ShipSafe checks the exact commit and tag below. The server repeats the safety checks immediately before creating anything on GitHub."}
           </p>
         </div>
         <button
@@ -386,6 +427,17 @@ export default function GuidedReleaseReview({
           <dd className="mt-1 break-all font-mono text-xs">{analysis.latestCommitSha}</dd>
         </div>
       </dl>
+
+      {initialRelease && (
+        <details className="mt-4 rounded-xl border border-slate-800 bg-slate-950/50 p-4">
+          <summary className="cursor-pointer text-sm font-semibold text-slate-200">
+            Original readiness snapshot
+          </summary>
+          <pre className="mt-3 max-h-72 overflow-auto whitespace-pre-wrap break-words text-xs text-slate-300">
+            {JSON.stringify(initialRelease.readinessSnapshot, null, 2)}
+          </pre>
+        </details>
+      )}
 
       <details className="mt-4 rounded-xl border border-slate-800 bg-slate-950/50 p-4">
         <summary className="cursor-pointer text-sm font-semibold text-slate-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400">
@@ -491,6 +543,19 @@ export default function GuidedReleaseReview({
         </div>
       )}
 
+      {initialRelease && (initialRelease.status === "BLOCKED" || initialRelease.status === "CANCELLED") && (
+        <p role="status" className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-100">
+          This saved attempt is {initialRelease.status.toLowerCase()} and cannot be resumed. Start a new analysis to create a new review.
+        </p>
+      )}
+
+      {initialRelease &&
+        analysis.latestCommitSha !== initialRelease.targetCommitSha && (
+          <p role="alert" className="mt-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-200">
+            The default branch has moved since this release was reviewed. The saved target will not be changed. Start a new analysis and review the new commit.
+          </p>
+        )}
+
       {release && release.status !== "PUBLISHED" && (
         <p className="mt-4 text-sm text-slate-400">
           Saved release attempt: <span className="font-mono">{release.id}</span> · Status:{" "}
@@ -542,6 +607,8 @@ export default function GuidedReleaseReview({
           >
             {publishing
               ? "Publishing safely..."
+              : initialRelease
+              ? "Retry saved release attempt"
               : release
                 ? "Retry publishing saved release"
                 : "Confirm and publish release"}
