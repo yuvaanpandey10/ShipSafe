@@ -128,10 +128,10 @@ export default function GuidedReleaseReview({
   const [release, setRelease] = useState<ReleaseDetail | null>(initialRelease ?? null);
   const [publishedUrl, setPublishedUrl] = useState<string | null>(
     initialRelease?.status === "PUBLISHED"
-      ? githubReleaseUrl ??
+      ? (githubReleaseUrl ??
           `https://github.com/${repository.fullName}/releases/tag/${encodeURIComponent(
-              initialRelease.tag,
-            )}`
+            initialRelease.tag,
+          )}`)
       : null,
   );
   const [error, setError] = useState<string | null>(null);
@@ -194,10 +194,10 @@ export default function GuidedReleaseReview({
     setRelease(initialRelease ?? null);
     setPublishedUrl(
       initialRelease?.status === "PUBLISHED"
-        ? githubReleaseUrl ??
+        ? (githubReleaseUrl ??
             `https://github.com/${repository.fullName}/releases/tag/${encodeURIComponent(
               initialRelease.tag,
-            )}`
+            )}`)
         : null,
     );
     setError(null);
@@ -562,16 +562,15 @@ export default function GuidedReleaseReview({
           </p>
         )}
 
-      {initialRelease &&
-        analysis.latestCommitSha !== initialRelease.targetCommitSha && (
-          <p
-            role="alert"
-            className="mt-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-200"
-          >
-            The default branch has moved since this release was reviewed. The saved target will not
-            be changed. Start a new analysis and review the new commit.
-          </p>
-        )}
+      {initialRelease && analysis.latestCommitSha !== initialRelease.targetCommitSha && (
+        <p
+          role="alert"
+          className="mt-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-200"
+        >
+          The default branch has moved since this release was reviewed. The saved target will not be
+          changed. Start a new analysis and review the new commit.
+        </p>
+      )}
 
       {release && release.status !== "PUBLISHED" && (
         <p className="mt-4 text-sm text-slate-400">
@@ -625,10 +624,10 @@ export default function GuidedReleaseReview({
             {publishing
               ? "Publishing safely..."
               : initialRelease
-              ? "Retry saved release attempt"
-              : release
-                ? "Retry publishing saved release"
-                : "Confirm and publish release"}
+                ? "Retry saved release attempt"
+                : release
+                  ? "Retry publishing saved release"
+                  : "Confirm and publish release"}
           </button>
           <p className="mt-2 text-xs text-slate-500">
             {readiness?.summary.canPublish === false
