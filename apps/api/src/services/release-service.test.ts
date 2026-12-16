@@ -79,8 +79,7 @@ function setup(initial: ReleaseRecord[] = []) {
         .filter((item) => item.ownerUserId === query.ownerUserId)
         .filter(
           (item) =>
-            query.githubRepoId === undefined ||
-            item.repository.githubRepoId === query.githubRepoId,
+            query.githubRepoId === undefined || item.repository.githubRepoId === query.githubRepoId,
         )
         .filter(
           (item) =>
@@ -91,8 +90,7 @@ function setup(initial: ReleaseRecord[] = []) {
         )
         .sort(
           (left, right) =>
-            right.createdAt.getTime() - left.createdAt.getTime() ||
-            right.id.localeCompare(left.id),
+            right.createdAt.getTime() - left.createdAt.getTime() || right.id.localeCompare(left.id),
         )
         .slice(0, query.take);
     },
@@ -223,8 +221,9 @@ describe("release service", () => {
 
   it("rejects a cursor that is not owned by the signed-in user", async () => {
     const { service } = setup([record({ id: "private-release", ownerUserId: otherUser.id })]);
-    await expect(service.list(user, { limit: 10, cursor: "private-release" }))
-      .rejects.toMatchObject({ code: "invalid_cursor" });
+    await expect(
+      service.list(user, { limit: 10, cursor: "private-release" }),
+    ).rejects.toMatchObject({ code: "invalid_cursor" });
   });
 
   it("allows review to publishing and passes an owner-scoped compare-and-set", async () => {
