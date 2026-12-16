@@ -126,7 +126,10 @@ function setup(
     releases: releaseService,
     readiness,
     tokens: { findEncryptedToken: vi.fn(async () => "encrypted") },
-    selections: { listSelectedIds: vi.fn(async () => new Set([456n])) },
+    selections: {
+      listSelectedIds: vi.fn(async () => new Set([456n])),
+      save: vi.fn(async () => undefined),
+    },
     cipher: { decrypt: vi.fn(() => "access-token") },
     githubFor: vi.fn(() => github),
   });
