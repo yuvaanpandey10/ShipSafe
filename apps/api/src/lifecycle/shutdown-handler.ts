@@ -81,7 +81,6 @@ export function createShutdownHandler(
         server.closeAllConnections();
         setExitCode(1);
         if (!resourcesCloseAttempted) {
-          resourcesCloseAttempted = true;
           try {
             await runtime.closeResources();
           } catch (cleanupError) {
