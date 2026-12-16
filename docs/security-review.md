@@ -126,9 +126,22 @@ There is no checked-in Dockerfile, production reverse-proxy configuration, infra
 | Release idempotency and partial-failure recovery | Implemented and covered by service/API tests                                                                   |
 | Secret-safe error handling                       | Implemented in configuration and HTTP error paths; operators must still protect logs                           |
 | Monitoring and incident response                 | Must be provided by the deployment operator                                                                    |
-| Dependency audit and penetration test            | Full dependency audit is tracked separately; no independent penetration test is established by this review     |
+| Dependency audit and penetration test            | Full workspace audit on 2026-12-16 found no known vulnerabilities; Dependabot alert review remains pending; no independent penetration test is established |
 
-## 5. Pre-deployment gates
+
+## 5. Dependency audit evidence
+
+The committed workspace lockfile was audited on 2026-12-16 using pnpm 12.29.0:
+
+- Command: `pnpm audit --audit-level=low` (workspace lockfile, including production, development, and transitive dependencies).
+- Result: **No known vulnerabilities found.**
+- Audited main commit: `6d58e489837b101966395685162f4d4fe58fc617`.
+- CI run: [Verify run #231](https://github.com/yuvaanpandey10/ShipSafe/actions/runs/49812539191); dependency audit, formatting, lint, Prisma generation and validation, typecheck, build, tests, and browser E2E all passed.
+- The root `pnpm-workspace.yaml` override maps `effect@3.20.0` to `3.22.1`; the committed lockfile resolves `effect@3.22.1`, with no `effect@3.20.0` package snapshot remaining.
+
+The GitHub Dependabot alerts view was not accessible through the current repository connection, so alert-by-alert review remains outstanding and must not be inferred from the package-manager audit. This audit is registry-advisory evidence, not an independent penetration test or security certification.
+
+## 6. Pre-deployment gates
 
 Do not represent the service as production-ready until the following are completed and verified:
 
@@ -144,7 +157,7 @@ Do not represent the service as production-ready until the following are complet
 - [ ] Perform a production-like smoke test using a dedicated GitHub test account and repository.
 - [ ] Review this document after material authentication, authorization, persistence, or publish-flow changes.
 
-## 6. Review conclusion
+## 7. Review conclusion
 
 The implementation has a sound set of core safeguards for its current public-repository MVP, particularly around credential handling, owner-scoped release data, explicit server-validated publishing, CSRF origin checks, selected authenticated API rate limits, key rotation support, and single-process graceful shutdown.
 
