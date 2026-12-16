@@ -3,7 +3,6 @@ import type { TokenRepository } from "../data/token-repository.js";
 import type { UserProfile } from "../data/user-repository.js";
 import type { ReleaseRecord } from "../data/release-repository.js";
 import type { GitHubClient } from "../integrations/github/github-client.js";
-import { GitHubApiError } from "../integrations/github/github-client.js";
 import { TokenDecryptionError, type TokenCipher } from "../security/token-cipher.js";
 import { ReadinessServiceError, type ReadinessService } from "./readiness-service.js";
 import { ReleaseServiceError, type ReleaseService } from "./release-service.js";
