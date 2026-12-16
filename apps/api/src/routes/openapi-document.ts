@@ -253,7 +253,10 @@ export function buildOpenApiDocument(): OpenApiDocument {
             content: { "application/json": { schema: ref("PublishReleaseRequest") } },
           },
           responses: {
-            "200": { description: "Published or safely recovered release.", ...jsonContent("Release") },
+            "200": {
+              description: "Published or safely recovered release.",
+              ...jsonContent("Release"),
+            },
             "400": errorResponse("Invalid body or missing confirmation."),
             "401": unauthorized,
             "404": errorResponse("Release or selected repository not found."),
