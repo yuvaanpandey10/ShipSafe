@@ -113,7 +113,7 @@ There is no checked-in Dockerfile, production reverse-proxy configuration, infra
 | CORS                                             | No CORS middleware is configured; keep deployment same-origin                            |
 | Rate limiting                                    | Partial; auth per-IP and selected expensive API routes per-user; process-local           |
 | Multi-instance behavior                          | Not supported                                                                            |
-| Encryption key lifecycle and rotation            | Encryption implemented; safe rotation workflow absent                                    |
+| Encryption key lifecycle and rotation            | Versioned key IDs, explicit legacy-v1 key, bounded idempotent rotation, conditional updates; operator execution and key retention remain required |
 | Backup/key recovery                              | Operational procedure documented; no automated backup/key recovery system                |
 | Owner-scoped data access                         | Implemented in release queries and reinforced by composite database relation             |
 | Release idempotency and partial-failure recovery | Implemented and covered by service/API tests                                             |
@@ -128,7 +128,7 @@ Do not represent the service as production-ready until the following are complet
 - [x] Implement and test explicit Origin/CSRF protection for cookie-authenticated writes (PR #97 merged; CI passed).
 - [x] Define and test per-user abuse limits for expensive authenticated API operations.
 - [ ] Define a shared rate-limit store and scaling-safe strategy before multi-instance deployment.
-- [ ] Implement a safe encryption-key rotation or reauthorization procedure.
+- [x] Implement a safe encryption-key rotation procedure with versioned key IDs, bounded re-encryption, and compare-and-set updates (operator execution and verification remain deployment tasks).
 - [ ] Implement graceful shutdown and deployment draining.
 - [ ] Provision a production host and verify same-origin HTTPS routing.
 - [ ] Provision PostgreSQL backups and complete a restore drill.
