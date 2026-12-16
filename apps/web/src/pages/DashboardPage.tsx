@@ -144,7 +144,12 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
           </a>
 
           <div className="flex items-center gap-4">
-            <a href="#release-history" className="text-sm text-cyan-300 underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400">Release history</a>
+            <a
+              href="#release-history"
+              className="text-sm text-cyan-300 underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400"
+            >
+              Release history
+            </a>
             <div className="hidden text-right sm:block">
               <p className="text-sm font-medium">{user.username}</p>
               <p className="text-xs text-slate-500">Connected with GitHub</p>
