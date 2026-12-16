@@ -283,9 +283,7 @@ export default function GuidedReleaseReview({
           "tag_conflict",
           "release_conflict",
           "invalid_release_state",
-        ].includes(
-          cause.code ?? "",
-        )
+        ].includes(cause.code ?? "")
       ) {
         setNeedsNewReview(true);
       }
@@ -296,9 +294,9 @@ export default function GuidedReleaseReview({
     }
   }
 
-  const requiredWarnings = readiness?.checks.filter(
-    (check) => check.status === "warn" && check.acknowledgmentRequired,
-  ) ?? [];
+  const requiredWarnings =
+    readiness?.checks.filter((check) => check.status === "warn" && check.acknowledgmentRequired) ??
+    [];
   const allWarningsAcknowledged = requiredWarnings.every((check) => acknowledged.has(check.id));
   const versionIsConsistent = version.trim().length > 0 && tag === `v${version}`;
   const canPublish =
@@ -339,9 +337,7 @@ export default function GuidedReleaseReview({
         </button>
       </div>
 
-      <dl
-        className="mt-5 grid gap-4 rounded-xl border border-slate-800 bg-slate-950/70 p-4 text-sm sm:grid-cols-2"
-      >
+      <dl className="mt-5 grid gap-4 rounded-xl border border-slate-800 bg-slate-950/70 p-4 text-sm sm:grid-cols-2">
         <div>
           <dt className="text-slate-500">Repository</dt>
           <dd className="mt-1 break-words font-medium">{repository.fullName}</dd>
@@ -363,14 +359,10 @@ export default function GuidedReleaseReview({
       </dl>
 
       <details className="mt-4 rounded-xl border border-slate-800 bg-slate-950/50 p-4">
-        <summary
-          className="cursor-pointer text-sm font-semibold text-slate-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400"
-        >
+        <summary className="cursor-pointer text-sm font-semibold text-slate-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400">
           Review release notes
         </summary>
-        <pre
-          className="mt-3 max-h-72 overflow-auto whitespace-pre-wrap break-words text-xs text-slate-300"
-        >
+        <pre className="mt-3 max-h-72 overflow-auto whitespace-pre-wrap break-words text-xs text-slate-300">
           {changelog}
         </pre>
       </details>
@@ -394,10 +386,7 @@ export default function GuidedReleaseReview({
           </div>
           <ul className="mt-3 space-y-2">
             {readiness.checks.map((check) => (
-              <li
-                key={check.id}
-                className="rounded-lg border border-slate-800 bg-slate-950/70 p-3"
-              >
+              <li key={check.id} className="rounded-lg border border-slate-800 bg-slate-950/70 p-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <span
                     className={
@@ -445,9 +434,7 @@ export default function GuidedReleaseReview({
                       disabled={publishing}
                       className="mt-1 h-4 w-4 shrink-0 accent-amber-400"
                     />
-                    <span>
-                      I understand and accept: {check.message}
-                    </span>
+                    <span>I understand and accept: {check.message}</span>
                   </label>
                 ))}
               </div>
@@ -471,8 +458,8 @@ export default function GuidedReleaseReview({
 
       {release && release.status !== "PUBLISHED" && (
         <p className="mt-4 text-sm text-slate-400">
-          Saved release attempt: <span className="font-mono">{release.id}</span> · Status: {release.status}.
-          Retrying reuses this saved release intent.
+          Saved release attempt: <span className="font-mono">{release.id}</span> · Status:{" "}
+          {release.status}. Retrying reuses this saved release intent.
         </p>
       )}
 
@@ -495,7 +482,8 @@ export default function GuidedReleaseReview({
         <>
           {needsNewReview && (
             <p className="mt-4 text-sm text-amber-200">
-              This review can no longer be published safely. Re-analyze the repository to start a new review.
+              This review can no longer be published safely. Re-analyze the repository to start a
+              new review.
             </p>
           )}
           <label className="mt-5 flex items-start gap-3 text-sm text-slate-200">
