@@ -1,4 +1,4 @@
-﻿import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { buildOpenApiDocument, type OpenApiDocument } from "./openapi-document.js";
 
 function operationsOf(doc: OpenApiDocument): string[] {
@@ -24,6 +24,9 @@ describe("buildOpenApiDocument", () => {
       "GET /api/me",
       "GET /api/repositories",
       "POST /api/repositories/select",
+      "POST /api/releases",
+      "GET /api/releases/{releaseId}",
+
       "GET /api/commits",
       "POST /api/changelog",
       "POST /api/version-proposal",
@@ -43,6 +46,9 @@ describe("buildOpenApiDocument", () => {
       "/api/me": { get: { security: secured } },
       "/api/repositories": { get: { security: secured } },
       "/api/repositories/select": { post: { security: secured } },
+      "/api/releases": { post: { security: secured } },
+      "/api/releases/{releaseId}": { get: { security: secured } },
+
       "/api/changelog": { post: { security: secured } },
       "/api/version-proposal": { post: { security: secured } },
       "/api/version-proposal/validate": { post: { security: secured } },

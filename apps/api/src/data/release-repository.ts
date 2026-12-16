@@ -1,0 +1,126 @@
+import type { Release as PrismaRelease, Prisma } from "../generated/prisma/client.js";
+import type { PrismaClient } from "./prisma-client.js";
+import type { ReleaseStatus } from "../domain/release-lifecycle.js";
+
+export interface CreateReleaseRecordInput {
+  readonly ownerUserId: string;
+  readonly githubRepoId: bigint;
+  readonly idempotencyKey: string;
+  readonly releaseBranch: string;
+  readonly targetCommitSha: string;
+  readonly version: string;
+  readonly tag: string;
+  readonly changelog: string;
+  readonly readinessSnapshot: Readonly<Record<string, unknown>>;
+}
+
+export type ReleaseRecord = PrismaRelease & {
+  readonly repository: { readonly githubRepoId: bigint };
+};
+
+export interface TransitionReleaseRecordInput {
+  readonly id: string;
+  readonly ownerUserId: string;
+  readonly currentStatus: ReleaseStatus;
+  readonly nextStatus: ReleaseStatus;
+  readonly failureStage?: string | null;
+  readonly failureCode?: string | null;
+}
+
+export interface ReleaseRepository {
+  findOwned(id: string, ownerUserId: string): Promise<ReleaseRecord | null>;
+  findByIdempotencyKey(ownerUserId: string, idempotencyKey: string): Promise<ReleaseRecord | null>;
+  create(input: CreateReleaseRecordInput): Promise<ReleaseRecord | null>;
+  transition(input: TransitionReleaseRecordInput): Promise<ReleaseRecord | null>;
+}
+
+const releaseInclude = {
+  repository: { select: { githubRepoId: true } },
+} as const;
+
+export function createReleaseRepository(prisma: PrismaClient): ReleaseRepository {
+  return {
+    findOwned(id, ownerUserId) {
+      return prisma.release.findFirst({
+        where: { id, ownerUserId },
+        include: releaseInclude,
+      }) as Promise<ReleaseRecord | null>;
+    },
+
+    findByIdempotencyKey(ownerUserId, idempotencyKey) {
+      return prisma.release.findFirst({
+        where: { ownerUserId, idempotencyKey },
+        include: releaseInclude,
+      }) as Promise<ReleaseRecord | null>;
+    },
+
+    async create(input) {
+      const repository = await prisma.repository.findFirst({
+        where: {
+          ownerUserId: input.ownerUserId,
+          githubRepoId: input.githubRepoId,
+        },
+        select: { id: true },
+      });
+
+      if (repository === null) return null;
+
+      return prisma.release.create({
+        data: {
+          ownerUserId: input.ownerUserId,
+          repositoryId: repository.id,
+          idempotencyKey: input.idempotencyKey,
+          releaseBranch: input.releaseBranch,
+          targetCommitSha: input.targetCommitSha,
+          version: input.version,
+          tag: input.tag,
+          changelog: input.changelog,
+          readinessSnapshot: input.readinessSnapshot as Prisma.InputJsonValue,
+        },
+        include: releaseInclude,
+      }) as Promise<ReleaseRecord>;
+    },
+
+    async transition(input) {
+      const data: Prisma.ReleaseUpdateManyMutationInput = {
+        status: input.nextStatus,
+      };
+
+      if (input.currentStatus === "REVIEW" && input.nextStatus === "PUBLISHING") {
+        data.confirmedAt = new Date();
+      }
+
+      if (input.nextStatus === "TAG_CREATED") {
+        data.tagCreatedAt = new Date();
+        data.failureStage = null;
+        data.failureCode = null;
+      } else if (input.nextStatus === "PUBLISHED") {
+        data.publishedAt = new Date();
+        data.failureStage = null;
+        data.failureCode = null;
+      } else if (input.nextStatus === "FAILED") {
+        data.failureStage = input.failureStage ?? null;
+        data.failureCode = input.failureCode ?? null;
+      } else if (input.currentStatus === "FAILED") {
+        data.failureStage = null;
+        data.failureCode = null;
+      }
+
+      const changed = await prisma.release.updateMany({
+        where: {
+          id: input.id,
+          ownerUserId: input.ownerUserId,
+          status: input.currentStatus,
+        },
+        data,
+      });
+
+      if (changed.count !== 1) return null;
+
+      return prisma.release.findFirst({
+        where: { id: input.id, ownerUserId: input.ownerUserId },
+        include: releaseInclude,
+      }) as Promise<ReleaseRecord | null>;
+    },
+  };
+}

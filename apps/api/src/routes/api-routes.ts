@@ -13,12 +13,16 @@ import {
   type RepositoryService,
 } from "../services/repository-service.js";
 import type { SessionService } from "../services/session-service.js";
+import { InvalidReleaseTransitionError } from "../domain/release-lifecycle.js";
+import { ReleaseServiceError, type ReleaseService } from "../services/release-service.js";
 import {
   meResponseSchema,
   repositoryItemSchema,
   repositoryListQuerySchema,
   repositoryListResponseSchema,
   selectRepositoryBodySchema,
+  createReleaseBodySchema,
+  releaseResponseSchema,
 } from "./api-schemas.js";
 import { sendError } from "./http-errors.js";
 import { getAuth, requireAuth } from "./require-auth.js";
@@ -27,6 +31,7 @@ export interface ApiRouterDeps {
   readonly sessionService: SessionService;
   readonly repositoryService: RepositoryService;
   readonly commitHistoryService?: CommitHistoryService;
+  readonly releaseService?: ReleaseService;
 }
 
 interface MappedError {
@@ -101,6 +106,47 @@ function toWireItem(item: RepositoryListItem): unknown {
     defaultBranch: item.defaultBranch,
     selected: item.selected,
   };
+}
+
+function toReleaseResponse(release: import("../data/release-repository.js").ReleaseRecord) {
+  return releaseResponseSchema.parse({
+    id: release.id,
+    githubRepoId: release.repository.githubRepoId.toString(),
+    status: release.status,
+    releaseBranch: release.releaseBranch,
+    targetCommitSha: release.targetCommitSha,
+    version: release.version,
+    tag: release.tag,
+    changelog: release.changelog,
+    readinessSnapshot: release.readinessSnapshot,
+    createdAt: release.createdAt.toISOString(),
+    updatedAt: release.updatedAt.toISOString(),
+    confirmedAt: release.confirmedAt?.toISOString() ?? null,
+    tagCreatedAt: release.tagCreatedAt?.toISOString() ?? null,
+    publishedAt: release.publishedAt?.toISOString() ?? null,
+    failureStage: release.failureStage,
+    failureCode: release.failureCode,
+  });
+}
+
+function failReleaseRequest(error: unknown, res: Response, next: NextFunction): void {
+  if (error instanceof ReleaseServiceError) {
+    switch (error.code) {
+      case "repository_not_selected":
+      case "release_not_found":
+        sendError(res, 404, error.code, "The requested release or repository was not found.");
+        return;
+      case "idempotency_conflict":
+      case "transition_conflict":
+        sendError(res, 409, error.code, "The release request conflicts with its saved state.");
+        return;
+    }
+  }
+  if (error instanceof InvalidReleaseTransitionError) {
+    sendError(res, 409, "invalid_transition", "That release status transition is not allowed.");
+    return;
+  }
+  next(error);
 }
 
 export function createApiRouter(deps: ApiRouterDeps): Router {
@@ -193,6 +239,43 @@ export function createApiRouter(deps: ApiRouterDeps): Router {
       version: body.data.version,
       tag: error === null ? `v${body.data.version}` : null,
     });
+  });
+
+  // Release records are persisted review intents only. No GitHub writes occur here.
+  router.post("/releases", async (req, res, next) => {
+    if (!deps.releaseService) {
+      sendError(res, 503, "unavailable", "Release management is unavailable.");
+      return;
+    }
+    const body = createReleaseBodySchema.safeParse(req.body);
+    if (!body.success) {
+      sendError(res, 400, "invalid_body", "Provide a valid release review snapshot.");
+      return;
+    }
+    try {
+      const { user } = getAuth(res);
+      const release = await deps.releaseService.createDraft(user, {
+        ...body.data,
+        githubRepoId: BigInt(body.data.githubRepoId),
+      });
+      res.status(201).json(toReleaseResponse(release));
+    } catch (error) {
+      failReleaseRequest(error, res, next);
+    }
+  });
+
+  router.get("/releases/:releaseId", async (req, res, next) => {
+    if (!deps.releaseService) {
+      sendError(res, 503, "unavailable", "Release management is unavailable.");
+      return;
+    }
+    try {
+      const { user } = getAuth(res);
+      const release = await deps.releaseService.get(user, req.params.releaseId ?? "");
+      res.json(toReleaseResponse(release));
+    } catch (error) {
+      failReleaseRequest(error, res, next);
+    }
   });
 
   router.get("/me", (_req, res) => {

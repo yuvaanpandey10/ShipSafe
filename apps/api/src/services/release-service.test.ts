@@ -1,0 +1,239 @@
+import { describe, expect, it } from "vitest";
+import type {
+  CreateReleaseRecordInput,
+  ReleaseRecord,
+  ReleaseRepository,
+  TransitionReleaseRecordInput,
+} from "../data/release-repository.js";
+import type { UserProfile } from "../data/user-repository.js";
+import type { ReleaseStatus } from "../domain/release-lifecycle.js";
+import { ReleaseServiceError, createReleaseService } from "./release-service.js";
+
+const user: UserProfile = {
+  id: "user-1",
+  githubId: 123n,
+  username: "octocat",
+  avatarUrl: "https://example.test/avatar.png",
+};
+
+const otherUser: UserProfile = { ...user, id: "user-2", username: "other" };
+
+const input = {
+  githubRepoId: 456n,
+  idempotencyKey: "request-unique-1",
+  releaseBranch: "main",
+  targetCommitSha: "a".repeat(40),
+  version: "1.2.3",
+  tag: "v1.2.3",
+  changelog: "## Features\n\n- Add a thing",
+  readinessSnapshot: { summary: { canPublish: true }, checks: [] },
+};
+
+function record(
+  overrides: Partial<{
+    id: string;
+    ownerUserId: string;
+    status: ReleaseStatus;
+    tagCreatedAt: Date | null;
+    publishedAt: Date | null;
+    input: typeof input;
+  }> = {},
+): ReleaseRecord {
+  const data = overrides.input ?? input;
+  return {
+    id: overrides.id ?? "release-1",
+    ownerUserId: overrides.ownerUserId ?? user.id,
+    repositoryId: "repository-1",
+    status: overrides.status ?? "REVIEW",
+    idempotencyKey: data.idempotencyKey,
+    releaseBranch: data.releaseBranch,
+    targetCommitSha: data.targetCommitSha,
+    version: data.version,
+    tag: data.tag,
+    changelog: data.changelog,
+    readinessSnapshot: data.readinessSnapshot,
+    confirmedAt: null,
+    tagCreatedAt: overrides.tagCreatedAt ?? null,
+    publishedAt: overrides.publishedAt ?? null,
+    failureStage: null,
+    failureCode: null,
+    createdAt: new Date("2026-01-01T00:00:00Z"),
+    updatedAt: new Date("2026-01-01T00:00:00Z"),
+    repository: { githubRepoId: data.githubRepoId },
+  } as unknown as ReleaseRecord;
+}
+
+function setup(initial: ReleaseRecord[] = []) {
+  const rows = new Map(initial.map((item) => [item.id, item]));
+  const calls: TransitionReleaseRecordInput[] = [];
+  let createResult: ReleaseRecord | null = null;
+  let forceTransitionConflict = false;
+
+  const repository: ReleaseRepository = {
+    async findOwned(id, ownerUserId) {
+      const item = rows.get(id);
+      return item?.ownerUserId === ownerUserId ? item : null;
+    },
+    async findByIdempotencyKey(ownerUserId, key) {
+      return (
+        [...rows.values()].find(
+          (item) => item.ownerUserId === ownerUserId && item.idempotencyKey === key,
+        ) ?? null
+      );
+    },
+    async create(value: CreateReleaseRecordInput) {
+      if (createResult !== null) return createResult;
+      const item = record({
+        input: { ...value, readinessSnapshot: JSON.parse(JSON.stringify(value.readinessSnapshot)) },
+      });
+      rows.set(item.id, item);
+      createResult = item;
+      return item;
+    },
+    async transition(value) {
+      calls.push(value);
+      if (forceTransitionConflict) return null;
+      const item = rows.get(value.id);
+      if (
+        item === undefined ||
+        item.ownerUserId !== value.ownerUserId ||
+        item.status !== value.currentStatus
+      )
+        return null;
+
+      const updated = {
+        ...item,
+        status: value.nextStatus,
+        tagCreatedAt: value.nextStatus === "TAG_CREATED" ? new Date() : item.tagCreatedAt,
+        publishedAt: value.nextStatus === "PUBLISHED" ? new Date() : item.publishedAt,
+        failureStage: value.nextStatus === "FAILED" ? (value.failureStage ?? null) : null,
+        failureCode: value.nextStatus === "FAILED" ? (value.failureCode ?? null) : null,
+      } as ReleaseRecord;
+      rows.set(item.id, updated);
+      return updated;
+    },
+  };
+
+  return {
+    service: createReleaseService({ releases: repository }),
+    rows,
+    calls,
+    setTransitionConflict(value: boolean) {
+      forceTransitionConflict = value;
+    },
+  };
+}
+
+describe("release service", () => {
+  it("creates a review draft with the immutable review snapshot", async () => {
+    const { service } = setup();
+
+    const created = await service.createDraft(user, input);
+
+    expect(created.status).toBe("REVIEW");
+    expect(created.tag).toBe("v1.2.3");
+    expect(created.readinessSnapshot).toEqual(input.readinessSnapshot);
+    expect(created.ownerUserId).toBe(user.id);
+  });
+
+  it("returns the existing draft when a repeated snapshot has different object key order", async () => {
+    const { service } = setup();
+
+    const first = await service.createDraft(user, input);
+    const second = await service.createDraft(user, {
+      ...input,
+      readinessSnapshot: { checks: [], summary: { canPublish: true } },
+    });
+
+    expect(second.id).toBe(first.id);
+  });
+
+  it("returns the existing draft for a repeated idempotency key and identical intent", async () => {
+    const { service } = setup();
+
+    const first = await service.createDraft(user, input);
+    const second = await service.createDraft(user, input);
+
+    expect(second.id).toBe(first.id);
+  });
+
+  it("rejects reuse of an idempotency key for different intent", async () => {
+    const { service } = setup();
+    await service.createDraft(user, input);
+
+    await expect(
+      service.createDraft(user, { ...input, version: "1.2.4", tag: "v1.2.4" }),
+    ).rejects.toMatchObject<Partial<ReleaseServiceError>>({
+      code: "idempotency_conflict",
+    });
+  });
+
+  it("does not expose another user's release", async () => {
+    const { service } = setup([record()]);
+
+    await expect(service.get(otherUser, "release-1")).rejects.toMatchObject({
+      code: "release_not_found",
+    });
+  });
+
+  it("allows review to publishing and passes an owner-scoped compare-and-set", async () => {
+    const { service, calls } = setup([record()]);
+
+    const updated = await service.transition(user, "release-1", "PUBLISHING");
+
+    expect(updated.status).toBe("PUBLISHING");
+    expect(calls).toEqual([
+      {
+        id: "release-1",
+        ownerUserId: user.id,
+        currentStatus: "REVIEW",
+        nextStatus: "PUBLISHING",
+        failureStage: null,
+        failureCode: null,
+      },
+    ]);
+  });
+
+  it("allows retry after failure to resume at publishing before a tag exists", async () => {
+    const { service } = setup([record({ status: "FAILED", tagCreatedAt: null })]);
+
+    const updated = await service.transition(user, "release-1", "PUBLISHING");
+
+    expect(updated.status).toBe("PUBLISHING");
+  });
+
+  it("allows retry after failure to resume after tag creation when checkpoint exists", async () => {
+    const { service } = setup([
+      record({ status: "FAILED", tagCreatedAt: new Date("2026-01-02T00:00:00Z") }),
+    ]);
+
+    const updated = await service.transition(user, "release-1", "TAG_CREATED");
+
+    expect(updated.status).toBe("TAG_CREATED");
+  });
+
+  it("rejects skipping the tag-created checkpoint", async () => {
+    const { service } = setup([record({ status: "PUBLISHING" })]);
+
+    await expect(service.transition(user, "release-1", "PUBLISHED")).rejects.toMatchObject({
+      name: "InvalidReleaseTransitionError",
+    });
+  });
+
+  it("rejects terminal-state transitions", async () => {
+    const { service } = setup([record({ status: "PUBLISHED" })]);
+
+    await expect(service.transition(user, "release-1", "FAILED")).rejects.toMatchObject({
+      name: "InvalidReleaseTransitionError",
+    });
+  });
+
+  it("reports a conflict when another request changes the status concurrently", async () => {
+    const setupResult = setup([record()]);
+    setupResult.setTransitionConflict(true);
+
+    await expect(
+      setupResult.service.transition(user, "release-1", "PUBLISHING"),
+    ).rejects.toMatchObject({ code: "transition_conflict" });
+  });
+});

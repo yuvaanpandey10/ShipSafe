@@ -1,10 +1,12 @@
-﻿import { z } from "zod";
+import { z } from "zod";
 import {
   meResponseSchema,
   repositoryItemSchema,
   repositoryListQuerySchema,
   repositoryListResponseSchema,
   selectRepositoryBodySchema,
+  createReleaseBodySchema,
+  releaseResponseSchema,
 } from "./api-schemas.js";
 import { SESSION_COOKIE } from "./cookies.js";
 import {
@@ -215,6 +217,42 @@ export function buildOpenApiDocument(): OpenApiDocument {
           },
         },
       },
+      "/api/releases": {
+        post: {
+          tags: ["Releases"],
+          summary: "Create an idempotent release review draft",
+          description:
+            "Persists the reviewed release intent and readiness snapshot. Does not create a Git tag or GitHub Release.",
+          security: signedIn,
+          requestBody: {
+            required: true,
+            content: { "application/json": { schema: ref("CreateReleaseRequest") } },
+          },
+          responses: {
+            "201": { description: "Saved release draft.", ...jsonContent("Release") },
+            "400": errorResponse("Invalid release review snapshot."),
+            "401": unauthorized,
+            "404": errorResponse("Repository is not selected."),
+            "409": errorResponse("Idempotency key conflicts with an existing release."),
+          },
+        },
+      },
+      "/api/releases/{releaseId}": {
+        get: {
+          tags: ["Releases"],
+          summary: "Get an owned release draft",
+          security: signedIn,
+          parameters: [
+            { name: "releaseId", in: "path", required: true, schema: { type: "string" } },
+          ],
+          responses: {
+            "200": { description: "Saved release draft.", ...jsonContent("Release") },
+            "401": unauthorized,
+            "404": errorResponse("Release not found."),
+          },
+        },
+      },
+
       "/api/changelog": {
         post: {
           tags: ["Commits"],
@@ -398,6 +436,9 @@ export function buildOpenApiDocument(): OpenApiDocument {
         RepositoryItem: jsonSchemaOf(repositoryItemSchema),
         RepositoryList: jsonSchemaOf(repositoryListResponseSchema),
         SelectRepositoryRequest: jsonSchemaOf(selectRepositoryBodySchema),
+        CreateReleaseRequest: jsonSchemaOf(createReleaseBodySchema),
+
+        Release: jsonSchemaOf(releaseResponseSchema),
         ReadinessRequest: jsonSchemaOf(readinessInputSchema),
         ReadinessResult: jsonSchemaOf(readinessResponseSchema),
         ApiError: jsonSchemaOf(apiErrorSchema),
