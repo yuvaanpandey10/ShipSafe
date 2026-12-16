@@ -84,7 +84,7 @@ function setup(options: {
   const github = {
     getBranchHead: vi.fn(async () => options.branchHead ?? commitSha),
     getTagCommit: vi.fn(async () => tagCommit),
-    createAnnotatedTag: vi.fn(async (_owner, _repo, _tag, _message, target) => {
+    createAnnotatedTag: vi.fn(async (_owner: string, _repo: string, _tag: string, _message: string, target: string) => {
       tagCommit = target;
     }),
     getReleaseByTag: vi.fn(async () => remoteRelease),
@@ -178,7 +178,7 @@ describe("guided publish service", () => {
 
     await expect(
       service.publish(user, "release-1", { confirmed: true, acknowledgedWarningIds: [] }),
-    ).rejects.toMatchObject<Partial<PublishReleaseServiceError>>({ code: "readiness_blocked" });
+    ).rejects.toMatchObject<Partial<PublishReleaseServiceError>>({ code: "branch_moved" });
     expect(github.createAnnotatedTag).not.toHaveBeenCalled();
     expect(github.createRelease).not.toHaveBeenCalled();
     expect(releaseService.transition).toHaveBeenCalledWith(user, "release-1", "BLOCKED", undefined);
