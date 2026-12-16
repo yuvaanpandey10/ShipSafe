@@ -44,6 +44,7 @@ export function createShutdownHandler(
       server.closeIdleConnections();
 
       let timeout: NodeJS.Timeout | undefined;
+      let resourcesCloseAttempted = false;
       const deadline = new Promise<"timeout">((resolve) => {
         timeout = setTimeout(() => resolve("timeout"), timeoutMs);
       });
@@ -63,6 +64,7 @@ export function createShutdownHandler(
           setExitCode(1);
         }
 
+        resourcesCloseAttempted = true;
         await runtime.closeResources();
         logger.info(
           result === "drained"
@@ -76,12 +78,15 @@ export function createShutdownHandler(
         );
         server.closeAllConnections();
         setExitCode(1);
-        try {
-          await runtime.closeResources();
-        } catch (cleanupError) {
-          logger.error(
-            `API resource cleanup failed: ${cleanupError instanceof Error ? cleanupError.name : "UnknownError"}`,
-          );
+        if (!resourcesCloseAttempted) {
+          resourcesCloseAttempted = true;
+          try {
+            await runtime.closeResources();
+          } catch (cleanupError) {
+            logger.error(
+              `API resource cleanup failed: ${cleanupError instanceof Error ? cleanupError.name : "UnknownError"}`,
+            );
+          }
         }
       }
     })();
