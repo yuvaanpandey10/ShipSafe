@@ -319,14 +319,18 @@ export default function GuidedReleaseReview({
     }
   }
 
+  const requiredWarningIds = readiness?.summary.acknowledgmentRequiredWarnings ?? [];
   const requiredWarnings =
-    readiness?.checks.filter((check) => check.status === "warn" && check.acknowledgmentRequired) ??
-    [];
-  const allWarningsAcknowledged = requiredWarnings.every((check) => acknowledged.has(check.id));
+    readiness?.checks.filter((check) => requiredWarningIds.includes(check.id)) ?? [];
+  const allWarningsAcknowledged = requiredWarningIds.every((id) => acknowledged.has(id));
+  const warningDetailsMissing = requiredWarningIds.some(
+    (id) => !readiness?.checks.some((check) => check.id === id),
+  );
   const versionIsConsistent = version.trim().length > 0 && tag === `v${version}`;
   const canPublish =
     readiness?.summary.canPublish === true &&
     allWarningsAcknowledged &&
+    !warningDetailsMissing &&
     versionIsConsistent &&
     changelog.trim().length > 0 &&
     confirmed &&
@@ -436,6 +440,12 @@ export default function GuidedReleaseReview({
               </li>
             ))}
           </ul>
+
+          {warningDetailsMissing && (
+            <p role="alert" className="mt-4 text-sm text-red-200">
+              A required warning could not be displayed. Re-check readiness before continuing.
+            </p>
+          )}
 
           {requiredWarnings.length > 0 && (
             <fieldset className="mt-5 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4">
