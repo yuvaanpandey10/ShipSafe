@@ -236,4 +236,57 @@ describe("guided publish service", () => {
     expect(github.createAnnotatedTag).not.toHaveBeenCalled();
     expect(github.createRelease).not.toHaveBeenCalled();
   });
+
+  it("records a tag-stage failure when GitHub cannot create the tag", async () => {
+    const { service, github, getRelease } = setup();
+    vi.mocked(github.createAnnotatedTag).mockRejectedValueOnce(new Error("provider unavailable"));
+
+    await expect(
+      service.publish(user, "release-1", { confirmed: true, acknowledgedWarningIds: [] }),
+    ).rejects.toThrow("provider unavailable");
+
+    expect(getRelease().status).toBe("FAILED");
+    expect(getRelease().failureStage).toBe("tag");
+    expect(getRelease().failureCode).toBe("tag_creation_failed");
+    expect(github.createRelease).not.toHaveBeenCalled();
+  });
+
+  it("refuses to overwrite a conflicting GitHub Release and records a release-stage failure", async () => {
+    const { service, github, getRelease } = setup({
+      existingRelease: {
+        id: 888,
+        tagName: "v1.2.3",
+        name: "manually published release",
+        body: "Different notes",
+        draft: false,
+        prerelease: false,
+      },
+    });
+
+    await expect(
+      service.publish(user, "release-1", { confirmed: true, acknowledgedWarningIds: [] }),
+    ).rejects.toMatchObject<Partial<PublishReleaseServiceError>>({ code: "release_conflict" });
+
+    expect(github.createRelease).not.toHaveBeenCalled();
+    expect(getRelease().status).toBe("FAILED");
+    expect(getRelease().failureStage).toBe("release");
+    expect(getRelease().failureCode).toBe("release_conflict");
+  });
+
+  it("returns an already-published release without repeating GitHub writes", async () => {
+    const { service, github, readiness } = setup({
+      initial: { status: "PUBLISHED" },
+    });
+
+    const result = await service.publish(user, "release-1", {
+      confirmed: true,
+      acknowledgedWarningIds: [],
+    });
+
+    expect(result.status).toBe("PUBLISHED");
+    expect(github.getTagCommit).not.toHaveBeenCalled();
+    expect(github.createAnnotatedTag).not.toHaveBeenCalled();
+    expect(github.createRelease).not.toHaveBeenCalled();
+    expect(readiness.recheck).not.toHaveBeenCalled();
+  });
 });
