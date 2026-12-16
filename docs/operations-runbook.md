@@ -17,7 +17,7 @@ The application does not currently include:
 - A durable background job queue.
 - A distributed rate-limit store.
 - An automated database backup system.
-- An automated encryption-key rotation workflow.
+- An operator-run, bounded-batch encryption-key rotation command and documented recovery procedure.
 - A structured audit-event pipeline.
 - A configured graceful-shutdown and deployment-drain protocol.
 
@@ -146,11 +146,18 @@ A restore is not complete merely because `pg_restore` exits successfully. Perfor
 
 ## 6. Encryption key and OAuth credential lifecycle
 
-`TOKEN_ENCRYPTION_KEY` is a 32-byte base64-encoded key used for AES-256-GCM token encryption. The current ciphertext format contains a format version, IV, authentication tag, and ciphertext. The application uses one configured key; it does not implement a multi-key keyring or automated re-encryption rotation.
+New GitHub token ciphertexts use AES-256-GCM with a versioned key ID. The application decrypts v2 records using only the embedded key ID and decrypts legacy v1 records only with the explicitly configured `TOKEN_ENCRYPTION_KEY`. The authenticated context retains `user:<GitHub numeric ID>` and v2 additionally authenticates the ciphertext version and key ID.
 
-**Never replace `TOKEN_ENCRYPTION_KEY` by simply changing the environment variable.** Existing encrypted GitHub tokens will no longer decrypt with the new key.
+Configuration:
 
-Before a planned key rotation, a tested migration/re-encryption mechanism or a controlled user reauthorization plan is required. Preserve the old key securely until every required ciphertext has been migrated or users have reauthorized. Do not delete the only recoverable key while encrypted credentials still depend on it.
+- `TOKEN_ENCRYPTION_KEY`: legacy v1 key; retain until all v1 rows are migrated.
+- `TOKEN_ENCRYPTION_KEYS`: JSON array of 1–8 unique key IDs and base64-encoded 32-byte keys.
+- `TOKEN_ENCRYPTION_ACTIVE_KEY_ID`: key ID used for all new ciphertexts.
+- `TOKEN_ROTATION_BATCH_SIZE`: optional page size from 1 to 100.
+
+Follow [the token encryption key rotation procedure](token-encryption-key-rotation.md) for planned rotation. In brief: back up the database and keys, deploy the old and new keys together with the new key active, run `pnpm -C apps/api tokens:rotate-encryption-keys`, then run a second verification pass. A clean verification pass has zero failures, zero concurrent changes, zero newly rotated rows, and all scanned rows already using the active key. Keep old keys until the verification and rollback-retention requirements are satisfied. The command uses conditional updates, processes bounded pages, is safe to rerun, stops on decryption failure, and reports counts only.
+
+**Never replace or remove an encryption key simply by changing an environment variable.** Losing a key can make the corresponding encrypted GitHub credentials unrecoverable. Database backups require the exact key set that encrypted their token records. Keep database backups and key backups in separate protected locations. Once every v1 record is migrated, the legacy `TOKEN_ENCRYPTION_KEY` may be omitted; remove old keyring entries only after a clean verification pass and the required rollback period.
 
 For suspected key compromise:
 
@@ -163,8 +170,6 @@ For suspected key compromise:
 7. Invalidate affected ShipSafe sessions as part of containment.
 8. Verify that users reauthorize and that the application can access only the intended repositories.
 9. Document the incident, affected data, and recovery actions.
-
-There is no one-command in-place key rotation procedure in the current application.
 
 ## 7. Incident response
 
