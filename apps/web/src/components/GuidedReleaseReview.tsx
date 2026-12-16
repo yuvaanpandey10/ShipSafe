@@ -277,6 +277,15 @@ export default function GuidedReleaseReview({
         </div>
       </dl>
 
+      <details className="mt-4 rounded-xl border border-slate-800 bg-slate-950/50 p-4">
+        <summary className="cursor-pointer text-sm font-semibold text-slate-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400">
+          Review release notes
+        </summary>
+        <pre className="mt-3 max-h-72 overflow-auto whitespace-pre-wrap break-words text-xs text-slate-300">
+          {changelog}
+        </pre>
+      </details>
+
       {checking && !readiness ? (
         <p role="status" className="mt-5 text-sm text-slate-300">
           Checking GitHub CI, branch, commit, tag, and release history...
