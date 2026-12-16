@@ -73,7 +73,6 @@ function goodSessions(profile: AuthenticatedSession["user"] = user): SessionServ
   );
 }
 
-
 describe("CSRF origin validation", () => {
   it("rejects an untrusted Origin before processing an authenticated API write", async () => {
     const base = await start(goodSessions());
