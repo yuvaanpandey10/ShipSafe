@@ -4,20 +4,20 @@
 
 ## Stack
 
-| Area | Technology | Responsibility |
-| --- | --- | --- |
-| Language | TypeScript, strict mode | Shared implementation language |
-| Workspace | pnpm monorepo | `apps/api`, `apps/web`, and `packages/shared` |
-| Web | React 19, Vite, Tailwind CSS 4 | Dashboard, analysis, review, and history |
-| API | Node.js 24, Express 5 | Authenticated HTTP API and release orchestration |
-| Validation | Zod 4 | Runtime validation of environment, requests, and provider responses |
-| Database | PostgreSQL | Users, sessions, selected repositories, release lifecycle |
-| Data access | Prisma 7 | Typed queries and versioned migrations |
-| GitHub | Octokit REST | OAuth-adjacent API access, repository reads, CI checks, tags, and releases |
-| Security | Node crypto AES-256-GCM, Helmet, HTTP-only cookies | Token encryption, security headers, session handling |
-| Tests | Vitest | Domain, service, integration, route, and adapter tests |
-| CI | GitHub Actions | Formatting, lint, Prisma validation, typecheck, build, and tests |
-| API docs | OpenAPI 3.1 and Swagger UI | API contract and interactive reference |
+| Area        | Technology                                         | Responsibility                                                             |
+| ----------- | -------------------------------------------------- | -------------------------------------------------------------------------- |
+| Language    | TypeScript, strict mode                            | Shared implementation language                                             |
+| Workspace   | pnpm monorepo                                      | `apps/api`, `apps/web`, and `packages/shared`                              |
+| Web         | React 19, Vite, Tailwind CSS 4                     | Dashboard, analysis, review, and history                                   |
+| API         | Node.js 24, Express 5                              | Authenticated HTTP API and release orchestration                           |
+| Validation  | Zod 4                                              | Runtime validation of environment, requests, and provider responses        |
+| Database    | PostgreSQL                                         | Users, sessions, selected repositories, release lifecycle                  |
+| Data access | Prisma 7                                           | Typed queries and versioned migrations                                     |
+| GitHub      | Octokit REST                                       | OAuth-adjacent API access, repository reads, CI checks, tags, and releases |
+| Security    | Node crypto AES-256-GCM, Helmet, HTTP-only cookies | Token encryption, security headers, session handling                       |
+| Tests       | Vitest                                             | Domain, service, integration, route, and adapter tests                     |
+| CI          | GitHub Actions                                     | Formatting, lint, Prisma validation, typecheck, build, and tests           |
+| API docs    | OpenAPI 3.1 and Swagger UI                         | API contract and interactive reference                                     |
 
 ## Important implementation decisions
 
