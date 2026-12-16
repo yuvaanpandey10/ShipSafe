@@ -12,6 +12,7 @@ import type { ReadinessService } from "./services/readiness-service.js";
 import type { RepositoryService } from "./services/repository-service.js";
 import type { SessionService } from "./services/session-service.js";
 import type { ReleaseService } from "./services/release-service.js";
+import type { PublishReleaseService } from "./services/publish-release-service.js";
 
 export interface AppDeps {
   readonly authService: AuthService;
@@ -20,6 +21,7 @@ export interface AppDeps {
   readonly readinessService?: ReadinessService;
   readonly commitHistoryService?: CommitHistoryService;
   readonly releaseService?: ReleaseService;
+  readonly publishReleaseService?: PublishReleaseService;
   readonly webBaseUrl: string;
   readonly secureCookies: boolean;
   /** Number of trusted reverse-proxy hops. Defaults to 0 (no proxy trust). */

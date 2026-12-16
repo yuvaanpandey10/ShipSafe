@@ -7,6 +7,7 @@ import {
   selectRepositoryBodySchema,
   createReleaseBodySchema,
   releaseResponseSchema,
+  publishReleaseBodySchema,
 } from "./api-schemas.js";
 import { SESSION_COOKIE } from "./cookies.js";
 import {
@@ -237,6 +238,33 @@ export function buildOpenApiDocument(): OpenApiDocument {
           },
         },
       },
+      "/api/releases/{releaseId}/publish": {
+        post: {
+          tags: ["Releases"],
+          summary: "Confirm and publish a saved release",
+          description:
+            "Re-checks readiness and the saved branch target immediately before GitHub writes. Creates or safely recovers the annotated tag and GitHub Release. The request accepts confirmation and warning IDs only; release intent is always loaded from the signed-in owner's saved record.",
+          security: signedIn,
+          parameters: [
+            { name: "releaseId", in: "path", required: true, schema: { type: "string" } },
+          ],
+          requestBody: {
+            required: true,
+            content: { "application/json": { schema: ref("PublishReleaseRequest") } },
+          },
+          responses: {
+            "200": {
+              description: "Published or safely recovered release.",
+              ...jsonContent("Release"),
+            },
+            "400": errorResponse("Invalid body or missing confirmation."),
+            "401": unauthorized,
+            "404": errorResponse("Release or selected repository not found."),
+            "409": errorResponse("Readiness, branch, tag, release, or lifecycle conflict."),
+            "502": githubFailure,
+          },
+        },
+      },
       "/api/releases/{releaseId}": {
         get: {
           tags: ["Releases"],
@@ -437,7 +465,7 @@ export function buildOpenApiDocument(): OpenApiDocument {
         RepositoryList: jsonSchemaOf(repositoryListResponseSchema),
         SelectRepositoryRequest: jsonSchemaOf(selectRepositoryBodySchema),
         CreateReleaseRequest: jsonSchemaOf(createReleaseBodySchema),
-
+        PublishReleaseRequest: jsonSchemaOf(publishReleaseBodySchema),
         Release: jsonSchemaOf(releaseResponseSchema),
         ReadinessRequest: jsonSchemaOf(readinessInputSchema),
         ReadinessResult: jsonSchemaOf(readinessResponseSchema),

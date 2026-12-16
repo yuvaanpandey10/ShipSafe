@@ -4,6 +4,7 @@ import type { AuthService } from "../services/auth-service.js";
 import type { RepositoryService } from "../services/repository-service.js";
 import type { ReleaseRecord } from "../data/release-repository.js";
 import { ReleaseServiceError, type ReleaseService } from "../services/release-service.js";
+import type { PublishReleaseService } from "../services/publish-release-service.js";
 import type { AuthenticatedSession, SessionService } from "../services/session-service.js";
 import { startServer, type RunningServer } from "../test-support/start-server.js";
 import { SESSION_COOKIE } from "./cookies.js";
@@ -42,6 +43,7 @@ function sessionsWith(validate: SessionService["validate"]): SessionService {
 async function start(
   sessionService: SessionService,
   releaseService?: ReleaseService,
+  publishReleaseService?: PublishReleaseService,
 ): Promise<string> {
   const authService: AuthService = {
     startLogin: () => {
@@ -54,6 +56,7 @@ async function start(
     sessionService,
     repositoryService: unusedRepositoryService,
     releaseService,
+    publishReleaseService,
     webBaseUrl: "http://localhost:5173",
     secureCookies: false,
   });
@@ -147,7 +150,7 @@ function releaseRecord(overrides: Partial<ReleaseRecord> = {}): ReleaseRecord {
     idempotencyKey: "request-1",
     status: "REVIEW",
     releaseBranch: "main",
-    targetCommitSha: "abcdef1234567",
+    targetCommitSha: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     version: "1.2.0",
     tag: "v1.2.0",
     changelog: "## Features`n- Add feature",
@@ -159,7 +162,7 @@ function releaseRecord(overrides: Partial<ReleaseRecord> = {}): ReleaseRecord {
     failureCode: null,
     createdAt: new Date("2026-12-16T00:00:00.000Z"),
     updatedAt: new Date("2026-12-16T00:00:00.000Z"),
-    repository: { githubRepoId: 123n },
+    repository: { githubRepoId: 123n, fullName: "octocat/example" },
     ...overrides,
   } as ReleaseRecord;
 }
@@ -186,7 +189,7 @@ describe("release API", () => {
         githubRepoId: "123",
         idempotencyKey: "request-1",
         releaseBranch: "main",
-        targetCommitSha: "abcdef1234567",
+        targetCommitSha: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         version: "1.2.0",
         tag: "v1.2.0",
         changelog: "Release notes",
@@ -210,7 +213,7 @@ describe("release API", () => {
         githubRepoId: "123",
         idempotencyKey: "request-1",
         releaseBranch: "main",
-        targetCommitSha: "abcdef1234567",
+        targetCommitSha: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         version: "1.2.0",
         tag: "v1.2.0",
         changelog: "Release notes",
@@ -276,6 +279,63 @@ describe("release API", () => {
     }
 
     expect(createDraft).not.toHaveBeenCalled();
+  });
+
+  it("requires confirmation and accepts only warning acknowledgments for publishing", async () => {
+    const publish = vi.fn(async () =>
+      releaseRecord({
+        status: "PUBLISHED",
+        tagCreatedAt: new Date("2026-12-16T00:01:00.000Z"),
+        publishedAt: new Date("2026-12-16T00:02:00.000Z"),
+      }),
+    );
+    const publishReleaseService = { publish } as unknown as PublishReleaseService;
+    const base = await start(goodSessions(), releaseServiceWith(), publishReleaseService);
+
+    const invalid = await fetch(`${base}/api/releases/release-1/publish`, {
+      method: "POST",
+      headers: { ...signedIn, "content-type": "application/json" },
+      body: JSON.stringify({
+        confirmed: true,
+        acknowledgedWarningIds: [],
+        githubRepoId: "999",
+        targetCommitSha: "f".repeat(40),
+      }),
+    });
+    expect(invalid.status).toBe(400);
+    expect(publish).not.toHaveBeenCalled();
+
+    const res = await fetch(`${base}/api/releases/release-1/publish`, {
+      method: "POST",
+      headers: { ...signedIn, "content-type": "application/json" },
+      body: JSON.stringify({
+        confirmed: true,
+        acknowledgedWarningIds: ["ci-warning"],
+      }),
+    });
+
+    expect(res.status).toBe(200);
+    expect(publish).toHaveBeenCalledWith(expect.objectContaining({ id: "user-1" }), "release-1", {
+      confirmed: true,
+      acknowledgedWarningIds: ["ci-warning"],
+    });
+    expect(await res.json()).toMatchObject({ status: "PUBLISHED", tag: "v1.2.0" });
+  });
+
+  it("requires authentication before guided publishing", async () => {
+    const publish = vi.fn();
+    const base = await start(goodSessions(), releaseServiceWith(), {
+      publish,
+    } as unknown as PublishReleaseService);
+
+    const res = await fetch(`${base}/api/releases/release-1/publish`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ confirmed: true, acknowledgedWarningIds: [] }),
+    });
+
+    expect(res.status).toBe(401);
+    expect(publish).not.toHaveBeenCalled();
   });
 
   it("does not expose a public release lifecycle transition endpoint", async () => {

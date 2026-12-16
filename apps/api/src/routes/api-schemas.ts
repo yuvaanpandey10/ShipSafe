@@ -47,7 +47,7 @@ export const createReleaseBodySchema = z
     githubRepoId: z.string().regex(/^\d{1,19}$/),
     idempotencyKey: z.string().min(1).max(200),
     releaseBranch: z.string().min(1).max(255),
-    targetCommitSha: z.string().regex(/^[a-f0-9]{7,64}$/i),
+    targetCommitSha: z.string().regex(/^[a-f0-9]{40}$/i),
     version: z
       .string()
       .min(1)
@@ -68,6 +68,14 @@ export const createReleaseBodySchema = z
       });
     }
   });
+
+/** Explicit publish confirmation. No client-controlled release intent is accepted here. */
+export const publishReleaseBodySchema = z
+  .object({
+    confirmed: z.literal(true),
+    acknowledgedWarningIds: z.array(z.string().min(1).max(120)).max(100).default([]),
+  })
+  .strict();
 
 export const releaseResponseSchema = z.object({
   id: z.string(),
