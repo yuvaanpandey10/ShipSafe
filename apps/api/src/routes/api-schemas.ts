@@ -96,7 +96,6 @@ export const releaseResponseSchema = z.object({
   failureCode: z.string().nullable(),
 });
 
-
 /** GET /api/releases query. Cursors are opaque owner-scoped release IDs. */
 export const releaseHistoryQuerySchema = z.object({
   githubRepoId: z.string().regex(/^\d{1,19}$/).optional(),
