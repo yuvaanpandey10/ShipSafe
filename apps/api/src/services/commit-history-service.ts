@@ -12,7 +12,10 @@ export class CommitHistoryServiceError extends Error {
     this.name = "CommitHistoryServiceError";
   }
 }
-type Client = Pick<GitHubClient, "listRepositories" | "getLatestReleaseTag" | "getCommitHistory" | "getBranchHead">;
+type Client = Pick<
+  GitHubClient,
+  "listRepositories" | "getLatestReleaseTag" | "getCommitHistory" | "getBranchHead"
+>;
 export interface CommitHistoryResult {
   repository: { githubRepoId: string; fullName: string; defaultBranch: string };
   latestReleaseTag: string | null;
