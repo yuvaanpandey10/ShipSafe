@@ -20,6 +20,7 @@ export type PublishReleaseErrorCode =
   | "tag_missing"
   | "release_conflict"
   | "invalid_release_state"
+  | "invalid_target_commit"
   | "transition_conflict";
 
 export class PublishReleaseServiceError extends Error {
@@ -56,11 +57,9 @@ export interface PublishReleaseServiceDeps {
   readonly githubFor: (accessToken: string) => GitHubClient;
 }
 
-/** Compares a saved full SHA or unambiguous short prefix with GitHub's resolved SHA. */
+/** Publication requires a complete SHA so tag targets cannot be ambiguous. */
 function matchesCommit(resolvedSha: string, savedSha: string): boolean {
-  const resolved = resolvedSha.toLowerCase();
-  const saved = savedSha.toLowerCase();
-  return /^[0-9a-f]{7,40}$/.test(saved) && resolved.startsWith(saved);
+  return /^[0-9a-f]{40}$/i.test(savedSha) && resolvedSha.toLowerCase() === savedSha.toLowerCase();
 }
 
 function splitRepositoryName(fullName: string): { owner: string; repo: string } {
@@ -129,6 +128,9 @@ export function createPublishReleaseService(
 
       let release = await deps.releases.get(user, releaseId);
       if (release.status === "PUBLISHED") return release;
+      if (!/^[0-9a-f]{40}$/i.test(release.targetCommitSha)) {
+        throw new PublishReleaseServiceError("invalid_target_commit");
+      }
       if (
         release.status !== "REVIEW" &&
         release.status !== "PUBLISHING" &&
@@ -171,9 +173,7 @@ export function createPublishReleaseService(
         try {
           readiness = await deps.readiness.recheck(user, release.repository.githubRepoId, {
             releaseBranch: release.releaseBranch,
-            releaseCommitSha: release.targetCommitSha.length === 40
-              ? release.targetCommitSha
-              : (await github.getBranchHead(owner, repo, release.releaseBranch)),
+            releaseCommitSha: release.targetCommitSha,
             proposedTag: release.tag,
             allowExistingTag,
           });
@@ -195,6 +195,8 @@ export function createPublishReleaseService(
         if (!readiness.summary.canPublish) {
           if (release.status === "REVIEW" || release.status === "PUBLISHING") {
             await transition(user, release.id, "BLOCKED");
+          } else if (release.status === "TAG_CREATED") {
+            await recordFailure(user, release, "release", "readiness_blocked");
           }
           throw new PublishReleaseServiceError(
             "readiness_blocked",
@@ -206,6 +208,8 @@ export function createPublishReleaseService(
         if (!matchesCommit(currentBranchHead, release.targetCommitSha)) {
           if (release.status === "REVIEW" || release.status === "PUBLISHING") {
             await transition(user, release.id, "BLOCKED");
+          } else if (release.status === "TAG_CREATED") {
+            await recordFailure(user, release, "release", "branch_moved");
           }
           throw new PublishReleaseServiceError("branch_moved");
         }
@@ -243,7 +247,12 @@ export function createPublishReleaseService(
             );
           } catch (error) {
             const recovered = await github.getTagCommit(owner, repo, release.tag).catch(() => null);
-            if (recovered?.toLowerCase() !== targetCommitSha.toLowerCase()) {
+            if (recovered !== null && recovered !== undefined) {
+              if (recovered.toLowerCase() !== targetCommitSha.toLowerCase()) {
+                await transition(user, release.id, "BLOCKED").catch(() => undefined);
+                throw new PublishReleaseServiceError("tag_conflict");
+              }
+            } else {
               await recordFailure(user, release, "tag", "tag_creation_failed");
               throw error;
             }
