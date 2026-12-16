@@ -138,7 +138,8 @@ describe("graceful shutdown handler", () => {
         .fn<() => Promise<void>>()
         .mockRejectedValue(new TypeError("secret detail")),
     });
-    const logger = createLogger();
+    const errorLog = vi.fn();
+    const logger: ShutdownLogger = { info: vi.fn(), error: errorLog };
     const setExitCode = vi.fn();
     const shutdown = createShutdownHandler(server, runtime, { logger, setExitCode });
 
@@ -147,7 +148,7 @@ describe("graceful shutdown handler", () => {
     expect(runtime.closeResources).toHaveBeenCalledOnce();
     expect(server.closeAllConnections).toHaveBeenCalledOnce();
     expect(setExitCode).toHaveBeenCalledExactlyOnceWith(1);
-    expect(logger.error).toHaveBeenCalledWith("API shutdown failed: TypeError");
-    expect(JSON.stringify(logger.error.mock.calls)).not.toContain("secret detail");
+    expect(errorLog).toHaveBeenCalledWith("API shutdown failed: TypeError");
+    expect(JSON.stringify(errorLog.mock.calls)).not.toContain("secret detail");
   });
 });
