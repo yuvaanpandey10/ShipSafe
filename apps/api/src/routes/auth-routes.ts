@@ -13,6 +13,7 @@ import {
   sessionCookieOptions,
   stateCookieOptions,
 } from "./cookies.js";
+import { createCsrfOriginGuard } from "./csrf-origin.js";
 
 const STATE_COOKIE_MAX_AGE_MS = 10 * 60 * 1000;
 
@@ -94,7 +95,7 @@ export function createAuthRouter(deps: AuthRouterDeps): Router {
   });
 
   // POST, so a link on another site cannot log someone out.
-  router.post("/logout", async (req, res) => {
+  router.post("/logout", createCsrfOriginGuard(deps.webBaseUrl), async (req, res) => {
     const token = readCookie(req, SESSION_COOKIE);
     if (token !== undefined) {
       await deps.sessionService.destroy(token);

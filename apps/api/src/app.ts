@@ -6,6 +6,7 @@ import { createDocsRouter } from "./routes/docs-routes.js";
 import { errorHandler, notFoundHandler } from "./routes/error-handlers.js";
 import { createReadinessRouter } from "./routes/readiness-routes.js";
 import { createAuthRateLimiter } from "./routes/rate-limit.js";
+import { createCsrfOriginGuard } from "./routes/csrf-origin.js";
 import type { CommitHistoryService } from "./services/commit-history-service.js";
 import type { AuthService } from "./services/auth-service.js";
 import type { ReadinessService } from "./services/readiness-service.js";
@@ -44,11 +45,12 @@ export function createApp(deps: AppDeps): Express {
   app.use(createDocsRouter());
   app.use("/auth", createAuthRateLimiter(), createAuthRouter(deps));
 
-  app.use("/api", createApiRouter(deps));
+  app.use("/api", createCsrfOriginGuard(deps.webBaseUrl), createApiRouter(deps));
 
   if (deps.readinessService) {
     app.use(
       "/api/readiness",
+      createCsrfOriginGuard(deps.webBaseUrl),
       createReadinessRouter({
         sessionService: deps.sessionService,
         readinessService: deps.readinessService,
