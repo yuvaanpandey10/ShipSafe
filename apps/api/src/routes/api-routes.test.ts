@@ -247,11 +247,14 @@ describe("release API", () => {
     }));
     const base = await start(goodSessions(), releaseServiceWith({ list }));
 
-    const res = await fetch(
-      `${base}/api/releases?githubRepoId=123&limit=10`,
-      { headers: signedIn },
-    );
-    const body = await res.json();
+    const res = await fetch(`${base}/api/releases?githubRepoId=123&limit=10`, {
+      headers: signedIn,
+    });
+    const body = (await res.json()) as {
+      hasMore: boolean;
+      nextCursor: string;
+      releases: Array<Record<string, unknown>>;
+    };
 
     expect(res.status).toBe(200);
     expect(list).toHaveBeenCalledWith(expect.objectContaining({ id: "user-1" }), {
@@ -278,10 +281,9 @@ describe("release API", () => {
     const list = vi.fn();
     const base = await start(goodSessions(), releaseServiceWith({ list }));
 
-    const res = await fetch(
-      `${base}/api/releases?limit=1000&githubRepoId=not-an-id`,
-      { headers: signedIn },
-    );
+    const res = await fetch(`${base}/api/releases?limit=1000&githubRepoId=not-an-id`, {
+      headers: signedIn,
+    });
 
     expect(res.status).toBe(400);
     expect(list).not.toHaveBeenCalled();
