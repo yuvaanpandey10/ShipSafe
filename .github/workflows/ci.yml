@@ -78,7 +78,3 @@ jobs:
         run: pnpm --filter @shipsafe/web exec playwright install --with-deps chromium
       - name: Run browser end-to-end tests
         run: pnpm --filter @shipsafe/web test:e2e
-      - name: Install Playwright Chromium
-        run: pnpm --filter @shipsafe/web exec playwright install --with-deps chromium
-      - name: Run browser end-to-end tests
-        run: pnpm --filter @shipsafe/web test:e2e
