@@ -26,9 +26,11 @@ export function createShutdownHandler(
 ): (signal: NodeJS.Signals) => Promise<void> {
   const timeoutMs = options.timeoutMs ?? DEFAULT_SHUTDOWN_TIMEOUT_MS;
   const logger = options.logger ?? console;
-  const setExitCode = options.setExitCode ?? ((code: number) => {
-    process.exitCode = code;
-  });
+  const setExitCode =
+    options.setExitCode ??
+    ((code: number) => {
+      process.exitCode = code;
+    });
   let shutdownPromise: Promise<void> | undefined;
 
   return (signal: NodeJS.Signals): Promise<void> => {
