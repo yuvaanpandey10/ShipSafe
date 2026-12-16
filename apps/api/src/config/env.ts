@@ -14,7 +14,7 @@ const schema = z.object({
   WEB_BASE_URL: z.url().default("http://localhost:5173").transform((value) => new URL(value).origin),
   GITHUB_CLIENT_ID: z.string().min(1, "must not be empty"),
   GITHUB_CLIENT_SECRET: z.string().min(1, "must not be empty"),
-  TOKEN_ENCRYPTION_KEY: z.string().regex(BASE64_32_BYTES, "must be 32 random bytes, base64-encoded (44 characters)"),
+  TOKEN_ENCRYPTION_KEY: z.string().regex(BASE64_32_BYTES, "must be 32 random bytes, base64-encoded (44 characters)").optional(),
   TOKEN_ENCRYPTION_KEYS: z.string().optional(),
   TOKEN_ENCRYPTION_ACTIVE_KEY_ID: z.string().optional(),
 });
@@ -59,9 +59,10 @@ function decodeKey(value: string): Buffer | undefined {
 function parseKeyring(
   serialized: string | undefined,
   activeKeyId: string | undefined,
-  legacyKey: Buffer,
+  legacyKey: Buffer | undefined,
 ): TokenEncryptionKeyring {
   if (serialized === undefined && activeKeyId === undefined) {
+    if (!legacyKey) throw new ConfigError([{ name: "TOKEN_ENCRYPTION_KEY", message: "is required when no keyring is configured" }]);
     return { activeKeyId: "legacy", keys: new Map([["legacy", legacyKey]]), legacyKey };
   }
   if (serialized === undefined || activeKeyId === undefined || !KEY_ID.test(activeKeyId)) {
@@ -113,8 +114,8 @@ export function loadConfig(source: Record<string, string | undefined> = process.
     })));
   }
   const env = result.data;
-  const legacyKey = decodeKey(env.TOKEN_ENCRYPTION_KEY);
-  if (!legacyKey) {
+  const legacyKey = env.TOKEN_ENCRYPTION_KEY === undefined ? undefined : decodeKey(env.TOKEN_ENCRYPTION_KEY);
+  if (env.TOKEN_ENCRYPTION_KEY !== undefined && !legacyKey) {
     throw new ConfigError([{ name: "TOKEN_ENCRYPTION_KEY", message: "must encode exactly 32 bytes" }]);
   }
   const tokenEncryption = parseKeyring(
