@@ -1,4 +1,4 @@
-import { Router, type NextFunction, type Response } from "express";
+import { Router, type NextFunction, type RequestHandler, type Response } from "express";
 import { GitHubApiError } from "../integrations/github/github-client.js";
 import {
   ReadinessServiceError,
@@ -9,7 +9,6 @@ import {
 import { sendError } from "./http-errors.js";
 import { getAuth, requireAuth } from "./require-auth.js";
 import { createAuthenticatedApiRateLimiter } from "./rate-limit.js";
-import type { RequestHandler } from "express";
 import type { SessionService } from "../services/session-service.js";
 import {
   readinessQuerySchema,
