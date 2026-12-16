@@ -108,10 +108,14 @@ function parseKeyring(
 export function loadConfig(source: Record<string, string | undefined> = process.env): Config {
   const result = schema.safeParse(source);
   if (!result.success) {
-    throw new ConfigError(result.error.issues.map((issue) => ({
+    const problems = result.error.issues.map((issue) => ({
       name: issue.path.length > 0 ? issue.path.map(String).join(".") : "(config)",
       message: issue.message,
-    })));
+    }));
+    if (source.TOKEN_ENCRYPTION_KEY === undefined && source.TOKEN_ENCRYPTION_KEYS === undefined) {
+      problems.push({ name: "TOKEN_ENCRYPTION_KEY", message: "is required when no keyring is configured" });
+    }
+    throw new ConfigError(problems);
   }
   const env = result.data;
   const legacyKey = env.TOKEN_ENCRYPTION_KEY === undefined ? undefined : decodeKey(env.TOKEN_ENCRYPTION_KEY);
