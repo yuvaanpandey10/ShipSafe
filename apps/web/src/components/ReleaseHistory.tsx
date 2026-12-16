@@ -273,7 +273,9 @@ export default function ReleaseHistory({ repositoryId }: ReleaseHistoryProps) {
                   </div>
                   <div>
                     <dt className="text-slate-500">Target commit</dt>
-                    <dd className="break-all font-mono text-xs">{detail.targetCommitSha}</dd>
+                    <dd className="break-all font-mono text-xs">
+                      {detail.targetCommitSha}
+                    </dd>
                   </div>
                   <div>
                     <dt className="text-slate-500">Created</dt>
