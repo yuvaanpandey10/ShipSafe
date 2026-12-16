@@ -15,7 +15,7 @@ export interface CreateReleaseRecordInput {
 }
 
 export type ReleaseRecord = PrismaRelease & {
-  readonly repository: { readonly githubRepoId: bigint };
+  readonly repository: { readonly githubRepoId: bigint; readonly fullName: string };
 };
 
 export interface TransitionReleaseRecordInput {
@@ -35,7 +35,7 @@ export interface ReleaseRepository {
 }
 
 const releaseInclude = {
-  repository: { select: { githubRepoId: true } },
+  repository: { select: { githubRepoId: true, fullName: true } },
 } as const;
 
 export function createReleaseRepository(prisma: PrismaClient): ReleaseRepository {
