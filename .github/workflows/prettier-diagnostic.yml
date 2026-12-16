@@ -1,8 +1,8 @@
 name: Prettier diagnostic
 
 on:
-  pull_request:
-    branches: [main]
+  push:
+    branches: [feat/86-guided-release-review-ui]
 
 permissions:
   contents: read
