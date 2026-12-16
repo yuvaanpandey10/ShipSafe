@@ -47,6 +47,10 @@ export interface VersionValidation {
   tag: string | null;
 }
 
+export interface ChangelogDraft {
+  markdown: string;
+}
+
 export interface Repository {
   githubRepoId: string;
   fullName: string;
@@ -122,6 +126,12 @@ export const api = {
     request<VersionValidation>("/api/version-proposal/validate", {
       method: "POST",
       body: JSON.stringify({ version, latestVersion }),
+    }),
+
+  generateChangelog: (commits: CommitAnalysis["commits"]) =>
+    request<ChangelogDraft>("/api/changelog", {
+      method: "POST",
+      body: JSON.stringify({ commits }),
     }),
 
   getRepositories: (query = "") => {
