@@ -38,7 +38,7 @@ describe("drain controller", () => {
     expect(settled).toBe(true);
   });
 
-  it("rejects new application requests during drain but keeps health observable", () => {
+  it("rejects new application requests during drain but keeps health observable", async () => {
     const drain = createDrainController();
     drain.beginDrain();
     drain.beginDrain();
@@ -61,7 +61,14 @@ describe("drain controller", () => {
     const healthNext = vi.fn();
     drain.middleware(request("/health"), health, healthNext);
     expect(healthNext).toHaveBeenCalledOnce();
+    let idleResolved = false;
+    const idle = drain.waitForIdle().then(() => {
+      idleResolved = true;
+    });
+    await Promise.resolve();
+    expect(idleResolved).toBe(true);
     health.emit("finish");
+    await idle;
   });
 
   it("continues tracking a publish operation after its client disconnects", async () => {
