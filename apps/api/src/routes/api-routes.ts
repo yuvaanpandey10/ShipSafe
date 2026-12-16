@@ -156,6 +156,7 @@ function failPublishRequest(error: unknown, res: Response, next: NextFunction): 
       case "tag_missing":
       case "release_conflict":
       case "invalid_release_state":
+      case "invalid_target_commit":
       case "transition_conflict":
         sendError(res, 409, error.code, "The release could not be published from its current state.");
         return;
