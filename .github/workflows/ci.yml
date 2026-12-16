@@ -64,6 +64,9 @@ jobs:
           node-version-file: ".nvmrc"
           cache: "pnpm"
       - run: pnpm install --frozen-lockfile
+      - name: Print formatted key rotation guide
+        if: always()
+        run: pnpm exec prettier docs/token-encryption-key-rotation.md
       - run: pnpm format:check
       - run: pnpm lint
       - name: Generate Prisma client
