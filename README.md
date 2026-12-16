@@ -28,7 +28,7 @@ ShipSafe helps maintainers avoid common release mistakes by guiding them through
 - Owner-scoped release history and detail views.
 - OpenAPI reference at `/docs`.
 
-The final guided review UI is in progress. Playwright end-to-end coverage, the production deployment, and the public contribution/security policy documents remain planned work; see [the roadmap](docs/roadmap.md).
+The final guided review UI is in progress. Playwright end-to-end coverage, production deployment, and deployment/operations runbooks remain planned work; see [the roadmap](docs/roadmap.md) and issues [#85](https://github.com/yuvaanpandey10/ShipSafe/issues/85) and [#88](https://github.com/yuvaanpandey10/ShipSafe/issues/88).
 
 ## Technology
 
@@ -43,6 +43,9 @@ TypeScript, React 19, Vite, Tailwind CSS 4, Node.js, Express 5, PostgreSQL, Pris
 - [Development setup](docs/development-setup.md)
 - [Roadmap](docs/roadmap.md)
 - [Git and GitHub workflow](docs/git-workflow.md)
+- [Contributing](CONTRIBUTING.md)
+- [Code of Conduct](CODE_OF_CONDUCT.md)
+- [Security Policy](SECURITY.md)
 - [Project management](docs/project-management.md)
 
 ## Development
@@ -51,7 +54,7 @@ See [Development setup](docs/development-setup.md) for prerequisites, PostgreSQL
 
 ## Security
 
-Do not use a production GitHub account or valuable repository for early testing. Use a dedicated test repository. Never commit `.env`, OAuth credentials, access tokens, or encryption keys. Report suspected vulnerabilities privately to the repository maintainers; a formal security reporting policy is scheduled for M6.
+Do not use a production GitHub account or valuable repository for early testing. Use a dedicated test repository. Never commit `.env`, OAuth credentials, access tokens, or encryption keys. See [SECURITY.md](SECURITY.md) for responsible vulnerability reporting. Do not post undisclosed security issues publicly.
 
 ## License
 
