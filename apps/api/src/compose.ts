@@ -3,6 +3,7 @@ import { createApp } from "./app.js";
 import type { Config } from "./config/env.js";
 import { createPrismaClient } from "./data/prisma-client.js";
 import { createSelectionRepository } from "./data/selection-repository.js";
+import { createReleaseRepository } from "./data/release-repository.js";
 import { createSessionRepository } from "./data/session-repository.js";
 import { createTokenRepository } from "./data/token-repository.js";
 import { createUserRepository } from "./data/user-repository.js";
@@ -16,6 +17,7 @@ import { createAuthService } from "./services/auth-service.js";
 import { createCommitHistoryService } from "./services/commit-history-service.js";
 import { createReadinessService } from "./services/readiness-service.js";
 import { createRepositoryService } from "./services/repository-service.js";
+import { createReleaseService } from "./services/release-service.js";
 import { createSessionPurgeScheduler } from "./services/session-purge-scheduler.js";
 import { createSessionService } from "./services/session-service.js";
 
@@ -52,6 +54,10 @@ export function composeApp(config: Config): Express {
     githubFor,
   });
 
+  const releaseService = createReleaseService({
+    releases: createReleaseRepository(prisma),
+  });
+
   const commitHistoryService = createCommitHistoryService({
     tokens,
     selections,
@@ -73,6 +79,7 @@ export function composeApp(config: Config): Express {
     repositoryService,
     readinessService,
     commitHistoryService,
+    releaseService,
     webBaseUrl: config.webBaseUrl,
     trustProxyHops: config.trustProxyHops,
     // Plain http://localhost cannot carry Secure cookies in every browser, so only production is Secure.

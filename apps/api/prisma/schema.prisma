@@ -9,16 +9,17 @@ datasource db {
 
 /// A person who signed in with GitHub.
 model User {
-  id             String       @id @default(uuid())
+  id              String       @id @default(uuid())
   /// GitHub's numeric user id (BigInt: GitHub ids will outgrow 32 bits).
-  githubId       BigInt       @unique
-  username       String
-  avatarUrl      String
+  githubId        BigInt       @unique
+  username        String
+  avatarUrl       String
   /// AES-256-GCM payload (iv, auth tag, ciphertext). Never the plain token.
-  encryptedToken String
-  createdAt      DateTime     @default(now())
-  sessions       Session[]
-  repositories   Repository[]
+  encryptedToken  String
+  createdAt       DateTime     @default(now())
+  sessions        Session[]
+  repositories    Repository[]
+  releases        Release[]
 }
 
 /// Server-side login session. The id is a SHA-256 hash of the cookie token.
@@ -35,12 +36,55 @@ model Session {
 
 /// A repository the user selected. Saved on selection, never bulk-synced.
 model Repository {
-  id            String @id @default(uuid())
+  id            String    @id @default(uuid())
   githubRepoId  BigInt
   fullName      String
   defaultBranch String
   ownerUserId   String
-  owner         User   @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  owner         User      @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  releases      Release[]
 
   @@unique([ownerUserId, githubRepoId])
+  // Supports the composite Release relation, enforcing repository ownership in the database.
+  @@unique([id, ownerUserId])
+}
+
+enum ReleaseStatus {
+  REVIEW
+  PUBLISHING
+  TAG_CREATED
+  PUBLISHED
+  BLOCKED
+  FAILED
+  CANCELLED
+}
+
+/// Immutable review snapshot plus lifecycle metadata for one release attempt.
+model Release {
+  id                 String        @id @default(uuid())
+  ownerUserId        String
+  repositoryId       String
+  owner              User          @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  repository         Repository    @relation(fields: [repositoryId, ownerUserId], references: [id, ownerUserId], onDelete: Cascade)
+  status             ReleaseStatus @default(REVIEW)
+  /// Client-generated key prevents duplicate review records on retried requests.
+  idempotencyKey     String
+  releaseBranch      String
+  targetCommitSha    String
+  version            String
+  tag                String
+  changelog          String
+  readinessSnapshot  Json
+  confirmedAt        DateTime?
+  tagCreatedAt       DateTime?
+  publishedAt        DateTime?
+  /// Safe machine-readable stage/code; never store credentials or raw provider responses.
+  failureStage       String?
+  failureCode        String?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  @@unique([ownerUserId, idempotencyKey])
+  @@index([ownerUserId, repositoryId, createdAt])
+  @@index([status, updatedAt])
 }

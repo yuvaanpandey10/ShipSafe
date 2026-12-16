@@ -1,4 +1,4 @@
-﻿import express, { type Express } from "express";
+import express, { type Express } from "express";
 import helmet from "helmet";
 import { createApiRouter } from "./routes/api-routes.js";
 import { createAuthRouter } from "./routes/auth-routes.js";
@@ -11,6 +11,7 @@ import type { AuthService } from "./services/auth-service.js";
 import type { ReadinessService } from "./services/readiness-service.js";
 import type { RepositoryService } from "./services/repository-service.js";
 import type { SessionService } from "./services/session-service.js";
+import type { ReleaseService } from "./services/release-service.js";
 
 export interface AppDeps {
   readonly authService: AuthService;
@@ -18,6 +19,7 @@ export interface AppDeps {
   readonly repositoryService: RepositoryService;
   readonly readinessService?: ReadinessService;
   readonly commitHistoryService?: CommitHistoryService;
+  readonly releaseService?: ReleaseService;
   readonly webBaseUrl: string;
   readonly secureCookies: boolean;
   /** Number of trusted reverse-proxy hops. Defaults to 0 (no proxy trust). */
