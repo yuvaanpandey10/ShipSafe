@@ -13,7 +13,8 @@
     "db:migrate": "prisma migrate dev",
     "db:migrate:deploy": "prisma migrate deploy",
     "db:status": "prisma migrate status",
-    "test": "vitest run"
+    "test": "vitest run",
+    "tokens:rotate-encryption-keys": "tsx src/scripts/rotate-token-encryption-keys.ts"
   },
   "dependencies": {
     "@octokit/rest": "^22.0.1",
