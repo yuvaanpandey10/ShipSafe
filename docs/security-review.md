@@ -21,6 +21,7 @@ The currently documented deployment baseline is one API instance, PostgreSQL, an
 | Token storage         | GitHub access tokens are encrypted with AES-256-GCM and user-specific authenticated context.                                                                | Implemented                                                |
 | Session storage       | Random opaque session token; only SHA-256 hash stored in PostgreSQL; seven-day expiry.                                                                      | Implemented                                                |
 | Session cookie        | HTTP-only, SameSite=Lax; Secure enabled in production.                                                                                                      | Implemented                                                |
+| CSRF origin validation | Cookie-authenticated unsafe requests under `/api` and logout require the configured Origin, or same-origin Referer fallback. | Implemented; defense in depth, not token-based |
 | Browser exposure      | API responses explicitly select allowlisted user and release fields; access tokens are not returned to the browser.                                         | Implemented                                                |
 | Request validation    | Zod validates configuration, request inputs, and selected provider responses.                                                                               | Implemented                                                |
 | HTTP headers          | Helmet is enabled; Express `x-powered-by` is disabled.                                                                                                      | Implemented                                                |
@@ -49,13 +50,13 @@ The authentication rate limiter and GitHub repository read cache are in-memory. 
 
 **Required deployment constraint:** use one API instance. Before horizontal scaling, implement a shared rate-limit store and a deliberate cache/scheduler strategy, then test concurrent behavior.
 
-### S3 — Medium: no explicit CSRF Origin-validation middleware
+### S3 — Medium: CSRF Origin validation is implemented; token-based CSRF is not
 
-The session cookie is HTTP-only and SameSite=Lax, state-changing routes use POST, and the application does not enable permissive CORS. However, there is no explicit Origin/Referer allowlist check or CSRF-token mechanism for state-changing cookie-authenticated requests.
+Cookie-authenticated state-changing requests under `/api` and `POST /auth/logout` are checked against the normalized origin of the configured `webBaseUrl`. A serialized `Origin` header takes precedence; when it is absent, a parseable `Referer` with the same origin is accepted. Missing, malformed, `null`, and untrusted origins are rejected with a 403 response. Safe methods are not subject to this check, and requests without a session cookie continue to the normal authentication behavior.
 
-SameSite cookies and JSON request conventions are useful controls but should not be treated as a complete CSRF review.
+The GitHub OAuth callback remains a GET provider redirect and retains its independent single-use OAuth state-cookie validation. This is an Origin/Referer-based defense-in-depth control, not a synchronizer-token implementation; deployment should continue to use HTTPS, SameSite cookies, and same-origin routing.
 
-**Required before broad public exposure:** implement and test a deliberate same-origin/CSRF policy for cookie-authenticated state-changing routes, including logout. Reject unexpected or `null` origins as appropriate. Preserve the OAuth callback flow, which is a provider redirect and uses the separate OAuth state check.
+**Operational requirement:** keep `webBaseUrl` set to the exact browser origin used by the deployed web application. Re-run the CSRF regression tests whenever authentication, routing, or cookie behavior changes.
 
 ### S4 — Medium: rate limiting is limited
 
@@ -106,7 +107,7 @@ There is no checked-in Dockerfile, production reverse-proxy configuration, infra
 | Least-privilege GitHub permission scope          | Partial: `public_repo` only; OAuth App scope is not fine-grained                     |
 | OAuth callback and state validation              | Implemented; production callback configuration remains operator responsibility       |
 | Session cookie and session storage               | Implemented; explicit CSRF Origin protection remains a gap                           |
-| CSRF/origin policy                               | Partial; no explicit Origin/Referer validation middleware                            |
+| CSRF/origin policy                               | Implemented for cookie-authenticated API writes and logout; no synchronizer token    |
 | CORS                                             | No CORS middleware is configured; keep deployment same-origin                        |
 | Rate limiting                                    | Partial; auth routes only, process-local                                             |
 | Multi-instance behavior                          | Not supported                                                                        |
@@ -122,7 +123,7 @@ There is no checked-in Dockerfile, production reverse-proxy configuration, infra
 
 Do not represent the service as production-ready until the following are completed and verified:
 
-- [ ] Implement and test explicit Origin/CSRF protection for cookie-authenticated writes.
+- [x] Implement and test explicit Origin/CSRF protection for cookie-authenticated writes (Origin with same-origin Referer fallback).
 - [ ] Define API abuse limits and a scaling-safe rate-limit strategy.
 - [ ] Implement a safe encryption-key rotation or reauthorization procedure.
 - [ ] Implement graceful shutdown and deployment draining.
