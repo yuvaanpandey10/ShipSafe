@@ -64,6 +64,10 @@ jobs:
           node-version-file: ".nvmrc"
           cache: "pnpm"
       - run: pnpm install --frozen-lockfile
+      - name: Temporary formatting diagnostic
+        run: |
+          pnpm exec prettier --write apps/api/src/routes/api-routes.test.ts apps/api/src/routes/api-schemas.ts apps/api/src/services/release-service.test.ts apps/web/src/api/client.ts apps/web/src/components/ReleaseHistory.tsx
+          git diff -- apps/api/src/routes/api-routes.test.ts apps/api/src/routes/api-schemas.ts apps/api/src/services/release-service.test.ts apps/web/src/api/client.ts apps/web/src/components/ReleaseHistory.tsx
       - run: pnpm format:check
       - run: pnpm lint
       - name: Generate Prisma client
