@@ -1,151 +1,68 @@
 # ShipSafe: Project Vision
 
-> **Status:** Draft v0.3. Product scope and north-star decisions are accepted. Final review is pending until research evidence and competitor findings are documented.
+**Status:** Product direction accepted; external research validation remains open. Personas below are illustrative and must not be presented as user research.
 
-## Accepted Product Decisions
+## Accepted product decisions
 
-| #   | Decision | Rationale |
-| --- | -------- | --------- |
+| Decision | Choice | Rationale |
+| --- | --- | --- |
+| Primary problem | Prevent unsafe GitHub releases, especially while CI is failing or running | This is the highest-impact failure that can be checked through GitHub APIs |
+| Product shape | Hosted, API-first web application | No local clone or execution of untrusted repository code is required |
+| Initial provider | GitHub only | Keeps authentication, permissions, CI, tags, and releases within one provider |
+| Initial access | GitHub OAuth with `public_repo` scope | Deliberately limited first release; private-repository support needs a separate permission decision |
+| Final authority | Human confirmation | No automated release is allowed to bypass the maintainer's final review |
+| Release intent | Persisted, owner-scoped record | Enables idempotency, audit history, and recovery after partial failure |
+| Local Git support | Deferred | A hosted service does not have the user's working tree; local checks would require a different product mode |
 
-## Decisions Deferred Beyond v1.0.0 |
+## Research validation
 
-- Local repository support using Simple-Git.
-- GitLab and Bitbucket integration.
-- Advanced team collaboration and permissions. | Most damaging failure, reliably checkable via the GitHub API, easy to test and demo. The MVP is built around this check. |
+No external research evidence is currently recorded in this repository. The original research table contained placeholder URLs and findings; those have intentionally not been represented as completed research. Before claiming product-market validation, add dated links to primary maintainer discussions and summarize the specific release failure or workflow pain each source demonstrates.
 
-## Research Evidence
+## 1. Product overview
 
-| Research                                 | Source                 | Finding                |
-| ---------------------------------------- | ---------------------- | ---------------------- |
-| Release mistake reported by a maintainer | TODO: GitHub issue URL | TODO: One-line summary |
-| semantic-release complaint               | TODO: GitHub issue URL | TODO: One-line summary |
-| release-please complaint                 | TODO: GitHub issue URL | TODO: One-line summary |
-| changesets complaint                     | TODO: GitHub issue URL | TODO: One-line summary |
+ShipSafe helps developers release software from GitHub repositories safely and consistently. It analyzes repository state and commit history, then guides the maintainer through:
 
-## 1. Project Overview
+1. **Check** whether the exact release target is safe.
+2. **Review** a proposed semantic version and editable changelog.
+3. **Confirm** and publish a Git tag and GitHub Release.
+4. **Record** the release attempt and its outcome for later inspection.
 
-**ShipSafe** is an open-source web application that helps developers release software from GitHub repositories safely and consistently.
+ShipSafe is for maintainers who currently release manually and want a trustworthy checklist without adopting a fully automated release pipeline.
 
-It connects to a developer's GitHub account, analyzes a repository's commit history and current state, and guides the developer through a release:
+## 2. Problem
 
-1. **Check** whether the repository is ready to release.
-2. **Review** a proposed version number and changelog generated from commit history.
-3. **Confirm** and publish a tagged GitHub Release.
-4. **Record** what was released, when, and by whom.
+Manual releases involve many small steps that are easy to get wrong: selecting the wrong branch or commit, releasing while CI is failing, choosing an incorrect version, publishing poor release notes, or losing the history of what was released.
 
-ShipSafe is built for people who release manually today and find heavyweight automation tools too complex or too risky to adopt.
+A release can be difficult to reverse after consumers have fetched its tag or artifacts. ShipSafe aims to catch preventable errors before publication and preserve a clear audit trail.
 
-> **Beginner note:** A _release_ is a named, versioned snapshot of software (for example `v1.4.2`), usually marked with a Git _tag_ and published on GitHub with notes describing what changed. _Semantic versioning_ (semver) numbers versions `MAJOR.MINOR.PATCH`, where the number that increases signals how significant the change is.
+## 3. Target users
 
-## 2. Problem Statement
+- **Primary:** solo developers and small-team maintainers who publish releases manually.
+- **Secondary:** open-source maintainers who want repeatable release checks and a history of releases performed through ShipSafe.
 
-Releasing software with Git and GitHub is a sequence of small manual steps. Each step is easy to get wrong, and mistakes are hard to undo once a release is public.
+The personas in this document are hypotheses for usability testing, not evidence that these groups have been interviewed.
 
-Typical failures:
+## 4. Value proposition
 
-- **Wrong state:** tagging from the wrong branch, or with uncommitted or unpushed changes.
-- **Unverified quality:** releasing while CI is failing or still running.
-- **Wrong version:** skipping or duplicating a version, or releasing a breaking change as a patch.
-- **Poor communication:** missing, empty, or inconsistent changelog and release notes.
-- **Inconsistent commit history:** unstructured commit messages make it hard to tell what changed or how big the change is.
+> ShipSafe helps maintainers release GitHub projects with confidence by checking release readiness and guiding them through a human-approved publication, so that preventable mistakes are caught before a tag is created.
 
-Existing tools automate versioning and changelogs, but they typically require strict conventions and CI configuration up front. They offer little help with the question developers actually ask before releasing: **"Is it safe to release right now?"**
+## 5. Product boundaries for v1
 
-## 3. Why This Problem Matters
+ShipSafe is not a CI/CD platform, package publisher, Git hosting provider, or replacement for semantic-release, release-please, or changesets. It does not rewrite commits or block development work. The initial release supports GitHub only and does not promise monorepo or team-role workflows.
 
-- **Releases are hard to undo.** Deleting a published tag or release breaks anyone who has already pulled it.
-- **Mistakes are cheap to prevent and expensive to fix.** A check before release costs seconds; a bad release costs trust and time.
-- **Small teams have no release engineer.** Solo developers and small teams carry the full risk without dedicated process or tooling.
-- **Release history is often undocumented.** Without a record, it is unclear who released what, when, and why.
+## 6. Expected v1 outcome
 
-## 4. Target Users
+A deployed and documented application where a user can sign in, select a repository, run readiness checks, review commit analysis/version/changelog, explicitly confirm a safe GitHub Release, and inspect the resulting release history.
 
-|                 | Primary                                                    | Secondary                                                |
-| --------------- | ---------------------------------------------------------- | -------------------------------------------------------- |
-| **Who**         | Solo developer or small-team maintainer (1-5 contributors) | Team lead or open-source maintainer                      |
-| **Skill level** | Junior to mid-level                                        | Mid to senior                                            |
-| **Today**       | Releases manually with `git tag` and the GitHub UI         | Reviews releases by hand or relies on tribal knowledge   |
-| **Pain**        | Fear of mistakes; existing tools feel too heavy            | No consistent process or audit trail across contributors |
+The v1 outcome also requires automated tests, a complete OpenAPI reference, reproducible setup documentation, a CI pipeline, and a successful self-release using ShipSafe.
 
-## 5. User Personas
+## 7. Success measures
 
-> Illustrative personas. Validate them with real users during beta (see success criteria).
+- A v1.0.0 GitHub Release published through ShipSafe.
+- At least 80% coverage of core readiness/version/changelog logic.
+- Playwright coverage of the main release journey.
+- Green CI on every merge to `main`.
+- A live demo with documented setup and operational guidance.
+- Feedback from at least three real users or repositories.
 
-**Maya, solo maintainer (primary).** Maintains a small TypeScript library on GitHub. Releases every few weeks by tagging locally and typing release notes by hand. Worries about accidentally tagging from the wrong branch. Wants a quick checklist she can trust, not a new config file to learn.
-
-**Daniel, open-source team lead (secondary).** Leads a project with five regular contributors, two of whom can release. Wants releases to follow the same steps every time and wants to see a history of who released what.
-
-## 6. Main Product Goals
-
-1. **Prevent release mistakes** by running readiness checks before any release is published.
-2. **Make versioning understandable** by proposing a semver bump with an explanation of why.
-3. **Reduce release-notes effort** by generating a changelog draft from commits.
-4. **Keep humans in control.** Nothing is published without explicit confirmation.
-5. **Provide traceability** through a record of every release performed.
-6. **Be easy to adopt:** usable within minutes, with no required config files in the target repository.
-
-## 7. Core Value Proposition
-
-> ShipSafe helps solo developers and small teams release GitHub projects with confidence by running automated pre-release safety checks and guiding the release step by step, so that mistakes are caught before a tag is ever published.
-
-## 8. Key Product Capabilities
-
-| Capability               | Behavior                                                                                                                             |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| GitHub sign-in           | Authenticate with GitHub OAuth and choose a repository                                                                               |
-| Release readiness checks | Verify that the target commit is the latest commit on the default branch, CI is passing, and the proposed tag does not already exist |
-| Commit analysis          | Parse commit history and _report_ conventional-commit compliance (does not block commits)                                            |
-| Version proposal         | Suggest next semver bump with reasoning; user can override                                                                           |
-| Changelog draft          | Generate editable release notes grouped by change type                                                                               |
-| Guided release           | Review, confirm, then create the tag and GitHub Release                                                                              |
-| Release history          | Persistent record of releases, checks, and who performed them                                                                        |
-
-## 9. What Makes ShipSafe Different
-
-| Existing tools (semantic-release, release-please, changesets) | ShipSafe                                                  |
-| ------------------------------------------------------------- | --------------------------------------------------------- |
-| Configuration-first and CI-first                              | Guided, visual, usable without setup in the target repo   |
-| Often fire-and-forget automation                              | Human-approved at the final step                          |
-| Focus on versioning and changelogs                            | Focus on _release safety_, plus versioning and changelogs |
-| Limited visibility into past releases                         | Built-in release history and audit trail                  |
-
-ShipSafe is **not** a replacement for those tools. It is a safety-first release workflow for people who are not ready for, or do not want, fully automated releases.
-
-## 10. Expected Final Product Outcome
-
-A deployed, documented web application at v1.0.0 where a user can:
-
-1. Sign in with GitHub and select a repository.
-2. Run readiness checks and see clear pass/fail results with explanations.
-3. Review a proposed version and an editable changelog.
-4. Confirm and publish a GitHub Release.
-5. View the history of past releases.
-
-The project itself will include public documentation, an OpenAPI (Swagger) API reference, automated tests, a CI pipeline, and a release process in which ShipSafe releases itself.
-
-## 11. Measurable Project Success Criteria
-
-| Criterion                                                | Target                                            |
-| -------------------------------------------------------- | ------------------------------------------------- |
-| Version 1.0.0 published                                  | Yes, via ShipSafe's own release flow              |
-| Test coverage on core release-check and versioning logic | At least 80%                                      |
-| End-to-end tests                                         | Main release flow covered with Playwright         |
-| CI                                                       | Green on every merge to `main`                    |
-| Workflow discipline                                      | All changes via issues and reviewed pull requests |
-| Live demo deployed                                       | Yes                                               |
-| Quick-start in README                                    | Under 5 minutes to first readiness check          |
-| External feedback                                        | At least 3 real users or repositories tried it    |
-
-## Non-Goals (v1)
-
-- Not a CI/CD platform or deployment tool.
-- Not a replacement for semantic-release, release-please, or changesets.
-- Not a package publisher (npm, PyPI).
-- GitHub only: no GitLab or Bitbucket.
-- No monorepo support.
-- Does not block or rewrite commits; it reports only.
-
-## Open Decisions
-
-- Final MVP scope and the "north star" failure to prevent (decided in PRD and MVP steps).
-- How repository data is accessed (see `tech-stack.md`).
+These are targets, not claims of current completion.
