@@ -72,6 +72,17 @@ describe("rotateEncryptedTokens", () => {
     expect(memory.calls).toHaveLength(0);
   });
 
+  it("verifies integrity of records already using the active key", async () => {
+    const payload = activeCipher.encrypt("token-a", "user:101");
+    const parts = payload.split(".");
+    const bytes = Buffer.from(parts[4] ?? "", "base64url");
+    bytes[0] = (bytes[0] ?? 0) ^ 0xff;
+    parts[4] = bytes.toString("base64url");
+    const memory = memoryRepository([record("a", 101n, parts.join("."))]);
+    const result = await rotateEncryptedTokens({ repository: memory.repository, cipher: activeCipher, batchSize: 10 });
+    expect(result).toMatchObject({ scanned: 1, failed: 1, alreadyCurrent: 0 });
+  });
+
   it("rejects invalid batch settings", async () => {
     const memory = memoryRepository([]);
     await expect(rotateEncryptedTokens({ repository: memory.repository, cipher: activeCipher, batchSize: 101 })).rejects.toThrow(RangeError);
