@@ -11,7 +11,7 @@ export interface TokenEncryptionKeyring {
   readonly activeKeyId: string;
   readonly keys: ReadonlyMap<string, Buffer>;
   /** Explicit key used only for legacy v1 records. */
-  readonly legacyKey: Buffer;
+  readonly legacyKey?: Buffer;
 }
 
 /** Thrown for every decryption failure without exposing payloads, keys, or plaintext. */
@@ -44,7 +44,7 @@ function decodeSegment(value: string): Buffer {
 export class TokenCipher {
   readonly #keys: ReadonlyMap<string, Buffer>;
   readonly #activeKeyId: string;
-  readonly #legacyKey: Buffer;
+  readonly #legacyKey: Buffer | undefined;
 
   constructor(config: TokenEncryptionKeyring | Buffer) {
     if (Buffer.isBuffer(config)) {
@@ -59,7 +59,7 @@ export class TokenCipher {
     if (!KEY_ID_PATTERN.test(config.activeKeyId) || !config.keys.has(config.activeKeyId)) {
       throw new RangeError("Active encryption key ID must identify a configured key");
     }
-    assertKey(config.legacyKey);
+    if (config.legacyKey) assertKey(config.legacyKey);
     const copied = new Map<string, Buffer>();
     for (const [id, key] of config.keys) {
       if (!KEY_ID_PATTERN.test(id)) throw new RangeError("Invalid encryption key ID");
@@ -68,7 +68,7 @@ export class TokenCipher {
     }
     this.#keys = copied;
     this.#activeKeyId = config.activeKeyId;
-    this.#legacyKey = Buffer.from(config.legacyKey);
+    this.#legacyKey = config.legacyKey ? Buffer.from(config.legacyKey) : undefined;
   }
 
   get activeKeyId(): string {
@@ -82,6 +82,7 @@ export class TokenCipher {
   decrypt(payload: string, context: string): string {
     const parts = payload.split(".");
     if (parts[0] === LEGACY_VERSION && parts.length === 4) {
+      if (!this.#legacyKey) throw new TokenDecryptionError();
       return this.#decryptParts(parts[1]!, parts[2]!, parts[3]!, this.#legacyKey, context);
     }
     if (parts[0] !== KEYED_VERSION || parts.length !== 5) {
