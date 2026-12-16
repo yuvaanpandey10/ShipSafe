@@ -16,6 +16,7 @@ interface GuidedReleaseReviewProps {
   tag: string;
   changelog: string;
   onPublished: () => void;
+  onPublishingChange: (publishing: boolean) => void;
 }
 
 function statusLabel(status: ReadinessResult["checks"][number]["status"]): string {
@@ -68,6 +69,7 @@ export default function GuidedReleaseReview({
   tag,
   changelog,
   onPublished,
+  onPublishingChange,
 }: GuidedReleaseReviewProps) {
   const [readiness, setReadiness] = useState<ReadinessResult | null>(null);
   const [checking, setChecking] = useState(true);
@@ -142,9 +144,6 @@ export default function GuidedReleaseReview({
     setConfirmed(false);
     try {
       setReadiness(await api.recheckReadiness(input));
-      setNeedsNewReview(false);
-      setRelease(null);
-      setIdempotencyKey(newIdempotencyKey());
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not re-check release readiness.");
     } finally {
@@ -166,6 +165,7 @@ export default function GuidedReleaseReview({
     }
 
     setPublishing(true);
+    onPublishingChange(true);
     setError(null);
 
     try {
@@ -210,6 +210,7 @@ export default function GuidedReleaseReview({
       setError(publishErrorMessage(cause));
     } finally {
       setPublishing(false);
+      onPublishingChange(false);
     }
   }
 
@@ -249,7 +250,7 @@ export default function GuidedReleaseReview({
         <button
           type="button"
           onClick={() => void handleRecheck()}
-          disabled={checking || publishing || release?.status === "PUBLISHED"}
+          disabled={checking || publishing || release?.status === "PUBLISHED" || needsNewReview}
           className="rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-200 hover:border-cyan-400 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {checking ? "Checking..." : "Re-check readiness"}
@@ -353,7 +354,7 @@ export default function GuidedReleaseReview({
                           return next;
                         });
                       }}
-                      disabled={publishing || Boolean(release)}
+                      disabled={publishing}
                       className="mt-1 h-4 w-4 shrink-0 accent-amber-400"
                     />
                     <span>
@@ -411,7 +412,7 @@ export default function GuidedReleaseReview({
               type="checkbox"
               checked={confirmed}
               onChange={(event) => setConfirmed(event.target.checked)}
-              disabled={!readiness || publishing || needsNewReview || Boolean(release)}
+              disabled={!readiness || publishing || needsNewReview}
               className="mt-1 h-4 w-4 shrink-0 accent-cyan-400"
             />
             <span>
