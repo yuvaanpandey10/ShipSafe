@@ -128,11 +128,11 @@ describe("loadConfig", () => {
   });
 
   it.each(["-1", "1.5", "11", "invalid"])("rejects TRUST_PROXY_HOPS=%s", (hops) => {
-      const names = failure({ ...valid, TRUST_PROXY_HOPS: hops }).problems.map(
-        (problem) => problem.name,
-      );
-      expect(names).toContain("TRUST_PROXY_HOPS");
-    });
+    const names = failure({ ...valid, TRUST_PROXY_HOPS: hops }).problems.map(
+      (problem) => problem.name,
+    );
+    expect(names).toContain("TRUST_PROXY_HOPS");
+  });
 
   it.each(["0", "70000", "abc", "3000.5"])("rejects PORT=%s", (port) => {
     const names = failure({ ...valid, PORT: port }).problems.map((problem) => problem.name);
