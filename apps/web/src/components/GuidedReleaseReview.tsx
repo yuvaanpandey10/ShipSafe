@@ -62,6 +62,17 @@ function newIdempotencyKey(): string {
   return window.crypto.randomUUID();
 }
 
+function fingerprintIntent(intent: string): string {
+  // This is a non-cryptographic equality fingerprint, not an authorization token.
+  // The server independently compares every intent field before reusing an idempotency key.
+  let hash = 0xcbf29ce484222325n;
+  for (const character of intent) {
+    hash ^= BigInt(character.codePointAt(0) ?? 0);
+    hash = BigInt.asUintN(64, hash * 0x100000001b3n);
+  }
+  return hash.toString(16);
+}
+
 function readOrCreateIdempotencyKey(storageKey: string, fingerprint: string): string {
   try {
     const raw = window.sessionStorage.getItem(storageKey);
@@ -121,14 +132,16 @@ export default function GuidedReleaseReview({
   );
   const intentFingerprint = useMemo(
     () =>
-      JSON.stringify([
-        repository.githubRepoId,
-        repository.defaultBranch,
-        analysis.latestCommitSha,
-        version,
-        tag,
-        changelog,
-      ]),
+      fingerprintIntent(
+        JSON.stringify([
+          repository.githubRepoId,
+          repository.defaultBranch,
+          analysis.latestCommitSha,
+          version,
+          tag,
+          changelog,
+        ]),
+      ),
     [
       analysis.latestCommitSha,
       changelog,
@@ -248,6 +261,16 @@ export default function GuidedReleaseReview({
           readinessSnapshot: readiness,
         });
         setRelease(savedRelease);
+      }
+
+      if (savedRelease.status === "PUBLISHED") {
+        setRelease(savedRelease);
+        setPublishedUrl(
+          `https://github.com/${repository.fullName}/releases/tag/${encodeURIComponent(tag)}`,
+        );
+        clearStoredIntent(storageKey);
+        onPublished();
+        return;
       }
 
       if (savedRelease.status === "BLOCKED" || savedRelease.status === "CANCELLED") {
