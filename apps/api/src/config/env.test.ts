@@ -44,6 +44,17 @@ describe("loadConfig", () => {
     expect(config.tokenEncryption.keys.size).toBe(2);
   });
 
+  it("allows the legacy v1 key to be retired after a keyring migration", () => {
+    const { TOKEN_ENCRYPTION_KEY: _legacyKey, ...withoutLegacy } = valid;
+    const config = loadConfig({
+      ...withoutLegacy,
+      TOKEN_ENCRYPTION_KEYS: JSON.stringify([{ id: "active", key: secondKey }]),
+      TOKEN_ENCRYPTION_ACTIVE_KEY_ID: "active",
+    });
+    expect(config.tokenEncryption.activeKeyId).toBe("active");
+    expect(config.tokenEncryption.legacyKey).toBeUndefined();
+  });
+
   it("rejects a keyring without an active key ID", () => {
     expect(failure({ ...valid, TOKEN_ENCRYPTION_KEYS: JSON.stringify([{ id: "next", key: secondKey }]) }).problems.map((p) => p.name)).toContain("TOKEN_ENCRYPTION_ACTIVE_KEY_ID");
   });
