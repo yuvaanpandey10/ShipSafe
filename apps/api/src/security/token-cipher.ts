@@ -92,7 +92,7 @@ export class TokenCipher {
     if (!KEY_ID_PATTERN.test(keyId)) throw new TokenDecryptionError();
     const key = this.#keys.get(keyId);
     if (!key) throw new TokenDecryptionError();
-    return this.#decryptParts(parts[2]!, parts[3]!, parts[4]!, key, context);
+    return this.#decryptParts(parts[2]!, parts[3]!, parts[4]!, key, context, keyId);
   }
 
   /** True for legacy records or v2 records not encrypted by the active key. */
