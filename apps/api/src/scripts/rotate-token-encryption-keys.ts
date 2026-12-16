@@ -47,6 +47,8 @@ export async function rotateEncryptedTokens(input: RotateTokensInput): Promise<T
       afterId = row.id;
       try {
         const context = `user:${row.githubId.toString()}`;
+        // Verify every record, including records already on the active key.
+        input.cipher.decrypt(row.encryptedToken, context);
         if (!input.cipher.needsRotation(row.encryptedToken)) {
           alreadyCurrent += 1;
           continue;
