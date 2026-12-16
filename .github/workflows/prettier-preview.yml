@@ -1,8 +1,8 @@
 name: Prettier Preview
 
 on:
-  pull_request:
-    branches: [main]
+  push:
+    branches: [feat/90-resume-saved-release-review]
 
 permissions:
   contents: read
