@@ -68,18 +68,20 @@ Every milestone ends with a working, tested, reviewed change merged to `main`. W
 - Accessibility pass: keyboard use, focus visibility, labels, announcements, and status not conveyed by color alone.
 - Responsive layout and clear release lifecycle explanations.
 - Review the release history/detail experience on desktop and mobile.
+- Resume saved release attempts after a reload without changing the saved intent ([issue #90](https://github.com/yuvaanpandey10/ShipSafe/issues/90)).
 
 **Done when:** the full journey is usable end to end without console errors or inaccessible controls.
 
 ## M6: Quality, documentation, deployment
 
-- Playwright end-to-end tests for sign-in (mocked provider), analysis, review, publish, and history.
+- Playwright end-to-end tests for sign-in (mocked provider), analysis, review, publish, and history ([issue #85](https://github.com/yuvaanpandey10/ShipSafe/issues/85)).
+- React component/API-client tests and accessibility assertions ([issue #89](https://github.com/yuvaanpandey10/ShipSafe/issues/89)).
 - At least 80% coverage on core domain logic, with coverage thresholds enforced in CI.
 - Security review and dependency audit; address findings based on severity.
 - Verify README, development setup, CONTRIBUTING, SECURITY, and CODE_OF_CONDUCT against the deployed system.
 - Complete deployment guide and operations runbook, including backup/restore, key rotation, monitoring, and rollback.
 - Complete and verify the OpenAPI reference.
-- Deploy web, API, and database; configure production OAuth and deployment workflow.
+- Deploy web, API, and database; configure production OAuth and deployment workflow ([issue #88](https://github.com/yuvaanpandey10/ShipSafe/issues/88)).
 - Add monitoring, backup/restore guidance, and an incident/rollback runbook appropriate to the chosen host.
 
 **Done when:** a new developer can follow the setup guide and a stranger can use the live demo safely.
