@@ -14,7 +14,8 @@
     "db:migrate:deploy": "prisma migrate deploy",
     "db:status": "prisma migrate status",
     "test": "vitest run",
-    "tokens:rotate-encryption-keys": "tsx src/scripts/rotate-token-encryption-keys.ts"
+    "tokens:rotate-encryption-keys": "tsx src/scripts/rotate-token-encryption-keys.ts",
+    "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
     "@octokit/rest": "^22.0.1",
@@ -35,6 +36,7 @@
     "@types/pg": "^8.23.1",
     "prisma": "^7.10.1",
     "tsx": "^4.23.15",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "@vitest/coverage-v8": "^5.1.2"
   }
 }
