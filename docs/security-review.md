@@ -110,22 +110,22 @@ There is no checked-in Dockerfile, production reverse-proxy configuration, infra
 
 ## 4. Security checklist
 
-| Checklist item                                   | Result                                                                                                                                                     |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Least-privilege GitHub permission scope          | Partial: `public_repo` only; OAuth App scope is not fine-grained                                                                                           |
-| OAuth callback and state validation              | Implemented; production callback configuration remains operator responsibility                                                                             |
-| Session cookie and session storage               | Implemented; explicit CSRF Origin protection is enforced for cookie-authenticated writes                                                                   |
-| CSRF/origin policy                               | Implemented for cookie-authenticated API writes and logout; no synchronizer token                                                                          |
-| CORS                                             | No CORS middleware is configured; keep deployment same-origin                                                                                              |
-| Rate limiting                                    | Partial; auth per-IP and selected expensive API routes per-user; process-local                                                                             |
-| Multi-instance behavior                          | Not supported                                                                                                                                              |
-| Encryption key lifecycle and rotation            | Implemented; operator-run rotation, verification, and key retention are required                                                                           |
-| Backup/key recovery                              | Operational procedure documented; no automated backup/key recovery system                                                                                  |
-| Graceful shutdown                                | Implemented and tested for a single process; host drain and termination grace remain operator responsibilities                                             |
-| Owner-scoped data access                         | Implemented in release queries and reinforced by composite database relation                                                                               |
-| Release idempotency and partial-failure recovery | Implemented and covered by service/API tests                                                                                                               |
-| Secret-safe error handling                       | Implemented in configuration and HTTP error paths; operators must still protect logs                                                                       |
-| Monitoring and incident response                 | Must be provided by the deployment operator                                                                                                                |
+| Checklist item                                   | Result                                                                                                                                                       |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Least-privilege GitHub permission scope          | Partial: `public_repo` only; OAuth App scope is not fine-grained                                                                                             |
+| OAuth callback and state validation              | Implemented; production callback configuration remains operator responsibility                                                                               |
+| Session cookie and session storage               | Implemented; explicit CSRF Origin protection is enforced for cookie-authenticated writes                                                                     |
+| CSRF/origin policy                               | Implemented for cookie-authenticated API writes and logout; no synchronizer token                                                                            |
+| CORS                                             | No CORS middleware is configured; keep deployment same-origin                                                                                                |
+| Rate limiting                                    | Partial; auth per-IP and selected expensive API routes per-user; process-local                                                                               |
+| Multi-instance behavior                          | Not supported                                                                                                                                                |
+| Encryption key lifecycle and rotation            | Implemented; operator-run rotation, verification, and key retention are required                                                                             |
+| Backup/key recovery                              | Operational procedure documented; no automated backup/key recovery system                                                                                    |
+| Graceful shutdown                                | Implemented and tested for a single process; host drain and termination grace remain operator responsibilities                                               |
+| Owner-scoped data access                         | Implemented in release queries and reinforced by composite database relation                                                                                 |
+| Release idempotency and partial-failure recovery | Implemented and covered by service/API tests                                                                                                                 |
+| Secret-safe error handling                       | Implemented in configuration and HTTP error paths; operators must still protect logs                                                                         |
+| Monitoring and incident response                 | Must be provided by the deployment operator                                                                                                                  |
 | Dependency audit and penetration test            | Workspace audit on 2026-12-17 found no known vulnerabilities; maintainer confirmed no open Dependabot alerts; no independent penetration test is established |
 
 ## 5. Dependency audit evidence
