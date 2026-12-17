@@ -1,7 +1,7 @@
 # ShipSafe implementation security review
 
-**Review date:** 2026-12-16  
-**Scope:** Repository implementation and checked-in configuration on `main` at the time of review.  
+**Review date:** 2026-12-17  
+**Scope:** Repository implementation and checked-in configuration on `main` at `77b40b4eeb99d6b991cfcd355757c36783af50e9`, with local regression-test evidence supplied by the maintainer on 2026-12-17.  
 **Review type:** Code/configuration review for deployment documentation. This is not an independent penetration test, external audit, dependency audit, or production certification.
 
 ## 1. Executive assessment
@@ -126,19 +126,21 @@ There is no checked-in Dockerfile, production reverse-proxy configuration, infra
 | Release idempotency and partial-failure recovery | Implemented and covered by service/API tests                                                                                                               |
 | Secret-safe error handling                       | Implemented in configuration and HTTP error paths; operators must still protect logs                                                                       |
 | Monitoring and incident response                 | Must be provided by the deployment operator                                                                                                                |
-| Dependency audit and penetration test            | Full workspace audit on 2026-12-16 found no known vulnerabilities; Dependabot alert review remains pending; no independent penetration test is established |
+| Dependency audit and penetration test            | Workspace audit on 2026-12-17 found no known vulnerabilities; maintainer confirmed no open Dependabot alerts; no independent penetration test is established |
 
 ## 5. Dependency audit evidence
 
-The committed workspace lockfile was audited on 2026-12-16 using pnpm 12.29.0:
+The committed workspace lockfile was audited on 2026-12-17 against the current main baseline:
 
 - Command: `pnpm audit --audit-level=low` (workspace lockfile, including production, development, and transitive dependencies).
 - Result: **No known vulnerabilities found.**
-- Audited main commit: `6d58e489837b101966395685162f4d4fe58fc617`.
-- CI run: [Verify run #231](https://github.com/yuvaanpandey10/ShipSafe/actions/runs/49812539191); dependency audit, formatting, lint, Prisma generation and validation, typecheck, build, tests, and browser E2E all passed.
-- The root `pnpm-workspace.yaml` override maps `effect@3.20.0` to `3.22.1`; the committed lockfile resolves `effect@3.22.1`, with no `effect@3.20.0` package snapshot remaining.
+- Audited main baseline: `77b40b4eeb99d6b991cfcd355757c36783af50e9`.
+- CI evidence: [main Verify run #248](https://github.com/yuvaanpandey10/ShipSafe/actions/runs/50042184919) passed all jobs, including the dependency audit, formatting, lint, Prisma generation and validation, typecheck, build, tests, core-domain coverage, and browser E2E.
+- The maintainer checked the repository's GitHub Security → Dependabot alerts page on 2026-12-17 and reported **no open alerts**. This is a maintainer-observed repository status, separate from the package-manager audit.
+- `pnpm why effect -r` reported exactly one installed version, `effect@3.22.1`, under `@prisma/config@7.10.1` / `prisma@7.10.1`; no `effect@3.20.0` was present in the effective dependency tree.
+- The maintainer ran `pnpm --filter api test` on 2026-12-17: **39 test files and 443 tests passed, with zero failures**. The output included CSRF origin validation (6 tests), rate-limit tests, token cipher (21 tests), key-rotation script (5 tests), drain-controller (4 tests), and graceful-shutdown handler (6 tests). The run emitted non-fatal Express deprecation warnings from the auth-routes test path; they did not fail the suite.
 
-The GitHub Dependabot alerts view was not accessible through the current repository connection, so alert-by-alert review remains outstanding and must not be inferred from the package-manager audit. This audit is registry-advisory evidence, not an independent penetration test or security certification.
+This is repeatable registry-advisory and repository-alert evidence, not an independent penetration test, external security audit, or security certification. No claim is made that production deployment gates have been satisfied.
 
 ## 6. Pre-deployment gates
 
@@ -152,7 +154,7 @@ Do not represent the service as production-ready until the following are complet
 - [ ] Provision a production host and verify same-origin HTTPS routing.
 - [ ] Provision PostgreSQL backups and complete a restore drill.
 - [ ] Configure external monitoring and alert delivery.
-- [ ] Run a full dependency/security audit and address applicable findings.
+- [x] Run the full workspace dependency audit and review Dependabot alerts; no known vulnerabilities or open alerts were reported on 2026-12-17. This does not replace an independent penetration test.
 - [ ] Perform a production-like smoke test using a dedicated GitHub test account and repository.
 - [ ] Review this document after material authentication, authorization, persistence, or publish-flow changes.
 
