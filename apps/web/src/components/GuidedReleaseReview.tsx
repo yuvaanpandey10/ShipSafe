@@ -680,6 +680,21 @@ export default function GuidedReleaseReview({
               new review.
             </p>
           )}
+          {!initialRelease && release === null && (
+            <div className="mt-5">
+              <button
+                type="button"
+                onClick={() => void handleSaveDraft()}
+                disabled={!canSaveDraft}
+                className="w-full rounded-lg border border-cyan-400/50 px-5 py-3 text-sm font-bold text-cyan-200 transition hover:bg-cyan-400/10 disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
+              >
+                {savingDraft ? "Saving draft..." : "Save draft"}
+              </button>
+              <p className="mt-2 text-xs text-slate-500">
+                Save this review for later. This does not create a Git tag or publish a GitHub release.
+              </p>
+            </div>
+          )}
           <label className="mt-5 flex items-start gap-3 text-sm text-slate-200">
             <input
               type="checkbox"
@@ -693,16 +708,6 @@ export default function GuidedReleaseReview({
               authorize ShipSafe to create the Git tag and publish the GitHub Release.
             </span>
           </label>
-          {!initialRelease && release === null && (
-            <button
-              type="button"
-              onClick={() => void handleSaveDraft()}
-              disabled={!canSaveDraft}
-              className="mt-4 mr-3 w-full rounded-lg border border-cyan-400/50 px-5 py-3 text-sm font-bold text-cyan-200 transition hover:bg-cyan-400/10 disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
-            >
-              {savingDraft ? "Saving draft..." : "Save draft"}
-            </button>
-          )}
           <button
             type="button"
             onClick={() => void handlePublish()
