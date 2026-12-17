@@ -397,6 +397,10 @@ export default function ReleaseHistory({
                           setReloadKey((value) => value + 1);
                           void openRelease(detail.id);
                         }}
+                        onDraftSaved={() => {
+                          setReloadKey((value) => value + 1);
+                          void openRelease(detail.id);
+                        }}
                         onPublishingChange={onPublishingChange}
                       />
                     )}
