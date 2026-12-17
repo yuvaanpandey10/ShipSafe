@@ -276,8 +276,10 @@ export default function GuidedReleaseReview({
   async function handleSaveDraft() {
     if (
       !readiness?.summary.canPublish ||
-      warningDetailsMissing ||
-      !versionIsConsistent ||
+      readiness.summary.acknowledgmentRequiredWarnings.some(
+        (id) => !readiness.checks.some((check) => check.id === id),
+      ) ||
+      !(version.trim().length > 0 && tag === `v${version}`) ||
       changelog.trim().length === 0 ||
       checking ||
       publishing ||
