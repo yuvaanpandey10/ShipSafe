@@ -313,7 +313,9 @@ export default function GuidedReleaseReview({
 
       if (savedRelease.status === "BLOCKED" || savedRelease.status === "CANCELLED") {
         setNeedsNewReview(true);
-        setError("This release attempt cannot be saved. Re-analyze the repository to start a new review.");
+        setError(
+          "This release attempt cannot be saved. Re-analyze the repository to start a new review.",
+        );
         return;
       }
 
@@ -478,7 +480,13 @@ export default function GuidedReleaseReview({
         <button
           type="button"
           onClick={() => void handleRecheck()}
-          disabled={checking || publishing || savingDraft || release?.status === "PUBLISHED" || needsNewReview}
+          disabled={
+            checking ||
+            publishing ||
+            savingDraft ||
+            release?.status === "PUBLISHED" ||
+            needsNewReview
+          }
           className="rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-200 hover:border-cyan-400 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {checking ? "Checking..." : "Re-check readiness"}
@@ -654,7 +662,10 @@ export default function GuidedReleaseReview({
       )}
 
       {draftSaved && release && release.status !== "PUBLISHED" && (
-        <p role="status" className="mt-5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-200">
+        <p
+          role="status"
+          className="mt-5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-200"
+        >
           Draft saved successfully. It is available in Release history and can be resumed after refreshing.
         </p>
       )}
