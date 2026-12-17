@@ -691,7 +691,8 @@ export default function GuidedReleaseReview({
                 {savingDraft ? "Saving draft..." : "Save draft"}
               </button>
               <p className="mt-2 text-xs text-slate-500">
-                Save this review for later. This does not create a Git tag or publish a GitHub release.
+                Save this review for later. This does not create a Git tag or publish a GitHub
+                release.
               </p>
             </div>
           )}
@@ -710,7 +711,7 @@ export default function GuidedReleaseReview({
           </label>
           <button
             type="button"
-            onClick={() => void handlePublish()
+            onClick={() => void handlePublish()}
             disabled={!canPublish}
             className="mt-4 w-full rounded-lg bg-cyan-400 px-5 py-3 text-sm font-bold text-slate-950 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
           >
