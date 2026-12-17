@@ -48,7 +48,8 @@ describe("evaluateChangesSinceRelease", () => {
     ).toMatchObject({
       status: "fail",
       severity: "blocking",
-      message: "The default branch has no commits. Add at least one commit before the first release.",
+      message:
+        "The default branch has no commits. Add at least one commit before the first release.",
     });
   });
 

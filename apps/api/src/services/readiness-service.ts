@@ -167,7 +167,8 @@ export function createReadinessService(deps: ReadinessServiceDeps): ReadinessSer
     // Later releases continue to compare against the latest published release tag.
     const commitsSincePreviousRelease =
       previousReleaseTag === null
-        ? (await github.getCommitHistory(owner, repo, repository.defaultBranch, null)).commits.length
+        ? (await github.getCommitHistory(owner, repo, repository.defaultBranch, null)).commits
+            .length
         : await github.compareCommitCount(
             owner,
             repo,

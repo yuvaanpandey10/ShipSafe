@@ -34,10 +34,9 @@ export function evaluateChangesSinceRelease(
       id: "changes-since-release",
       status: "fail",
       severity: "blocking",
-      message:
-        firstRelease
-          ? "The default branch has no commits. Add at least one commit before the first release."
-          : "No commits have been made since the previous release. Add at least one commit before releasing.",
+      message: firstRelease
+        ? "The default branch has no commits. Add at least one commit before the first release."
+        : "No commits have been made since the previous release. Add at least one commit before releasing.",
       acknowledgmentRequired: false,
     };
   }

@@ -109,13 +109,15 @@ function setup(options: SetupOptions = {}) {
     getCommitHistory: (_owner, _repo, branch, sinceTag) => {
       calls.push(`getCommitHistory:${branch}:${String(sinceTag)}`);
       return Promise.resolve({
-        commits: [{
-          sha: RELEASE_SHA,
-          message: "feat: initial release",
-          authorName: "Octocat",
-          authoredAt: "2026-12-17T00:00:00.000Z",
-          htmlUrl: "https://github.com/octocat/hello-world/commit/" + RELEASE_SHA,
-        }],
+        commits: [
+          {
+            sha: RELEASE_SHA,
+            message: "feat: initial release",
+            authorName: "Octocat",
+            authoredAt: "2026-12-17T00:00:00.000Z",
+            htmlUrl: "https://github.com/octocat/hello-world/commit/" + RELEASE_SHA,
+          },
+        ],
         totalCommits: 1,
         truncated: false,
       });
@@ -323,8 +325,7 @@ describe("readiness service", () => {
     const { service } = setup({
       github: {
         getLatestReleaseTag: () => Promise.resolve(null),
-        getCommitHistory: () =>
-          Promise.resolve({ commits: [], totalCommits: 0, truncated: false }),
+        getCommitHistory: () => Promise.resolve({ commits: [], totalCommits: 0, truncated: false }),
       },
     });
 
@@ -334,7 +335,8 @@ describe("readiness service", () => {
       expect.objectContaining({
         id: "changes-since-release",
         status: "fail",
-        message: "The default branch has no commits. Add at least one commit before the first release.",
+        message:
+          "The default branch has no commits. Add at least one commit before the first release.",
       }),
     );
     expect(result.summary.blockingFailures).toContain("changes-since-release");
@@ -410,17 +412,20 @@ describe("readiness service", () => {
         getLatestReleaseTag: () => Promise.resolve("v1.0.0"),
         releaseTagExists: () => Promise.resolve(false),
         compareCommitCount: () => Promise.resolve(3),
-        getCommitHistory: () => Promise.resolve({
-          commits: [{
-            sha: RELEASE_SHA,
-            message: "feat: initial release",
-            authorName: "Octocat",
-            authoredAt: null,
-            htmlUrl: "https://github.com/octocat/hello-world/commit/" + RELEASE_SHA,
-          }],
-          totalCommits: 1,
-          truncated: false,
-        }),
+        getCommitHistory: () =>
+          Promise.resolve({
+            commits: [
+              {
+                sha: RELEASE_SHA,
+                message: "feat: initial release",
+                authorName: "Octocat",
+                authoredAt: null,
+                htmlUrl: "https://github.com/octocat/hello-world/commit/" + RELEASE_SHA,
+              },
+            ],
+            totalCommits: 1,
+            truncated: false,
+          }),
       }),
       invalidateGitHubCache: (token) => {
         expect(token).toBe(TOKEN);
