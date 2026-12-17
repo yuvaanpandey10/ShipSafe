@@ -52,6 +52,7 @@ type GitHubOverrides = Partial<
     | "getLatestReleaseTag"
     | "releaseTagExists"
     | "compareCommitCount"
+    | "getCommitHistory"
   >
 >;
 
@@ -104,6 +105,22 @@ function setup(options: SetupOptions = {}) {
     compareCommitCount: (_owner, _repo, base, head) => {
       calls.push(`compareCommitCount:${base}:${head}`);
       return Promise.resolve(3);
+    },
+    getCommitHistory: (_owner, _repo, branch, sinceTag) => {
+      calls.push(`getCommitHistory:${branch}:${String(sinceTag)}`);
+      return Promise.resolve({
+        commits: [
+          {
+            sha: RELEASE_SHA,
+            message: "feat: initial release",
+            authorName: "Octocat",
+            authoredAt: "2026-12-17T00:00:00.000Z",
+            htmlUrl: "https://github.com/octocat/hello-world/commit/" + RELEASE_SHA,
+          },
+        ],
+        totalCommits: 1,
+        truncated: false,
+      });
     },
   };
 
@@ -283,7 +300,7 @@ describe("readiness service", () => {
     expect(result.summary.blockingFailures).toContain("release-tag-conflict");
   });
 
-  it("fails closed when the repository has no previous release", async () => {
+  it("uses real default-branch history as the baseline for a first release", async () => {
     const { service, calls } = setup({
       github: {
         getLatestReleaseTag: () => Promise.resolve(null),
@@ -295,10 +312,33 @@ describe("readiness service", () => {
     expect(result.checks).toContainEqual(
       expect.objectContaining({
         id: "changes-since-release",
-        status: "fail",
+        status: "pass",
+        message: "At least one commit exists on the default branch for the first release.",
       }),
     );
+    expect(calls).toContain("getCommitHistory:main:null");
     expect(calls.some((call) => call.startsWith("compareCommitCount:"))).toBe(false);
+    expect(result.summary.blockingFailures).not.toContain("changes-since-release");
+  });
+
+  it("blocks a first release when the default branch has no commits", async () => {
+    const { service } = setup({
+      github: {
+        getLatestReleaseTag: () => Promise.resolve(null),
+        getCommitHistory: () => Promise.resolve({ commits: [], totalCommits: 0, truncated: false }),
+      },
+    });
+
+    const result = await service.get(user, REPOSITORY_ID, input);
+
+    expect(result.checks).toContainEqual(
+      expect.objectContaining({
+        id: "changes-since-release",
+        status: "fail",
+        message:
+          "The default branch has no commits. Add at least one commit before the first release.",
+      }),
+    );
     expect(result.summary.blockingFailures).toContain("changes-since-release");
   });
 
@@ -372,6 +412,20 @@ describe("readiness service", () => {
         getLatestReleaseTag: () => Promise.resolve("v1.0.0"),
         releaseTagExists: () => Promise.resolve(false),
         compareCommitCount: () => Promise.resolve(3),
+        getCommitHistory: () =>
+          Promise.resolve({
+            commits: [
+              {
+                sha: RELEASE_SHA,
+                message: "feat: initial release",
+                authorName: "Octocat",
+                authoredAt: null,
+                htmlUrl: "https://github.com/octocat/hello-world/commit/" + RELEASE_SHA,
+              },
+            ],
+            totalCommits: 1,
+            truncated: false,
+          }),
       }),
       invalidateGitHubCache: (token) => {
         expect(token).toBe(TOKEN);
