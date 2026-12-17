@@ -16,6 +16,7 @@ interface GuidedReleaseReviewProps {
   tag: string;
   changelog: string;
   onPublished: () => void;
+  onDraftSaved: () => void;
   onPublishingChange: (publishing: boolean) => void;
   initialRelease?: ReleaseDetail;
   githubReleaseUrl?: string | null;
@@ -116,6 +117,7 @@ export default function GuidedReleaseReview({
   tag,
   changelog,
   onPublished,
+  onDraftSaved,
   onPublishingChange,
   initialRelease,
   githubReleaseUrl,
@@ -123,6 +125,8 @@ export default function GuidedReleaseReview({
   const [readiness, setReadiness] = useState<ReadinessResult | null>(null);
   const [checking, setChecking] = useState(true);
   const [publishing, setPublishing] = useState(false);
+  const [savingDraft, setSavingDraft] = useState(false);
+  const [draftSaved, setDraftSaved] = useState(false);
   const [acknowledged, setAcknowledged] = useState<Set<string>>(() => new Set());
   const [confirmed, setConfirmed] = useState(false);
   const [release, setRelease] = useState<ReleaseDetail | null>(initialRelease ?? null);
@@ -249,6 +253,7 @@ export default function GuidedReleaseReview({
       // In-memory idempotency remains available when browser storage is disabled.
     }
     setRelease(null);
+    setDraftSaved(false);
     setPublishedUrl(null);
     setConfirmed(false);
     setNeedsNewReview(false);
@@ -265,6 +270,63 @@ export default function GuidedReleaseReview({
       setError(cause instanceof Error ? cause.message : "Could not re-check release readiness.");
     } finally {
       setChecking(false);
+    }
+  }
+
+  async function handleSaveDraft() {
+    if (
+      !readiness?.summary.canPublish ||
+      readiness.summary.acknowledgmentRequiredWarnings.some(
+        (id) => !readiness.checks.some((check) => check.id === id),
+      ) ||
+      !(version.trim().length > 0 && tag === `v${version}`) ||
+      changelog.trim().length === 0 ||
+      checking ||
+      publishing ||
+      savingDraft ||
+      needsNewReview ||
+      (initialRelease !== undefined &&
+        (analysis.latestCommitSha !== initialRelease.targetCommitSha ||
+          repository.defaultBranch !== initialRelease.releaseBranch))
+    ) {
+      return;
+    }
+
+    setSavingDraft(true);
+    onPublishingChange(true);
+    setError(null);
+
+    try {
+      let savedRelease = release;
+      if (!savedRelease) {
+        savedRelease = await api.createReleaseDraft({
+          githubRepoId: repository.githubRepoId,
+          idempotencyKey,
+          releaseBranch: repository.defaultBranch,
+          targetCommitSha: analysis.latestCommitSha,
+          version,
+          tag,
+          changelog,
+          readinessSnapshot: readiness,
+        });
+      }
+
+      if (savedRelease.status === "BLOCKED" || savedRelease.status === "CANCELLED") {
+        setNeedsNewReview(true);
+        setError(
+          "This release attempt cannot be saved. Re-analyze the repository to start a new review.",
+        );
+        return;
+      }
+
+      setRelease(savedRelease);
+      setDraftSaved(true);
+      onDraftSaved();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not save this release draft.");
+    } finally {
+      setSavingDraft(false);
+      onPublishingChange(false);
     }
   }
 
@@ -368,6 +430,17 @@ export default function GuidedReleaseReview({
     (id) => !readiness?.checks.some((check) => check.id === id),
   );
   const versionIsConsistent = version.trim().length > 0 && tag === `v${version}`;
+  const canSaveDraft =
+    readiness?.summary.canPublish === true &&
+    !warningDetailsMissing &&
+    versionIsConsistent &&
+    changelog.trim().length > 0 &&
+    !checking &&
+    !publishing &&
+    !savingDraft &&
+    !needsNewReview &&
+    release === null &&
+    initialRelease === undefined;
   const canPublish =
     readiness?.summary.canPublish === true &&
     allWarningsAcknowledged &&
@@ -377,6 +450,7 @@ export default function GuidedReleaseReview({
     confirmed &&
     !checking &&
     !publishing &&
+    !savingDraft &&
     !needsNewReview &&
     (initialRelease === undefined ||
       (analysis.latestCommitSha === initialRelease.targetCommitSha &&
@@ -404,7 +478,13 @@ export default function GuidedReleaseReview({
         <button
           type="button"
           onClick={() => void handleRecheck()}
-          disabled={checking || publishing || release?.status === "PUBLISHED" || needsNewReview}
+          disabled={
+            checking ||
+            publishing ||
+            savingDraft ||
+            release?.status === "PUBLISHED" ||
+            needsNewReview
+          }
           className="rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-200 hover:border-cyan-400 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {checking ? "Checking..." : "Re-check readiness"}
@@ -579,6 +659,16 @@ export default function GuidedReleaseReview({
         </p>
       )}
 
+      {draftSaved && release && release.status !== "PUBLISHED" && (
+        <p
+          role="status"
+          className="mt-5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-200"
+        >
+          Draft saved successfully. It is available in Release history and can be resumed after
+          refreshing.
+        </p>
+      )}
+
       {publishedUrl ? (
         <div
           role="status"
@@ -602,12 +692,28 @@ export default function GuidedReleaseReview({
               new review.
             </p>
           )}
+          {!initialRelease && release === null && (
+            <div className="mt-5">
+              <button
+                type="button"
+                onClick={() => void handleSaveDraft()}
+                disabled={!canSaveDraft}
+                className="w-full rounded-lg border border-cyan-400/50 px-5 py-3 text-sm font-bold text-cyan-200 transition hover:bg-cyan-400/10 disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
+              >
+                {savingDraft ? "Saving draft..." : "Save draft"}
+              </button>
+              <p className="mt-2 text-xs text-slate-500">
+                Save this review for later. This does not create a Git tag or publish a GitHub
+                release.
+              </p>
+            </div>
+          )}
           <label className="mt-5 flex items-start gap-3 text-sm text-slate-200">
             <input
               type="checkbox"
               checked={confirmed}
               onChange={(event) => setConfirmed(event.target.checked)}
-              disabled={!readiness || publishing || needsNewReview}
+              disabled={!readiness || publishing || savingDraft || needsNewReview}
               className="mt-1 h-4 w-4 shrink-0 accent-cyan-400"
             />
             <span>
@@ -638,7 +744,7 @@ export default function GuidedReleaseReview({
                   ? "Validate the version and tag before publishing."
                   : changelog.trim().length === 0
                     ? "A changelog is required."
-                    : "No GitHub write occurs until you explicitly confirm above."}
+                    : "Saving a draft does not publish or create a GitHub tag. Publishing requires the separate confirmation above."}
           </p>
         </>
       ) : null}
