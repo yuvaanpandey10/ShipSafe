@@ -59,6 +59,7 @@ type ReadinessGitHubClient = Pick<
   | "getLatestReleaseTag"
   | "releaseTagExists"
   | "compareCommitCount"
+  | "getCommitHistory"
 >;
 
 export interface ReadinessService {
@@ -162,11 +163,11 @@ export function createReadinessService(deps: ReadinessServiceDeps): ReadinessSer
       github.releaseTagExists(owner, repo, input.proposedTag),
     ]);
 
-    // Without a previous release there is no trustworthy comparison baseline.
-    // Keep the result unknown so the existing evaluator fails closed.
+    // For a first release, verify that the default branch has real commit history.
+    // Later releases continue to compare against the latest published release tag.
     const commitsSincePreviousRelease =
       previousReleaseTag === null
-        ? null
+        ? (await github.getCommitHistory(owner, repo, repository.defaultBranch, null)).commits.length
         : await github.compareCommitCount(
             owner,
             repo,
@@ -190,6 +191,7 @@ export function createReadinessService(deps: ReadinessServiceDeps): ReadinessSer
       }),
       evaluateChangesSinceRelease({
         commitsSincePreviousRelease,
+        firstRelease: previousReleaseTag === null,
       }),
     ];
 
