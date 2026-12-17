@@ -2,6 +2,7 @@
 
 export interface ChangesSinceReleaseSnapshot {
   readonly commitsSincePreviousRelease: number | null | undefined;
+  readonly firstRelease?: boolean;
 }
 
 /**
@@ -11,7 +12,7 @@ export interface ChangesSinceReleaseSnapshot {
 export function evaluateChangesSinceRelease(
   snapshot: ChangesSinceReleaseSnapshot,
 ): ReadinessCheckResult {
-  const { commitsSincePreviousRelease } = snapshot;
+  const { commitsSincePreviousRelease, firstRelease = false } = snapshot;
 
   if (
     typeof commitsSincePreviousRelease !== "number" ||
@@ -23,7 +24,7 @@ export function evaluateChangesSinceRelease(
       status: "fail",
       severity: "blocking",
       message:
-        "Commit count information is missing or invalid. Verify the commits since the previous release.",
+        "Commit count information is missing or invalid. Verify the commit history for this release.",
       acknowledgmentRequired: false,
     };
   }
@@ -34,7 +35,9 @@ export function evaluateChangesSinceRelease(
       status: "fail",
       severity: "blocking",
       message:
-        "No commits have been made since the previous release. Add at least one commit before releasing.",
+        firstRelease
+          ? "The default branch has no commits. Add at least one commit before the first release."
+          : "No commits have been made since the previous release. Add at least one commit before releasing.",
       acknowledgmentRequired: false,
     };
   }
@@ -43,7 +46,9 @@ export function evaluateChangesSinceRelease(
     id: "changes-since-release",
     status: "pass",
     severity: "blocking",
-    message: "At least one commit exists since the previous release.",
+    message: firstRelease
+      ? "At least one commit exists on the default branch for the first release."
+      : "At least one commit exists since the previous release.",
     acknowledgmentRequired: false,
   };
 }
