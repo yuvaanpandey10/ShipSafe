@@ -323,9 +323,7 @@ export default function GuidedReleaseReview({
       setDraftSaved(true);
       onDraftSaved();
     } catch (cause) {
-      setError(
-        cause instanceof Error ? cause.message : "Could not save this release draft.",
-      );
+      setError(cause instanceof Error ? cause.message : "Could not save this release draft.");
     } finally {
       setSavingDraft(false);
       onPublishingChange(false);
@@ -666,7 +664,8 @@ export default function GuidedReleaseReview({
           role="status"
           className="mt-5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-200"
         >
-          Draft saved successfully. It is available in Release history and can be resumed after refreshing.
+          Draft saved successfully. It is available in Release history and can be resumed after
+          refreshing.
         </p>
       )}
 
