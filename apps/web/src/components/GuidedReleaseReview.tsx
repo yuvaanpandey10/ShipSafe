@@ -16,6 +16,7 @@ interface GuidedReleaseReviewProps {
   tag: string;
   changelog: string;
   onPublished: () => void;
+  onDraftSaved: () => void;
   onPublishingChange: (publishing: boolean) => void;
   initialRelease?: ReleaseDetail;
   githubReleaseUrl?: string | null;
@@ -116,6 +117,7 @@ export default function GuidedReleaseReview({
   tag,
   changelog,
   onPublished,
+  onDraftSaved,
   onPublishingChange,
   initialRelease,
   githubReleaseUrl,
@@ -123,6 +125,8 @@ export default function GuidedReleaseReview({
   const [readiness, setReadiness] = useState<ReadinessResult | null>(null);
   const [checking, setChecking] = useState(true);
   const [publishing, setPublishing] = useState(false);
+  const [savingDraft, setSavingDraft] = useState(false);
+  const [draftSaved, setDraftSaved] = useState(false);
   const [acknowledged, setAcknowledged] = useState<Set<string>>(() => new Set());
   const [confirmed, setConfirmed] = useState(false);
   const [release, setRelease] = useState<ReleaseDetail | null>(initialRelease ?? null);
@@ -268,6 +272,61 @@ export default function GuidedReleaseReview({
     }
   }
 
+  async function handleSaveDraft() {
+    if (
+      !readiness?.summary.canPublish ||
+      warningDetailsMissing ||
+      !versionIsConsistent ||
+      changelog.trim().length === 0 ||
+      checking ||
+      publishing ||
+      savingDraft ||
+      needsNewReview ||
+      (initialRelease !== undefined &&
+        (analysis.latestCommitSha !== initialRelease.targetCommitSha ||
+          repository.defaultBranch !== initialRelease.releaseBranch))
+    ) {
+      return;
+    }
+
+    setSavingDraft(true);
+    onPublishingChange(true);
+    setError(null);
+
+    try {
+      let savedRelease = release;
+      if (!savedRelease) {
+        savedRelease = await api.createReleaseDraft({
+          githubRepoId: repository.githubRepoId,
+          idempotencyKey,
+          releaseBranch: repository.defaultBranch,
+          targetCommitSha: analysis.latestCommitSha,
+          version,
+          tag,
+          changelog,
+          readinessSnapshot: readiness,
+        });
+      }
+
+      if (savedRelease.status === "BLOCKED" || savedRelease.status === "CANCELLED") {
+        setNeedsNewReview(true);
+        setError("This release attempt cannot be saved. Re-analyze the repository to start a new review.");
+        return;
+      }
+
+      setRelease(savedRelease);
+      setDraftSaved(true);
+      onDraftSaved();
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : "Could not save this release draft.",
+      );
+    } finally {
+      setSavingDraft(false);
+      onPublishingChange(false);
+    }
+  }
+
   async function handlePublish() {
     if (
       !readiness ||
@@ -368,6 +427,17 @@ export default function GuidedReleaseReview({
     (id) => !readiness?.checks.some((check) => check.id === id),
   );
   const versionIsConsistent = version.trim().length > 0 && tag === `v${version}`;
+  const canSaveDraft =
+    readiness?.summary.canPublish === true &&
+    !warningDetailsMissing &&
+    versionIsConsistent &&
+    changelog.trim().length > 0 &&
+    !checking &&
+    !publishing &&
+    !savingDraft &&
+    !needsNewReview &&
+    release === null &&
+    initialRelease === undefined;
   const canPublish =
     readiness?.summary.canPublish === true &&
     allWarningsAcknowledged &&
@@ -579,6 +649,12 @@ export default function GuidedReleaseReview({
         </p>
       )}
 
+      {draftSaved && release && release.status !== "PUBLISHED" && (
+        <p role="status" className="mt-5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-200">
+          Draft saved successfully. It is available in Release history and can be resumed after refreshing.
+        </p>
+      )}
+
       {publishedUrl ? (
         <div
           role="status"
@@ -615,9 +691,19 @@ export default function GuidedReleaseReview({
               authorize ShipSafe to create the Git tag and publish the GitHub Release.
             </span>
           </label>
+          {!initialRelease && release === null && (
+            <button
+              type="button"
+              onClick={() => void handleSaveDraft()}
+              disabled={!canSaveDraft}
+              className="mt-4 mr-3 w-full rounded-lg border border-cyan-400/50 px-5 py-3 text-sm font-bold text-cyan-200 transition hover:bg-cyan-400/10 disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
+            >
+              {savingDraft ? "Saving draft..." : "Save draft"}
+            </button>
+          )}
           <button
             type="button"
-            onClick={() => void handlePublish()}
+            onClick={() => void handlePublish()
             disabled={!canPublish}
             className="mt-4 w-full rounded-lg bg-cyan-400 px-5 py-3 text-sm font-bold text-slate-950 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
           >
@@ -638,7 +724,7 @@ export default function GuidedReleaseReview({
                   ? "Validate the version and tag before publishing."
                   : changelog.trim().length === 0
                     ? "A changelog is required."
-                    : "No GitHub write occurs until you explicitly confirm above."}
+                    : "Saving a draft does not publish or create a GitHub tag. Publishing requires the separate confirmation above."}
           </p>
         </>
       ) : null}
