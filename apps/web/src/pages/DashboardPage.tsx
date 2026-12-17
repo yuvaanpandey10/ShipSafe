@@ -1,5 +1,5 @@
 ﻿import { useEffect, useState } from "react";
-import { api, type CommitAnalysis, type Repository, type User } from "../api/client";
+import { ApiError, api, type CommitAnalysis, type Repository, type User } from "../api/client";
 import ReleaseHistory from "../components/ReleaseHistory";
 import GuidedReleaseReview from "../components/GuidedReleaseReview";
 
@@ -13,6 +13,8 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [repositoryRetryKey, setRepositoryRetryKey] = useState(0);
+  const [githubReconnectRequired, setGithubReconnectRequired] = useState(false);
   const [selectingId, setSelectingId] = useState<string | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
   const [analysis, setAnalysis] = useState<CommitAnalysis | null>(null);
@@ -40,6 +42,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
     const timer = window.setTimeout(() => {
       setLoading(true);
       setError(null);
+      setGithubReconnectRequired(false);
 
       api
         .getRepositories(query)
@@ -50,7 +53,19 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
         })
         .catch((cause: unknown) => {
           if (active) {
-            setError(cause instanceof Error ? cause.message : "Could not load your repositories.");
+            if (
+              cause instanceof ApiError &&
+              (cause.code === "token_revoked" || cause.code === "sign_in_required")
+            ) {
+              setGithubReconnectRequired(true);
+              setError(
+                "Your ShipSafe session is active, but GitHub authorization needs to be renewed.",
+              );
+            } else {
+              setError(
+                cause instanceof Error ? cause.message : "Could not load your repositories.",
+              );
+            }
           }
         })
         .finally(() => {
@@ -64,7 +79,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
       active = false;
       window.clearTimeout(timer);
     };
-  }, [query]);
+  }, [query, repositoryRetryKey]);
 
   async function handleSelect(repository: Repository) {
     setSelectingId(repository.githubRepoId);
@@ -175,7 +190,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
             </a>
             <div className="hidden text-right sm:block">
               <p className="text-sm font-medium">{user.username}</p>
-              <p className="text-xs text-slate-500">Connected with GitHub</p>
+              <p className="text-xs text-slate-500">ShipSafe session active</p>
             </div>
             <img
               src={user.avatarUrl}
@@ -522,13 +537,22 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
               className="mb-5 flex flex-col gap-3 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200 sm:flex-row sm:items-center sm:justify-between"
             >
               <span>{error}</span>
-              <button
-                type="button"
-                onClick={() => window.location.reload()}
-                className="font-medium text-red-100 underline underline-offset-4"
-              >
-                Try again
-              </button>
+              {githubReconnectRequired ? (
+                <a
+                  href="/auth/github"
+                  className="font-medium text-red-100 underline underline-offset-4"
+                >
+                  Reconnect GitHub
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setRepositoryRetryKey((value) => value + 1)}
+                  className="font-medium text-red-100 underline underline-offset-4"
+                >
+                  Try again
+                </button>
+              )}
             </div>
           )}
 
@@ -537,7 +561,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
               <div className="mx-auto h-7 w-7 animate-spin rounded-full border-2 border-slate-700 border-t-cyan-400" />
               <p className="mt-4 text-sm text-slate-400">Loading your repositories...</p>
             </div>
-          ) : repositories.length === 0 ? (
+          ) : error ? null : repositories.length === 0 ? (
             <div className="rounded-xl border border-dashed border-slate-800 px-6 py-14 text-center">
               <div className="text-3xl text-slate-600">⌕</div>
               <h3 className="mt-3 font-semibold">
