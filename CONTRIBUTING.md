@@ -33,7 +33,7 @@ pnpm build
 pnpm test
 ```
 
-The current root test command runs the API Vitest suite. Web component tests and Playwright browser tests are being added as separate quality tasks; do not claim those suites exist until the corresponding CI jobs are implemented.
+The root `pnpm test` command runs both API and web Vitest suites. Playwright browser tests are a separate suite and run in CI after the unit/component tests.
 
 ## Security-sensitive changes
 
