@@ -88,7 +88,7 @@ The following are recommended repository settings and must be verified in GitHub
 | -------------------------- | ------------------ | --------------------------------------------------------------------------------------- |
 | `.github/workflows/ci.yml` | Implemented        | PR title check; format, lint, Prisma generation/validation, typecheck, build, and tests |
 | `.github/dependabot.yml`   | Implemented        | Weekly npm and GitHub Actions dependency update PRs                                     |
-| Playwright E2E tests       | Implemented        | Deterministic mocked browser journeys; run by CI on pull requests and pushes to `main` |
+| Playwright E2E tests       | Implemented        | Deterministic mocked browser journeys; run by CI on pull requests and pushes to `main`  |
 | CodeQL/security scanning   | Not yet configured | Static security analysis; include in M6 security review                                 |
 | Deployment workflow        | Not yet configured | Production deployment after hosting and rollback strategy are selected                  |
 
@@ -113,20 +113,20 @@ The following are recommended repository settings and must be verified in GitHub
 
 ## 8. Repository documentation inventory
 
-| File or directory                | Current status          | Purpose                                                |
-| -------------------------------- | ----------------------- | ------------------------------------------------------ |
-| `README.md`                      | Present                 | Product overview and documentation links              |
-| `LICENSE`                        | Present                 | MIT license                                            |
-| `docs/development-setup.md`      | Present                 | Local development setup                                |
-| `apps/api/.env.example`          | Present                 | API environment variable template without real secrets |
-| `.github/ISSUE_TEMPLATE/`        | Present                 | Bug, feature, and task templates                       |
-| `.github/pull_request_template.md` | Present              | Pull request checklist                                 |
-| `CONTRIBUTING.md`                | Present                 | Contributor setup and workflow                         |
-| `CODE_OF_CONDUCT.md`             | Present                 | Community standards                                    |
-| `SECURITY.md`                    | Present                 | Private vulnerability reporting                        |
-| `CHANGELOG.md`                   | Not currently generated | Repository-level release history, if adopted           |
-| `CODEOWNERS`                     | Not configured          | Review ownership                                       |
-| `docs/adr/`                      | Present                 | Architecture Decision Records                          |
+| File or directory                  | Current status          | Purpose                                                |
+| ---------------------------------- | ----------------------- | ------------------------------------------------------ |
+| `README.md`                        | Present                 | Product overview and documentation links               |
+| `LICENSE`                          | Present                 | MIT license                                            |
+| `docs/development-setup.md`        | Present                 | Local development setup                                |
+| `apps/api/.env.example`            | Present                 | API environment variable template without real secrets |
+| `.github/ISSUE_TEMPLATE/`          | Present                 | Bug, feature, and task templates                       |
+| `.github/pull_request_template.md` | Present                 | Pull request checklist                                 |
+| `CONTRIBUTING.md`                  | Present                 | Contributor setup and workflow                         |
+| `CODE_OF_CONDUCT.md`               | Present                 | Community standards                                    |
+| `SECURITY.md`                      | Present                 | Private vulnerability reporting                        |
+| `CHANGELOG.md`                     | Not currently generated | Repository-level release history, if adopted           |
+| `CODEOWNERS`                       | Not configured          | Review ownership                                       |
+| `docs/adr/`                        | Present                 | Architecture Decision Records                          |
 
 The remaining deployment and operational documentation is tracked in issue #88.
 
