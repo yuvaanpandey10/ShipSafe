@@ -43,12 +43,11 @@ describe("DashboardPage GitHub repository connection", () => {
       />,
     );
 
-    expect(
-      await screen.findByRole("link", { name: "Reconnect GitHub" }),
-    ).toHaveAttribute("href", "/auth/github");
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "GitHub authorization needs to be renewed",
+    expect(await screen.findByRole("link", { name: "Reconnect GitHub" })).toHaveAttribute(
+      "href",
+      "/auth/github",
     );
+    expect(screen.getByRole("alert")).toHaveTextContent("GitHub authorization needs to be renewed");
     expect(screen.queryByText("No repositories found")).not.toBeInTheDocument();
   });
 
