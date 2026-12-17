@@ -113,20 +113,20 @@ The following are recommended repository settings and must be verified in GitHub
 
 ## 8. Repository documentation inventory
 
-| File or directory                  | Current status          | Purpose                                                |
-| ---------------------------------- | ----------------------- | ------------------------------------------------------ |
-| `README.md`                        | Present                 | Product overview and documentation links               |
-| `LICENSE`                          | Present                 | MIT license                                            |
-| `docs/development-setup.md`        | Present                 | Local development setup                                |
-| `apps/api/.env.example`            | Present                 | API environment variable template without real secrets |
-| `.github/ISSUE_TEMPLATE/`          | Present                 | Bug, feature, and task templates                       |
-| `.github/pull_request_template.md` | Present                 | Pull request checklist                                 |
-| `CONTRIBUTING.md`                  | Present                 | Contributor setup and workflow                         |
-| `CODE_OF_CONDUCT.md`               | Present                 | Community standards                                    |
-| `SECURITY.md`                      | Present                 | Private vulnerability reporting                        |
-| `CHANGELOG.md`                     | Not currently generated | Repository-level release history, if adopted           |
-| `CODEOWNERS`                       | Not configured          | Review ownership                                       |
-| `docs/adr/`                        | Present                 | Architecture Decision Records                          |
+| File or directory                | Current status          | Purpose                                                |
+| -------------------------------- | ----------------------- | ------------------------------------------------------ |
+| `README.md`                      | Present                 | Product overview and documentation links              |
+| `LICENSE`                        | Present                 | MIT license                                            |
+| `docs/development-setup.md`      | Present                 | Local development setup                                |
+| `apps/api/.env.example`          | Present                 | API environment variable template without real secrets |
+| `.github/ISSUE_TEMPLATE/`        | Present                 | Bug, feature, and task templates                       |
+| `.github/pull_request_template.md` | Present              | Pull request checklist                                 |
+| `CONTRIBUTING.md`                | Present                 | Contributor setup and workflow                         |
+| `CODE_OF_CONDUCT.md`             | Present                 | Community standards                                    |
+| `SECURITY.md`                    | Present                 | Private vulnerability reporting                        |
+| `CHANGELOG.md`                   | Not currently generated | Repository-level release history, if adopted           |
+| `CODEOWNERS`                     | Not configured          | Review ownership                                       |
+| `docs/adr/`                      | Present                 | Architecture Decision Records                          |
 
 The remaining deployment and operational documentation is tracked in issue #88.
 
