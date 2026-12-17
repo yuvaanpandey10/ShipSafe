@@ -6,16 +6,16 @@ Every milestone ends with a working, tested, reviewed change merged to `main`. W
 
 ## Milestone overview
 
-| Milestone | Theme                       | Target outcome                                                   |
-| --------- | --------------------------- | ---------------------------------------------------------------- |
-| M0        | Project setup               | Repository, workspace, database foundation, and CI               |
-| M1        | Auth and repositories       | GitHub sign-in and repository selection                          |
-| M2        | Readiness checks            | Safe, explainable checks and re-check                            |
-| M3        | Commits, version, changelog | Commit analysis, SemVer proposal, editable notes                 |
-| M4        | Guided publish              | Review, explicit confirmation, safe publish, and recovery        |
-| M5        | History and UI polish       | Complete responsive, accessible experience and consistent states |
+| Milestone | Theme                       | Target outcome                                                        |
+| --------- | --------------------------- | --------------------------------------------------------------------- |
+| M0        | Project setup               | Repository, workspace, database foundation, and CI                    |
+| M1        | Auth and repositories       | GitHub sign-in and repository selection                               |
+| M2        | Readiness checks            | Safe, explainable checks and re-check                                 |
+| M3        | Commits, version, changelog | Commit analysis, SemVer proposal, editable notes                      |
+| M4        | Guided publish              | Review, explicit confirmation, safe publish, and recovery             |
+| M5        | History and UI polish       | Complete responsive, accessible experience and consistent states      |
 | M6        | Quality, docs, deployment   | E2E, coverage, security review, public docs, and deployment readiness |
-| M7        | Release 1.0.0               | Self-hosted workflow used to publish v1.0.0                      |
+| M7        | Release 1.0.0               | Self-hosted workflow used to publish v1.0.0                           |
 
 ## M0: Project setup
 
