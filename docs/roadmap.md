@@ -14,7 +14,7 @@ Every milestone ends with a working, tested, reviewed change merged to `main`. W
 | M3        | Commits, version, changelog | Commit analysis, SemVer proposal, editable notes                 |
 | M4        | Guided publish              | Review, explicit confirmation, safe publish, and recovery        |
 | M5        | History and UI polish       | Complete responsive, accessible experience and consistent states |
-| M6        | Quality, docs, deployment   | E2E, coverage, security review, public docs, and deployed demo   |
+| M6        | Quality, docs, deployment   | E2E, coverage, security review, public docs, and deployment readiness |
 | M7        | Release 1.0.0               | Self-hosted workflow used to publish v1.0.0                      |
 
 ## M0: Project setup
@@ -83,6 +83,8 @@ Every milestone ends with a working, tested, reviewed change merged to `main`. W
 - Document operational health checks, safe logging, monitoring/alert requirements, backup/restore, key lifecycle limitations, incident response, and release rollback.
 - Record the implementation security review and pre-deployment gaps.
 - A public hosted deployment remains separate work: no hosting provider, production secrets, backup schedule, monitoring service, or live demo is configured by this repository.
+
+**Outcome:** implementation and documentation acceptance criteria are complete on the current repository baseline: Playwright E2E, component/API tests, enforced 80% core-domain coverage, OpenAPI reference, deployment and operations guidance, security review, dependency audit, and regression evidence are recorded. The maintainer-reported 2026-12-17 workspace audit found no known vulnerabilities, the Dependabot page showed no open alerts, the effective dependency tree contained only `effect@3.22.1`, and the API suite passed 443/443 tests. The main CI run #248 passed. This does not mean ShipSafe is deployed or production-ready: hosting, production secrets, external monitoring, backups/restore drills, and production-like smoke tests remain operator/deployment gates and are explicitly not claimed as complete.
 
 **Done when:** a new developer can follow the development setup, and an operator can follow the documented deployment and recovery procedures without relying on fabricated hosting guarantees. A public production launch still requires the pre-deployment gates in `docs/security-review.md`.
 
