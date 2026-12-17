@@ -158,7 +158,7 @@ export default function ReleaseHistory({
           <h2 id="release-history-title" className="text-lg font-semibold">
             Release history
           </h2>
-          <p className="mt-1 text-sm text-slate-500">Previously reviewed and published releases.</p>
+          <p className="mt-1 text-sm text-slate-500">Saved release drafts and previously published releases.</p>
         </div>
         <button
           type="button"
