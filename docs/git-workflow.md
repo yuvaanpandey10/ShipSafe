@@ -88,7 +88,7 @@ The following are recommended repository settings and must be verified in GitHub
 | -------------------------- | ------------------ | --------------------------------------------------------------------------------------- |
 | `.github/workflows/ci.yml` | Implemented        | PR title check; format, lint, Prisma generation/validation, typecheck, build, and tests |
 | `.github/dependabot.yml`   | Implemented        | Weekly npm and GitHub Actions dependency update PRs                                     |
-| Playwright E2E workflow    | Planned (M6)       | Browser-level release journey tests; tracked in issue #85                               |
+| Playwright E2E tests       | Implemented        | Deterministic mocked browser journeys; run by CI on pull requests and pushes to `main`  |
 | CodeQL/security scanning   | Not yet configured | Static security analysis; include in M6 security review                                 |
 | Deployment workflow        | Not yet configured | Production deployment after hosting and rollback strategy are selected                  |
 
@@ -121,12 +121,12 @@ The following are recommended repository settings and must be verified in GitHub
 | `apps/api/.env.example`            | Present                 | API environment variable template without real secrets |
 | `.github/ISSUE_TEMPLATE/`          | Present                 | Bug, feature, and task templates                       |
 | `.github/pull_request_template.md` | Present                 | Pull request checklist                                 |
-| `CONTRIBUTING.md`                  | Planned (M6)            | Contributor setup and workflow                         |
-| `CODE_OF_CONDUCT.md`               | Planned (M6)            | Community standards                                    |
-| `SECURITY.md`                      | Planned (M6)            | Private vulnerability reporting                        |
+| `CONTRIBUTING.md`                  | Present                 | Contributor setup and workflow                         |
+| `CODE_OF_CONDUCT.md`               | Present                 | Community standards                                    |
+| `SECURITY.md`                      | Present                 | Private vulnerability reporting                        |
 | `CHANGELOG.md`                     | Not currently generated | Repository-level release history, if adopted           |
 | `CODEOWNERS`                       | Not configured          | Review ownership                                       |
-| `docs/adr/`                        | Not yet established     | Architecture Decision Records                          |
+| `docs/adr/`                        | Present                 | Architecture Decision Records                          |
 
 The remaining deployment and operational documentation is tracked in issue #88.
 
