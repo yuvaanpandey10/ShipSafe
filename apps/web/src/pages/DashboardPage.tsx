@@ -62,7 +62,9 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                 "Your ShipSafe session is active, but GitHub authorization needs to be renewed.",
               );
             } else {
-              setError(cause instanceof Error ? cause.message : "Could not load your repositories.");
+              setError(
+                cause instanceof Error ? cause.message : "Could not load your repositories.",
+              );
             }
           }
         })
