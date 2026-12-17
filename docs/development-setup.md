@@ -103,7 +103,7 @@ pnpm build
 pnpm test
 ```
 
-The workspace test command runs the API and web Vitest suites. Run the browser-level Playwright suite separately with `pnpm --filter @shipsafe/web test:e2e`. See [End-to-end testing](e2e-testing.md) for browser installation, deterministic fixtures, and CI details.
+The workspace test command runs the API and web Vitest suites. Enforce the API core-domain coverage threshold with `pnpm -C apps/api test:coverage` (80% statements, branches, functions, and lines). Run the browser-level Playwright suite separately with `pnpm --filter @shipsafe/web test:e2e`. See [End-to-end testing](e2e-testing.md) for browser installation, deterministic fixtures, and CI details.
 
 ## Troubleshooting
 

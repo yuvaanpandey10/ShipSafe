@@ -76,6 +76,8 @@ jobs:
         run: pnpm -C apps/api db:validate
       - name: Run tests
         run: pnpm test
+      - name: Enforce core-domain coverage
+        run: pnpm -C apps/api test:coverage
       - name: Install Playwright Chromium
         run: pnpm --filter @shipsafe/web exec playwright install --with-deps chromium
       - name: Run browser end-to-end tests
