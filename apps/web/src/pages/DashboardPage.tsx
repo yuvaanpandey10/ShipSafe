@@ -508,6 +508,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
             tag={versionTag}
             changelog={changelogText}
             onPublished={() => setHistoryRefreshKey((value) => value + 1)}
+            onDraftSaved={() => setHistoryRefreshKey((value) => value + 1)}
             onPublishingChange={setReleasePublishing}
           />
         )}
