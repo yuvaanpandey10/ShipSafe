@@ -76,6 +76,7 @@ function renderReview() {
       tag="v1.0.0"
       changelog="# Release notes"
       onPublished={vi.fn()}
+      onDraftSaved={vi.fn()}
       onPublishingChange={vi.fn()}
     />,
   );
@@ -119,6 +120,50 @@ describe("GuidedReleaseReview", () => {
 
     expect(api.createReleaseDraft).not.toHaveBeenCalled();
     expect(api.publishRelease).not.toHaveBeenCalled();
+  });
+
+  it("saves a release draft without publishing and exposes it in the review", async () => {
+    const savedDraft = {
+      id: "release-draft-1",
+      githubRepoId: "repo-123",
+      status: "REVIEW" as const,
+      releaseBranch: "main",
+      targetCommitSha: "a".repeat(40),
+      version: "1.0.0",
+      tag: "v1.0.0",
+      changelog: "# Release notes",
+      readinessSnapshot: {},
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      confirmedAt: null,
+      tagCreatedAt: null,
+      publishedAt: null,
+      failureStage: null,
+      failureCode: null,
+    };
+    vi.mocked(api.createReleaseDraft).mockResolvedValue(savedDraft);
+    const onDraftSaved = vi.fn();
+
+    render(
+      <GuidedReleaseReview
+        repository={repository}
+        analysis={analysis}
+        version="1.0.0"
+        tag="v1.0.0"
+        changelog="# Release notes"
+        onPublished={vi.fn()}
+        onDraftSaved={onDraftSaved}
+        onPublishingChange={vi.fn()}
+      />,
+    );
+
+    await screen.findByText("No blocking failures");
+    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+
+    await waitFor(() => expect(api.createReleaseDraft).toHaveBeenCalledOnce());
+    expect(api.publishRelease).not.toHaveBeenCalled();
+    expect(onDraftSaved).toHaveBeenCalledOnce();
+    expect(await screen.findByText(/Draft saved successfully/)).toBeInTheDocument();
   });
 
   it("keeps publishing disabled when readiness has blocking failures", async () => {
