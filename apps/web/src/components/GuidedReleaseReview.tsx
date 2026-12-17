@@ -253,6 +253,7 @@ export default function GuidedReleaseReview({
       // In-memory idempotency remains available when browser storage is disabled.
     }
     setRelease(null);
+    setDraftSaved(false);
     setPublishedUrl(null);
     setConfirmed(false);
     setNeedsNewReview(false);
@@ -447,6 +448,7 @@ export default function GuidedReleaseReview({
     confirmed &&
     !checking &&
     !publishing &&
+    !savingDraft &&
     !needsNewReview &&
     (initialRelease === undefined ||
       (analysis.latestCommitSha === initialRelease.targetCommitSha &&
@@ -474,7 +476,7 @@ export default function GuidedReleaseReview({
         <button
           type="button"
           onClick={() => void handleRecheck()}
-          disabled={checking || publishing || release?.status === "PUBLISHED" || needsNewReview}
+          disabled={checking || publishing || savingDraft || release?.status === "PUBLISHED" || needsNewReview}
           className="rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-200 hover:border-cyan-400 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {checking ? "Checking..." : "Re-check readiness"}
@@ -683,7 +685,7 @@ export default function GuidedReleaseReview({
               type="checkbox"
               checked={confirmed}
               onChange={(event) => setConfirmed(event.target.checked)}
-              disabled={!readiness || publishing || needsNewReview}
+              disabled={!readiness || publishing || savingDraft || needsNewReview}
               className="mt-1 h-4 w-4 shrink-0 accent-cyan-400"
             />
             <span>
