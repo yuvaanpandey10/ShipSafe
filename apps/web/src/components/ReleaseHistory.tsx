@@ -12,6 +12,10 @@ function formatDate(value: string | null): string {
   return Number.isNaN(date.getTime()) ? "Unknown date" : date.toLocaleString();
 }
 
+function archiveActionLabel(item: ReleaseHistoryItem): "Archive" | "Restore" {
+  return item.archivedAt === null ? "Archive" : "Restore";
+}
+
 function statusLabel(status: ReleaseHistoryItem["status"]): string {
   return status
     .replaceAll("_", " ")
@@ -478,14 +482,10 @@ export default function ReleaseHistory({
                             )
                           }
                           disabled={archivingId !== null || deletingHistory || deletingAll}
-                          aria-label={`${item.archivedAt ? "Restore" : "Archive"} published history ${item.version} ${item.tag}`}
+                          aria-label={`${archiveActionLabel(item)} ${item.tag}`}
                           className="px-3 py-2 text-xs text-cyan-300 hover:bg-cyan-500/10 disabled:opacity-50"
                         >
-                          {archivingId === item.id
-                            ? "Saving..."
-                            : item.archivedAt
-                              ? "Restore"
-                              : "Archive"}
+                          {archivingId === item.id ? "Saving..." : archiveActionLabel(item)}
                         </button>
                         <button
                           type="button"
