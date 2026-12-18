@@ -1,7 +1,7 @@
 ﻿import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../app.js";
 import type { AuthService } from "../services/auth-service.js";
-import type { ReadinessResult, ReadinessService } from "../services/readiness-service.js";
+import { ReadinessGitHubError, type ReadinessResult, type ReadinessService } from "../services/readiness-service.js";
 import type { RepositoryService } from "../services/repository-service.js";
 import type { SessionService } from "../services/session-service.js";
 import { startServer, type RunningServer } from "../test-support/start-server.js";
@@ -81,10 +81,10 @@ const wireResult = {
 
 const signedIn = { cookie: `${SESSION_COOKIE}=good-token`, origin: "http://localhost:5173" };
 
-async function start() {
+async function start(recheck: () => Promise<ReadinessResult> = () => Promise.resolve(result)) {
   const calls = {
     get: vi.fn(() => Promise.resolve(result)),
-    recheck: vi.fn(() => Promise.resolve(result)),
+    recheck: vi.fn(recheck),
   };
 
   const readinessService: ReadinessService = {
@@ -198,6 +198,34 @@ describe("POST /api/readiness/recheck", () => {
     expect(await response.json()).toEqual(wireResult);
     expect(calls.recheck).toHaveBeenCalledWith(user, 1296269n, input);
     expect(calls.get).not.toHaveBeenCalled();
+  });
+
+  it("returns a safe stage-specific error when a live GitHub check fails", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { base } = await start(() =>
+      Promise.reject(
+        new ReadinessGitHubError("commit_ci", new Error("private provider response")),
+      ),
+    );
+
+    const response = await fetch(`${base}/api/readiness/recheck`, {
+      method: "POST",
+      headers: { ...signedIn, "content-type": "application/json" },
+      body: JSON.stringify({ githubRepoId: "1296269", ...input }),
+    });
+
+    expect(response.status).toBe(502);
+    expect(await response.json()).toEqual({
+      error: {
+        code: "github_readiness_failed",
+        message: expect.stringContaining("commit ci"),
+      },
+    });
+    expect(log).toHaveBeenCalledWith("GitHub readiness request failed:", {
+      operation: "commit_ci",
+      upstreamCode: "unexpected_upstream_error",
+    });
+    expect(log.mock.calls.flat().join(" ")).not.toContain("private provider response");
   });
 
   it("rejects an invalid request body", async () => {
