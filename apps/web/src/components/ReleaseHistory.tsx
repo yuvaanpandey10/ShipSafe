@@ -117,7 +117,12 @@ export default function ReleaseHistory({
 
   async function deleteDraft(item: ReleaseHistoryItem) {
     if (item.status !== "REVIEW" || deletingId !== null) return;
-    if (!window.confirm(`Delete saved draft ${item.version} (${item.tag})? This cannot be undone. Published releases and GitHub tags are not affected.`)) return;
+    if (
+      !window.confirm(
+        `Delete saved draft ${item.version} (${item.tag})? This cannot be undone. Published releases and GitHub tags are not affected.`,
+      )
+    )
+      return;
     setDeletingId(item.id);
     setDeleteError(null);
     try {
@@ -138,7 +143,12 @@ export default function ReleaseHistory({
 
   async function deleteAllDrafts() {
     if (!items.some((item) => item.status === "REVIEW") || deletingAll) return;
-    if (!window.confirm("Delete all saved review drafts across all repositories? Published releases, GitHub tags, and in-progress attempts will not be affected.")) return;
+    if (
+      !window.confirm(
+        "Delete all saved review drafts across all repositories? Published releases, GitHub tags, and in-progress attempts will not be affected.",
+      )
+    )
+      return;
     setDeletingAll(true);
     setDeleteError(null);
     try {
@@ -166,6 +176,8 @@ export default function ReleaseHistory({
     try {
       const currentAnalysis = await api.getCommitAnalysis(savedRelease.githubRepoId);
       await onResumeReview({ release: savedRelease, analysis: currentAnalysis });
+      setSelectedId(null);
+      setDetail(null);
     } catch (cause) {
       setResumeError(
         cause instanceof Error
@@ -211,18 +223,21 @@ export default function ReleaseHistory({
               {deletingAll ? "Deleting drafts..." : "Delete all drafts"}
             </button>
           )}
-        <button
+          <button
           type="button"
           onClick={() => setReloadKey((value) => value + 1)}
           className="rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 hover:border-slate-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400"
         >
           Refresh history
-        </button>
+          </button>
         </div>
       </div>
 
       {deleteError && (
-        <p role="alert" className="mt-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-200">
+        <p
+          role="alert"
+          className="mt-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-200"
+        >
           {deleteError}
         </p>
       )}
@@ -278,7 +293,7 @@ export default function ReleaseHistory({
               {items.map((item) => (
                 <li key={item.id}>
                   <div className="flex items-stretch">
-                  <button
+                    <button
                     type="button"
                     onClick={() => void openRelease(item.id)}
                     aria-current={selectedId === item.id ? "true" : undefined}
@@ -302,7 +317,7 @@ export default function ReleaseHistory({
                     <span className="mt-1 block text-xs text-slate-500">
                       {formatDate(item.publishedAt ?? item.createdAt)}
                     </span>
-                  </button>
+                    </button>
                   {item.status === "REVIEW" && (
                     <button
                       type="button"
