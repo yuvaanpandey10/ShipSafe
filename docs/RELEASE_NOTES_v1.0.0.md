@@ -1,8 +1,8 @@
 # ShipSafe v1.0.0 — Release notes (review draft)
 
 **Status:** Review draft; not a published release.  
-**Candidate snapshot:** `327713485cee35d7cfaefd2e81b19fb7f5efb1ee` (2026-12-18; includes the merged M7.1 dashboard-selection fix).  
-**Reviewed commit range:** `fcb7648370dfbaf6482af8da3cb4639b48be9d1e..327713485cee35d7cfaefd2e81b19fb7f5efb1ee` (initial repository commit through the frozen v1.0.0 candidate snapshot).  
+**Candidate snapshot:** `4f14cc631688cf1422c636fccebb73888aea131c` (2026-12-18; current `main` after M7.1 and M7.2 evidence merges and post-freeze defect fixes).  
+**Reviewed commit range:** `fcb7648370dfbaf6482af8da3cb4639b48be9d1e..4f14cc631688cf1422c636fccebb73888aea131c` (initial repository commit through the current release-candidate snapshot).  
 **Release tag:** Proposed `v1.0.0`; no production tag or GitHub Release has been created.
 
 This is the first planned ShipSafe release. The notes describe functionality present in the candidate snapshot; they do not claim that a hosted production service exists.
@@ -22,6 +22,9 @@ ShipSafe provides a guided, safety-first workflow for preparing GitHub releases.
 - **Draft management:** save review drafts without publishing; resume a saved review in the dashboard; delete one review draft or all of the current user's review drafts. Deletion is limited to drafts in the review state.
 - **GitHub readiness resilience:** bounded retries for transient GitHub network/5xx failures and clearer handling of revoked credentials, rate limits, and permission failures.
 - **Explicit repository selection after publishing:** successful publication clears the dashboard's active repository selection so maintainers deliberately choose a repository for the next workflow.
+- **Readiness handling for CI:** intentionally skipped CI checks are distinguished from failed or pending checks and do not incorrectly block release readiness.
+- **Workspace restoration:** selected repository, commit analysis, and the complete release-review workspace (including version proposal, changelog, readiness, and publish options) are restored across page refreshes.
+- **GitHub history resilience and diagnostics:** transient commit-history failures are handled without silently accepting invalid history; authenticated history failures receive safer, more useful diagnostics.
 
 ## Security and reliability
 
@@ -58,16 +61,16 @@ ShipSafe provides a guided, safety-first workflow for preparing GitHub releases.
 
 ## Verification evidence
 
-- Frozen candidate commit: `327713485cee35d7cfaefd2e81b19fb7f5efb1ee`.
-- Full CI passed on the candidate commit after the M7.1 dashboard-selection fix: [push CI run](https://github.com/yuvaanpandey10/ShipSafe/actions/runs/50245463742).
-- PR #127's required `Verify` and `PR title` checks both passed, including formatting, lint, typecheck, build, tests, coverage, and Playwright E2E: [PR CI run](https://github.com/yuvaanpandey10/ShipSafe/actions/runs/50245167950).
+- Current release-candidate snapshot: `4f14cc631688cf1422c636fccebb73888aea131c` (`main`, after PRs #127–#135).
+- Full post-merge CI passed on the current release-candidate snapshot: [CI run #324](https://github.com/yuvaanpandey10/ShipSafe/actions/runs/50297808038), including dependency audit, formatting, lint, typecheck, build, Prisma validation, tests, core-domain coverage, and Playwright browser E2E.
+- The post-freeze defect fixes in PRs #129–#133 address skipped-CI readiness handling, repository and analysis persistence, safe diagnostics for commit-history failures, and full release-workspace restoration. Their changes are included in the reviewed range.
 - M7.1 sandbox publish, release-history/reload checks, and idempotent retry/recovery tests are recorded in [M7.1](https://github.com/yuvaanpandey10/ShipSafe/issues/116).
 - M6 security, dependency, test, coverage, OpenAPI, deployment, and operations evidence is recorded in [security review](security-review.md), [roadmap](roadmap.md), and the linked CI workflows.
 - The dedicated sandbox repository has separate `v0.1.0` and `v0.1.1` releases. Neither is a ShipSafe production `v1.0.0` release.
 
 ## Before publication
 
-1. Reconfirm the final frozen `main` commit and update the candidate snapshot and commit range above if it changes.
+1. Reconfirm the final `main` commit and update the candidate snapshot and commit range above if it changes.
 2. Confirm M7.1, M7.2, and M7.3 evidence is recorded and all required checks pass.
 3. Complete the deployment/operations gates before describing ShipSafe as hosted or production-ready.
 4. Publish only through ShipSafe's guided flow after all prerequisites and readiness checks pass and the maintainer explicitly confirms.
