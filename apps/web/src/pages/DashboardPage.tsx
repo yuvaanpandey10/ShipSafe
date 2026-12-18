@@ -1,5 +1,12 @@
 ﻿import { useEffect, useState } from "react";
-import { ApiError, api, type CommitAnalysis, type Repository, type ReleaseDetail, type User } from "../api/client";
+import {
+  ApiError,
+  api,
+  type CommitAnalysis,
+  type ReleaseDetail,
+  type Repository,
+  type User,
+} from "../api/client";
 import ReleaseHistory from "../components/ReleaseHistory";
 import GuidedReleaseReview from "../components/GuidedReleaseReview";
 
@@ -207,7 +214,9 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
 
   useEffect(() => {
     if (resumedRelease !== null) {
-      document.getElementById("guided-release-review")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      document
+        .getElementById("guided-release-review")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }, [resumedRelease?.id]);
 
