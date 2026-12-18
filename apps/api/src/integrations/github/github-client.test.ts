@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GitHubApiError, createGitHubClient, invalidateGitHubReadCache } from "./github-client.js";
 
 const TOKEN = "gho_test_token_value";
@@ -558,5 +558,60 @@ describe("GitHub repository read cache integration", () => {
     expect(cached[0]?.fullName).toBe("octocat/immutable");
 
     invalidateGitHubReadCache(TOKEN);
+  });
+});
+
+describe("createGitHubClient.getCommitHistory diagnostics", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("logs safe network diagnostics for an authenticated first-release history failure", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { client, calls } = clientWithHttp(() => {
+      throw new TypeError("socket hang up private-detail");
+    });
+
+    await expect(client.getCommitHistory("octocat", "example", "main", null)).rejects.toMatchObject(
+      {
+        code: "github_unavailable",
+      },
+    );
+
+    expect(calls).toHaveLength(4);
+    expect(log).toHaveBeenCalledWith("GitHub commit history request failed:", {
+      operation: "list_commits",
+      page: 1,
+      failureKind: "network_or_timeout",
+      upstreamStatus: null,
+    });
+    expect(JSON.stringify(log.mock.calls)).not.toContain("private-detail");
+    expect(JSON.stringify(log.mock.calls)).not.toContain(TOKEN);
+  });
+
+  it("logs only safe field paths when GitHub returns an unexpected commit shape", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { client } = clientWithHttp(() =>
+      jsonResponse(200, [
+        {
+          sha: "a".repeat(40),
+          html_url: "https://github.com/octocat/example/commit/".concat("a".repeat(40)),
+          commit: { message: "message", author: { name: 42, date: "2026-12-18T00:00:00Z" } },
+        },
+      ]),
+    );
+
+    await expect(client.getCommitHistory("octocat", "example", "main", null)).rejects.toMatchObject(
+      {
+        code: "github_unavailable",
+      },
+    );
+
+    expect(log).toHaveBeenCalledWith("GitHub commit history response rejected:", {
+      operation: "list_commits",
+      page: 1,
+      failureKind: "response_schema_mismatch",
+      issuePaths: ["0.commit.author.name"],
+    });
   });
 });

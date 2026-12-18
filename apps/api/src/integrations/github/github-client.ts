@@ -172,6 +172,19 @@ function readStatus(error: unknown): number | undefined {
   return undefined;
 }
 
+function readHttpResponseStatus(error: unknown): number | undefined {
+  if (typeof error !== "object" || error === null || !("response" in error)) {
+    return undefined;
+  }
+
+  const response = error.response;
+  if (typeof response !== "object" || response === null || !("status" in response)) {
+    return undefined;
+  }
+
+  return typeof response.status === "number" ? response.status : undefined;
+}
+
 function readRateLimitRemaining(error: unknown): string | undefined {
   if (typeof error !== "object" || error === null || !("response" in error)) {
     return undefined;
@@ -573,28 +586,58 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
         for (let page = 1; page <= MAX_COMMIT_PAGES; page += 1) {
           let raw: unknown[];
           if (sinceTag === null) {
-            const response = await octokit.rest.repos.listCommits({
-              owner,
-              repo,
-              sha: branch,
-              per_page: 100,
-              page,
-            });
-            raw = response.data;
+            try {
+              const response = await octokit.rest.repos.listCommits({
+                owner,
+                repo,
+                sha: branch,
+                per_page: 100,
+                page,
+              });
+              raw = response.data;
+            } catch (error) {
+              console.error("GitHub commit history request failed:", {
+                operation: "list_commits",
+                page,
+                failureKind:
+                  readHttpResponseStatus(error) === undefined ? "network_or_timeout" : "http_error",
+                upstreamStatus: readHttpResponseStatus(error) ?? null,
+              });
+              throw error;
+            }
             if (page === 1) totalCommits = raw.length;
           } else {
-            const response = await octokit.rest.repos.compareCommitsWithBasehead({
-              owner,
-              repo,
-              basehead: `${sinceTag}...${branch}`,
-              per_page: 100,
-              page,
-            });
-            raw = response.data.commits;
-            totalCommits = response.data.total_commits;
+            try {
+              const response = await octokit.rest.repos.compareCommitsWithBasehead({
+                owner,
+                repo,
+                basehead: `${sinceTag}...${branch}`,
+                per_page: 100,
+                page,
+              });
+              raw = response.data.commits;
+              totalCommits = response.data.total_commits;
+            } catch (error) {
+              console.error("GitHub commit history request failed:", {
+                operation: "compare_commits",
+                page,
+                failureKind:
+                  readHttpResponseStatus(error) === undefined ? "network_or_timeout" : "http_error",
+                upstreamStatus: readHttpResponseStatus(error) ?? null,
+              });
+              throw error;
+            }
           }
           const parsed = z.array(githubHistoryCommitSchema).safeParse(raw);
-          if (!parsed.success) throw new GitHubApiError("github_unavailable");
+          if (!parsed.success) {
+            console.error("GitHub commit history response rejected:", {
+              operation: sinceTag === null ? "list_commits" : "compare_commits",
+              page,
+              failureKind: "response_schema_mismatch",
+              issuePaths: parsed.error.issues.map((issue) => issue.path.join(".")).slice(0, 20),
+            });
+            throw new GitHubApiError("github_unavailable");
+          }
           for (const item of parsed.data)
             commits.push({
               sha: item.sha,
