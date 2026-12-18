@@ -410,11 +410,22 @@ describe("release service", () => {
       record({ id: "draft" }),
       record({ id: "published", status: "PUBLISHED" }),
       record({ id: "publishing", status: "PUBLISHING" }),
+      record({ id: "tag-created", status: "TAG_CREATED" }),
+      record({ id: "failed", status: "FAILED" }),
+      record({ id: "blocked", status: "BLOCKED" }),
+      record({ id: "cancelled", status: "CANCELLED" }),
       record({ id: "other", ownerUserId: otherUser.id, status: "PUBLISHED" }),
     ]);
 
     expect(await service.clearEligibleHistory(user)).toBe(2);
-    expect([...rows.keys()].sort()).toEqual(["other", "publishing"]);
+    expect([...rows.keys()].sort()).toEqual([
+      "blocked",
+      "cancelled",
+      "failed",
+      "other",
+      "publishing",
+      "tag-created",
+    ]);
   });
   it("allows review to publishing and passes an owner-scoped compare-and-set", async () => {
     const { service, calls } = setup([record()]);
