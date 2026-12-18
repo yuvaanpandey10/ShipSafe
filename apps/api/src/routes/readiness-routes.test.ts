@@ -1,7 +1,11 @@
 ﻿import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../app.js";
 import type { AuthService } from "../services/auth-service.js";
-import { ReadinessGitHubError, type ReadinessResult, type ReadinessService } from "../services/readiness-service.js";
+import {
+  ReadinessGitHubError,
+  type ReadinessResult,
+  type ReadinessService,
+} from "../services/readiness-service.js";
 import type { RepositoryService } from "../services/repository-service.js";
 import type { SessionService } from "../services/session-service.js";
 import { startServer, type RunningServer } from "../test-support/start-server.js";
@@ -81,7 +85,9 @@ const wireResult = {
 
 const signedIn = { cookie: `${SESSION_COOKIE}=good-token`, origin: "http://localhost:5173" };
 
-async function start(recheck: () => Promise<ReadinessResult> = () => Promise.resolve(result)) {
+async function start(
+  recheck: () => Promise<ReadinessResult> = () => Promise.resolve(result),
+) {
   const calls = {
     get: vi.fn(() => Promise.resolve(result)),
     recheck: vi.fn(recheck),
