@@ -172,6 +172,19 @@ function readStatus(error: unknown): number | undefined {
   return undefined;
 }
 
+function readHttpResponseStatus(error: unknown): number | undefined {
+  if (typeof error !== "object" || error === null || !("response" in error)) {
+    return undefined;
+  }
+
+  const response = error.response;
+  if (typeof response !== "object" || response === null || !("status" in response)) {
+    return undefined;
+  }
+
+  return typeof response.status === "number" ? response.status : undefined;
+}
+
 function readRateLimitRemaining(error: unknown): string | undefined {
   if (typeof error !== "object" || error === null || !("response" in error)) {
     return undefined;
@@ -586,8 +599,8 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
               console.error("GitHub commit history request failed:", {
                 operation: "list_commits",
                 page,
-                failureKind: readStatus(error) === undefined ? "network_or_timeout" : "http_error",
-                upstreamStatus: readStatus(error) ?? null,
+                failureKind: readHttpResponseStatus(error) === undefined ? "network_or_timeout" : "http_error",
+                upstreamStatus: readHttpResponseStatus(error) ?? null,
               });
               throw error;
             }
@@ -607,8 +620,8 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
               console.error("GitHub commit history request failed:", {
                 operation: "compare_commits",
                 page,
-                failureKind: readStatus(error) === undefined ? "network_or_timeout" : "http_error",
-                upstreamStatus: readStatus(error) ?? null,
+                failureKind: readHttpResponseStatus(error) === undefined ? "network_or_timeout" : "http_error",
+                upstreamStatus: readHttpResponseStatus(error) ?? null,
               });
               throw error;
             }
