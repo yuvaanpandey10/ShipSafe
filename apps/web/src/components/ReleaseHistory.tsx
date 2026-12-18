@@ -175,16 +175,30 @@ export default function ReleaseHistory({
     }
   }
 
-  async function updatePublishedArchive(item: ReleaseHistoryItem, action: "archive" | "restore") {
+  async function updatePublishedArchive(
+    item: ReleaseHistoryItem,
+    action: "archive" | "restore",
+  ) {
     if (item.status !== "PUBLISHED" || archivingId !== null) return;
     const verb = action === "archive" ? "Archive" : "Restore";
-    if (!window.confirm(`${verb} ${item.version} (${item.tag}) in ShipSafe history? This does not change the GitHub release or tag.`)) return;
+    if (
+      !window.confirm(
+        `${verb} ${item.version} (${item.tag}) in ShipSafe history? This does not change the GitHub release or tag.`,
+      )
+    )
+      return;
     setArchivingId(item.id);
     setDeleteError(null);
     try {
       if (action === "archive") await api.archivePublishedRelease(item.id);
       else await api.restorePublishedRelease(item.id);
-      setItems((current) => current.map((entry) => entry.id === item.id ? { ...entry, archivedAt: action === "archive" ? new Date().toISOString() : null } : entry));
+      setItems((current) =>
+        current.map((entry) =>
+          entry.id === item.id
+            ? { ...entry, archivedAt: action === "archive" ? new Date().toISOString() : null }
+            : entry,
+        ),
+      );
       setReloadKey((value) => value + 1);
     } catch (cause) {
       setDeleteError(cause instanceof Error ? cause.message : `Could not ${action} this release.`);
@@ -195,13 +209,22 @@ export default function ReleaseHistory({
 
   async function deletePublishedHistory(item: ReleaseHistoryItem) {
     if (item.status !== "PUBLISHED" || deletingHistory) return;
-    if (!window.confirm(`Permanently delete ${item.version} (${item.tag}) from ShipSafe history? The GitHub Release, tag, repository, and source code will NOT be deleted. This cannot be undone.`)) return;
+    if (
+      !window.confirm(
+        `Permanently delete ${item.version} (${item.tag}) from ShipSafe history? The GitHub Release, tag, repository, and source code will NOT be deleted. This cannot be undone.`,
+      )
+    )
+      return;
     setDeletingHistory(true);
     setDeleteError(null);
     try {
       await api.deleteReleaseHistoryRecord(item.id);
       setItems((current) => current.filter((entry) => entry.id !== item.id));
-      if (selectedId === item.id) { setSelectedId(null); setDetail(null); setDetailError(null); }
+      if (selectedId === item.id) {
+        setSelectedId(null);
+        setDetail(null);
+        setDetailError(null);
+      }
       setReloadKey((value) => value + 1);
     } catch (cause) {
       setDeleteError(cause instanceof Error ? cause.message : "Could not delete this history record.");
@@ -212,13 +235,22 @@ export default function ReleaseHistory({
 
   async function clearEligibleHistory() {
     if (deletingHistory || deletingAll) return;
-    if (!window.confirm("Permanently clear all your saved review drafts and published history records across every repository? In-progress or recoverable attempts are protected. GitHub Releases, tags, repositories, and source code will NOT be deleted. This cannot be undone.")) return;
+    if (
+      !window.confirm(
+        "Permanently clear all your saved review drafts and published history records across every repository? In-progress or recoverable attempts are protected. GitHub Releases, tags, repositories, and source code will NOT be deleted. This cannot be undone.",
+      )
+    )
+      return;
     setDeletingHistory(true);
     setDeleteError(null);
     try {
       await api.clearEligibleReleaseHistory();
-      setItems((current) => current.filter((item) => item.status !== "REVIEW" && item.status !== "PUBLISHED"));
-      setSelectedId(null); setDetail(null); setDetailError(null);
+      setItems((current) =>
+        current.filter((item) => item.status !== "REVIEW" && item.status !== "PUBLISHED"),
+      );
+      setSelectedId(null);
+      setDetail(null);
+      setDetailError(null);
       setReloadKey((value) => value + 1);
     } catch (cause) {
       setDeleteError(cause instanceof Error ? cause.message : "Could not clear release history.");
@@ -307,7 +339,9 @@ export default function ReleaseHistory({
         >
           <h3 className="font-semibold text-slate-100">Manage saved history</h3>
           <p className="mt-1 text-sm text-slate-400">
-            Archive published records to hide them from the normal history view, or permanently remove their ShipSafe history. These actions never delete GitHub Releases or tags. In-progress and recoverable attempts remain protected.
+            Archive published records to hide them from the normal history view, or permanently remove
+            their ShipSafe history. These actions never delete GitHub Releases or tags. In-progress
+            and recoverable attempts remain protected.
           </p>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs text-slate-500">
@@ -316,10 +350,19 @@ export default function ReleaseHistory({
               page
             </p>
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => setShowArchived((value) => !value)} className="rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300 hover:border-slate-500">
+              <button
+                type="button"
+                onClick={() => setShowArchived((value) => !value)}
+                className="rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300 hover:border-slate-500"
+              >
                 {showArchived ? "Hide archived" : "Show archived"}
               </button>
-              <button type="button" onClick={() => void clearEligibleHistory()} disabled={deletingHistory || deletingAll} className="rounded-lg border border-red-500/40 px-3 py-2 text-xs text-red-200 hover:border-red-400 disabled:opacity-50">
+              <button
+                type="button"
+                onClick={() => void clearEligibleHistory()}
+                disabled={deletingHistory || deletingAll}
+                className="rounded-lg border border-red-500/40 px-3 py-2 text-xs text-red-200 hover:border-red-400 disabled:opacity-50"
+              >
                 {deletingHistory ? "Cleaning history..." : "Clear eligible history"}
               </button>
             </div>
@@ -428,7 +471,12 @@ export default function ReleaseHistory({
                       <div className="flex shrink-0 flex-col border-l border-slate-800">
                         <button
                           type="button"
-                          onClick={() => void updatePublishedArchive(item, item.archivedAt ? "restore" : "archive")}
+                          onClick={() =>
+                            void updatePublishedArchive(
+                              item,
+                              item.archivedAt ? "restore" : "archive",
+                            )
+                          }
                           disabled={archivingId !== null || deletingHistory || deletingAll}
                           aria-label={`${item.archivedAt ? "Restore" : "Archive"} published history ${item.version} ${item.tag}`}
                           className="px-3 py-2 text-xs text-cyan-300 hover:bg-cyan-500/10 disabled:opacity-50"
