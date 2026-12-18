@@ -61,6 +61,7 @@ const releaseHistoryItem = {
   targetCommitSha: "b".repeat(40),
   createdAt: "2026-12-01T10:00:00.000Z",
   publishedAt: "2026-12-01T10:05:00.000Z",
+  archivedAt: null,
   githubReleaseUrl: "https://github.com/octo/shipsafe-demo/releases/tag/v1.2.3",
   failureStage: null,
   failureCode: null,
@@ -179,7 +180,7 @@ test("loads the authenticated dashboard and empty release history", async ({ pag
 
   await expect(page.getByRole("heading", { name: "Release history" })).toBeVisible();
 
-  await expect(page.getByRole("heading", { name: "No releases yet" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No active releases" })).toBeVisible();
 });
 
 test("announces repository loading failure without exposing internal details", async ({ page }) => {
