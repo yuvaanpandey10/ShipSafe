@@ -137,6 +137,10 @@ async function mockApi(page: Page, options: MockOptions = {}) {
         return fulfill(route, releaseDetail);
       }
 
+      if (url.pathname === "/api/repositories/select" && request.method() === "POST") {
+        return fulfill(route, { ...repository, selected: true });
+      }
+
       if (url.pathname === "/api/commits") {
         return fulfill(route, analysis);
       }
@@ -190,6 +194,7 @@ test("analyzes the selected repository and displays a version proposal", async (
   await mockApi(page);
   await page.goto("/");
 
+  await page.getByRole("button", { name: "Select repository" }).click();
   await page.getByRole("button", { name: "Analyze commits" }).click();
 
   await expect(page.getByRole("link", { name: "feat: add secure release checks" })).toBeVisible();
