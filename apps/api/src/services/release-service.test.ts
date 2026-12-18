@@ -197,7 +197,7 @@ describe("release service", () => {
     expect(rows.size).toBe(1);
   });
 
-  it("does not reuse a draft when any release-intent field differs", async () => {
+  it("does not reuse a draft when the changelog differs", async () => {
     const { service, rows } = setup();
 
     const first = await service.createDraft(user, input);
