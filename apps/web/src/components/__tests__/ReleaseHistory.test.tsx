@@ -105,9 +105,7 @@ describe("ReleaseHistory", () => {
     expect(screen.getByRole("region", { name: "Release history" })).toBeInTheDocument();
     expect(screen.getByText(/Published releases, GitHub releases, tags/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Delete draft 1.2.3 v1.2.3" })).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /Delete draft 1.0.0/ }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Delete draft 1.0.0/ })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Delete all drafts" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Done managing" }));

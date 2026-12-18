@@ -251,15 +251,14 @@ export default function ReleaseHistory({
         >
           <h3 className="font-semibold text-slate-100">Manage saved history</h3>
           <p className="mt-1 text-sm text-slate-400">
-            You can permanently delete unstarted review drafts. Published releases, GitHub
-            releases, tags, and in-progress or recoverable attempts are protected and remain
-            in your history.
+            You can permanently delete unstarted review drafts. Published releases, GitHub releases,
+            tags, and in-progress or recoverable attempts are protected and remain in your history.
           </p>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs text-slate-500">
               {items.filter((item) => item.status === "REVIEW").length} saved drafts ·{" "}
-              {items.filter((item) => item.status === "PUBLISHED").length} published records
-              on this page
+              {items.filter((item) => item.status === "PUBLISHED").length} published records on this
+              page
             </p>
             {items.some((item) => item.status === "REVIEW") && (
               <button
