@@ -70,10 +70,7 @@ export interface GitHubRateLimitInfo {
 }
 
 export type GitHubApiErrorCode =
-  | "token_revoked"
-  | "rate_limited"
-  | "permission_denied"
-  | "github_unavailable";
+  "token_revoked" | "rate_limited" | "permission_denied" | "github_unavailable";
 
 export class GitHubApiError extends Error {
   readonly code: GitHubApiErrorCode;

@@ -112,8 +112,7 @@ function failReadinessRequest(error: unknown, res: Response, next: NextFunction)
 
   if (error instanceof ReadinessGitHubError) {
     const cause = error.cause;
-    const upstreamCode =
-      cause instanceof GitHubApiError ? cause.code : "unexpected_upstream_error";
+    const upstreamCode = cause instanceof GitHubApiError ? cause.code : "unexpected_upstream_error";
     console.error("GitHub readiness request failed:", {
       operation: error.operation,
       upstreamCode,
