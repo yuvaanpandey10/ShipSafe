@@ -1,5 +1,5 @@
 ﻿import { useEffect, useState } from "react";
-import { ApiError, api, type CommitAnalysis, type Repository, type User } from "../api/client";
+import { ApiError, api, type CommitAnalysis, type Repository, type ReleaseDetail, type User } from "../api/client";
 import ReleaseHistory from "../components/ReleaseHistory";
 import GuidedReleaseReview from "../components/GuidedReleaseReview";
 
@@ -36,6 +36,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   const [historyRefreshKey, setHistoryRefreshKey] = useState(0);
   const [analysisRevision, setAnalysisRevision] = useState(0);
   const [releasePublishing, setReleasePublishing] = useState(false);
+  const [resumedRelease, setResumedRelease] = useState<ReleaseDetail | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -88,6 +89,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
     try {
       const selected = await api.selectRepository(repository.githubRepoId);
       const previouslySelectedId = repositories.find((item) => item.selected)?.githubRepoId;
+      setResumedRelease(null);
       if (previouslySelectedId !== selected.githubRepoId) {
         setAnalysis(null);
         setAnalysisError(null);
@@ -115,6 +117,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
 
   async function handleAnalyze() {
     if (!selectedRepository) return;
+    setResumedRelease(null);
     setAnalysisLoading(true);
     setAnalysisError(null);
     // A failed re-analysis must not leave an older target available for publishing.
@@ -156,6 +159,38 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
     }
   }
 
+  async function handleResumeReview(input: { release: ReleaseDetail; analysis: CommitAnalysis }) {
+    const { release, analysis: currentAnalysis } = input;
+    const selected = await api.selectRepository(release.githubRepoId);
+    setRepositories((current) => {
+      const alreadyListed = current.some((item) => item.githubRepoId === selected.githubRepoId);
+      const updated = current.map((item) => ({
+        ...item,
+        selected: item.githubRepoId === selected.githubRepoId,
+      }));
+      return alreadyListed
+        ? updated
+        : [...updated, { ...currentAnalysis.repository, selected: true }];
+    });
+    setAnalysis(currentAnalysis);
+    setAnalysisError(null);
+    setAnalysisRevision((value) => value + 1);
+    setVersionProposal({
+      version: release.version,
+      tag: release.tag,
+      bump: currentAnalysis.latestReleaseTag === null ? "first_release" : "patch",
+      reason: "Restored from your saved release draft.",
+    });
+    setVersionOverride(release.version);
+    setVersionTag(release.tag);
+    setVersionError(null);
+    setGeneratedChangelog(release.changelog);
+    setChangelogText(release.changelog);
+    setChangelogEdited(true);
+    setChangelogError(null);
+    setResumedRelease(release);
+  }
+
   async function handleLogout() {
     setLoggingOut(true);
     setError(null);
@@ -169,6 +204,12 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   }
 
   const selectedRepository = repositories.find((repository) => repository.selected);
+
+  useEffect(() => {
+    if (resumedRelease !== null) {
+      document.getElementById("guided-release-review")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [resumedRelease?.id]);
 
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100">
@@ -500,17 +541,27 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
         )}
 
         {selectedRepository && analysis && versionProposal && versionTag && (
-          <GuidedReleaseReview
-            key={`${selectedRepository.githubRepoId}:${analysis.latestCommitSha}:${versionTag}:${analysisRevision}`}
-            repository={selectedRepository}
-            analysis={analysis}
-            version={versionOverride}
-            tag={versionTag}
-            changelog={changelogText}
-            onPublished={() => setHistoryRefreshKey((value) => value + 1)}
-            onDraftSaved={() => setHistoryRefreshKey((value) => value + 1)}
-            onPublishingChange={setReleasePublishing}
-          />
+          <section id="guided-release-review" className="scroll-mt-6">
+            <GuidedReleaseReview
+              key={`${selectedRepository.githubRepoId}:${analysis.latestCommitSha}:${versionTag}:${analysisRevision}`}
+              repository={selectedRepository}
+              analysis={analysis}
+              version={versionOverride}
+              tag={versionTag}
+              changelog={changelogText}
+              initialRelease={
+                resumedRelease?.githubRepoId === selectedRepository.githubRepoId
+                  ? resumedRelease
+                  : undefined
+              }
+              onPublished={() => {
+                setResumedRelease(null);
+                setHistoryRefreshKey((value) => value + 1);
+              }}
+              onDraftSaved={() => setHistoryRefreshKey((value) => value + 1)}
+              onPublishingChange={setReleasePublishing}
+            />
+          </section>
         )}
 
         <section className="rounded-2xl border border-slate-800 bg-slate-900/50 p-6">
@@ -613,7 +664,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
           )}
         </section>
 
-        <ReleaseHistory refreshKey={historyRefreshKey} onPublishingChange={setReleasePublishing} />
+        <ReleaseHistory refreshKey={historyRefreshKey} onResumeReview={handleResumeReview} />
       </div>
     </main>
   );
