@@ -111,6 +111,32 @@ describe("DashboardPage GitHub repository connection", () => {
     expect(screen.getByRole("button", { name: "Currently selected" })).toBeDisabled();
   });
 
+  it("allows the user to unselect a mistakenly selected repository", async () => {
+    const repository = {
+      githubRepoId: "123",
+      fullName: "octocat/app",
+      defaultBranch: "main",
+      selected: true,
+    };
+    const user = {
+      id: "user-1",
+      githubId: "583231",
+      username: "octocat",
+      avatarUrl: "https://avatars.githubusercontent.com/u/583231?v=4",
+    };
+    window.localStorage.setItem("shipsafe.activeRepositoryId:user-1", "123");
+    vi.mocked(api.getRepositories).mockResolvedValue({ repositories: [repository] });
+
+    render(<DashboardPage user={user} onLogout={vi.fn()} />);
+
+    expect(await screen.findByText("Selected repository")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Unselect repository" }));
+
+    expect(screen.queryByText("Selected repository")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Select repository" })).toBeInTheDocument();
+    expect(window.localStorage.getItem("shipsafe.activeRepositoryId:user-1")).toBeNull();
+  });
+
   it("restores the analyzed commit history after a page reload", async () => {
     const repository = {
       githubRepoId: "123",
