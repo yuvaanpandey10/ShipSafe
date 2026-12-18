@@ -595,7 +595,7 @@ describe("createGitHubClient.getCommitHistory diagnostics", () => {
         {
           sha: "a".repeat(40),
           html_url: "https://github.com/octocat/example/commit/".concat("a".repeat(40)),
-          commit: { message: "message", author: { name: "octocat", date: "not-a-date" } },
+          commit: { message: "message", author: { name: 42, date: "2026-12-18T00:00:00Z" } },
         },
       ]),
     );
@@ -608,7 +608,7 @@ describe("createGitHubClient.getCommitHistory diagnostics", () => {
       operation: "list_commits",
       page: 1,
       failureKind: "response_schema_mismatch",
-      issuePaths: ["0.commit.author.date"],
+      issuePaths: ["0.commit.author.name"],
     });
   });
 });
