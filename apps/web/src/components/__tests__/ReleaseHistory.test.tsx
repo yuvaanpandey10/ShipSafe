@@ -142,7 +142,7 @@ describe("ReleaseHistory", () => {
 
     render(<ReleaseHistory onResumeReview={onResumeReview} />);
 
-    const releaseButton = screen.getByText("1.2.3").closest("button");
+    const releaseButton = screen.getByRole("button", { name: /octocat\/example/ });
     expect(releaseButton).not.toBeNull();
     fireEvent.click(releaseButton!);
     fireEvent.click(await screen.findByRole("button", { name: "Resume review" }));
