@@ -1,8 +1,8 @@
 # ShipSafe v1.0.0 — Release notes (review draft)
 
 **Status:** Review draft; not a published release.  
-**Candidate snapshot:** `32adcdc875d78c8638c2206e4307907d3c3d80d7` (2026-12-18).  
-**Reviewed commit range:** `fcb7648370dfbaf6482af8da3cb4639b48be9d1e..32adcdc875d78c8638c2206e4307907d3c3d80d7` (initial repository commit through the candidate snapshot).  
+**Candidate snapshot:** `327713485cee35d7cfaefd2e81b19fb7f5efb1ee` (2026-12-18; includes the merged M7.1 dashboard-selection fix).  
+**Reviewed commit range:** `fcb7648370dfbaf6482af8da3cb4639b48be9d1e..327713485cee35d7cfaefd2e81b19fb7f5efb1ee` (initial repository commit through the frozen v1.0.0 candidate snapshot).  
 **Release tag:** Proposed `v1.0.0`; no production tag or GitHub Release has been created.
 
 This is the first planned ShipSafe release. The notes describe functionality present in the candidate snapshot; they do not claim that a hosted production service exists.
@@ -21,6 +21,7 @@ ShipSafe provides a guided, safety-first workflow for preparing GitHub releases.
 - **Release history and recovery:** owner-scoped release history, saved review drafts, resume after reload, and lifecycle-aware recovery for interrupted publishing.
 - **Draft management:** save review drafts without publishing; resume a saved review in the dashboard; delete one review draft or all of the current user's review drafts. Deletion is limited to drafts in the review state.
 - **GitHub readiness resilience:** bounded retries for transient GitHub network/5xx failures and clearer handling of revoked credentials, rate limits, and permission failures.
+- **Explicit repository selection after publishing:** successful publication clears the dashboard's active repository selection so maintainers deliberately choose a repository for the next workflow.
 
 ## Security and reliability
 
@@ -57,18 +58,19 @@ ShipSafe provides a guided, safety-first workflow for preparing GitHub releases.
 
 ## Verification evidence
 
-- Main CI passed for candidate commit `32adcdc875d78c8638c2206e4307907d3c3d80d7` (PR #125 merge).
-- The PR #125 CI run is recorded at https://github.com/yuvaanpandey10/ShipSafe/actions/runs/50234568250.
+- Frozen candidate commit: `327713485cee35d7cfaefd2e81b19fb7f5efb1ee`.
+- Full CI passed on the candidate commit after the M7.1 dashboard-selection fix: [push CI run](https://github.com/yuvaanpandey10/ShipSafe/actions/runs/50245463742).
+- PR #127's required `Verify` and `PR title` checks both passed, including formatting, lint, typecheck, build, tests, coverage, and Playwright E2E: [PR CI run](https://github.com/yuvaanpandey10/ShipSafe/actions/runs/50245167950).
+- M7.1 sandbox publish, release-history/reload checks, and idempotent retry/recovery tests are recorded in [M7.1](https://github.com/yuvaanpandey10/ShipSafe/issues/116).
 - M6 security, dependency, test, coverage, OpenAPI, deployment, and operations evidence is recorded in [security review](security-review.md), [roadmap](roadmap.md), and the linked CI workflows.
-- The dedicated sandbox repository has a separate `v0.1.0` release. That is not a ShipSafe production `v1.0.0` release.
+- The dedicated sandbox repository has separate `v0.1.0` and `v0.1.1` releases. Neither is a ShipSafe production `v1.0.0` release.
 
 ## Before publication
 
 1. Reconfirm the final frozen `main` commit and update the candidate snapshot and commit range above if it changes.
-2. Complete and record the M7.1 sandbox publish/recovery verification.
-3. Complete review of these notes against the final candidate and ensure repository CI passes.
-4. Complete the deployment/operations gates before describing ShipSafe as hosted or production-ready.
-5. Publish only through ShipSafe's guided flow after all prerequisites and readiness checks pass and the maintainer explicitly confirms.
+2. Confirm M7.1, M7.2, and M7.3 evidence is recorded and all required checks pass.
+3. Complete the deployment/operations gates before describing ShipSafe as hosted or production-ready.
+4. Publish only through ShipSafe's guided flow after all prerequisites and readiness checks pass and the maintainer explicitly confirms.
 
 ---
 
