@@ -9,7 +9,7 @@
 
 The committed dependency audit is clean, the CI audit is repeatable, the `effect` override resolves to the intended version, and the first-release readiness defect recorded during the initial M7.2 test has been fixed with regression coverage. The current main CI run passes.
 
-**One verification item remains open:** the connected GitHub integration cannot read the repository Dependabot alerts endpoint. The latest available direct maintainer report says there were no open alerts on 2026-12-17, but that status could not be independently refreshed for this record. Do not interpret this limitation as proof that the current alert list is empty. M7.2 should remain open until the maintainer refreshes the GitHub Security → Dependabot alerts view and records the result (or records each alert and disposition).
+The maintainer confirmed on 2026-12-18 that GitHub Security → Dependabot alerts shows **zero open alerts**. The connected GitHub integration could not independently read the alerts endpoint; this report records the maintainer's direct confirmation.
 
 ## 1. Complete lockfile audit
 
@@ -24,11 +24,9 @@ This is registry advisory evidence at the time of the run. It does not prove the
 
 ## 2. Dependabot alerts and advisories
 
-- The maintainer reported checking GitHub Security → Dependabot alerts on 2026-12-17 and finding no open alerts in [issue #108](https://github.com/yuvaanpandey10/ShipSafe/issues/108).
-- The current GitHub connector rejects the repository Dependabot alerts API endpoint, so an alert-by-alert refresh could not be performed for this record.
-- No alert count, severity distribution, package list, affected range, or fixed version is inferred from the inaccessible endpoint.
-
-**Required close-out:** refresh the repository's Dependabot alerts page with the maintainer's authorized GitHub session. If empty, record the check date and zero open alerts. If alerts exist, record package, severity, dependency path, affected range, fixed version, and disposition; remediate exploitable High/Critical findings and document any Moderate exception.
+- The maintainer reported no open alerts on 2026-12-17 in [issue #108](https://github.com/yuvaanpandey10/ShipSafe/issues/108), and reconfirmed **zero open alerts on 2026-12-18** in this conversation.
+- The connected GitHub integration still cannot independently retrieve the Dependabot alerts endpoint. The zero-alert result is therefore attributed to the maintainer's direct UI check, not an API query.
+- With no open alerts reported, there are no currently reported packages, severities, affected ranges, fixed versions, or exceptions to disposition.
 
 ## 3. `effect` dependency override
 
@@ -58,12 +56,10 @@ The current `main` implementation retains this behavior in `apps/api/src/service
 
 The implementation and regression evidence for the following areas is recorded in [security-review.md](security-review.md) and [issue #108](https://github.com/yuvaanpandey10/ShipSafe/issues/108):
 
-| Area | Verified control / regression evidence |
-| --- | --- |
-| CSRF | Cookie-authenticated unsafe API requests and logout validate Origin or same-origin Referer; missing, malformed, null, and untrusted origins are rejected. |
-| Authenticated API limits | Selected expensive authenticated operations are rate-limited per validated user ID; process-local limitations are documented. |
-| Token encryption/key rotation | Versioned AES-256-GCM ciphertexts use key IDs; bounded operator-run rotation uses conditional updates and safe aggregate reporting. |
-| Graceful shutdown | SIGTERM/SIGINT use bounded single-process draining, track in-flight work/publishing, stop the session-purge scheduler, and disconnect Prisma. |
+- **CSRF:** Cookie-authenticated unsafe API requests and logout validate Origin or same-origin Referer; missing, malformed, null, and untrusted origins are rejected.
+- **Authenticated API limits:** Selected expensive authenticated operations are rate-limited per validated user ID; process-local limitations are documented.
+- **Token encryption/key rotation:** Versioned AES-256-GCM ciphertexts use key IDs; bounded operator-run rotation uses conditional updates and safe aggregate reporting.
+- **Graceful shutdown:** SIGTERM/SIGINT use bounded single-process draining, track in-flight work/publishing, stop the session-purge scheduler, and disconnect Prisma.
 
 The CI test suite passed on the current main baseline in run #321. Deployment requirements and limitations remain as documented in the security review: one API instance only, operator-managed key provisioning/rotation and retention, host drain configuration, and no built-in production backup/monitoring controls. This review does not certify production readiness.
 
@@ -79,6 +75,6 @@ The CI test suite passed on the current main baseline in run #321. Deployment re
 - [x] First-release readiness defect is fixed and regression-tested.
 - [x] CSRF, authenticated API limits, token key rotation, and graceful-shutdown regressions reviewed.
 - [x] Full current-main CI passes.
-- [ ] Refresh the Dependabot alerts page and record the current alert-by-alert disposition.
+- [x] Maintainer confirmed zero open Dependabot alerts on 2026-12-18.
 
-Do not mark M7.2 complete until the final Dependabot check is refreshed and recorded. Do not proceed to M7.3, deployment, or product release as part of this verification.
+M7.2 evidence is ready for review once this documentation PR passes CI. Do not proceed to M7.3, deployment, or product release as part of this verification.
