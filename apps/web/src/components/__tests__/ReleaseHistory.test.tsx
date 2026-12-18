@@ -116,7 +116,7 @@ describe("ReleaseHistory", () => {
     expect(screen.getByRole("button", { name: "Delete draft 1.2.3 v1.2.3" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Delete draft 1.0.0/ })).not.toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Archive published history 1.0.0 v1.0.0" }),
+      screen.getByRole("button", { name: "Archive v1.0.0" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Delete published history 1.0.0 v1.0.0" }),
@@ -198,7 +198,7 @@ describe("ReleaseHistory", () => {
     expect(api.archivePublishedRelease).toHaveBeenCalledWith("published-1");
     fireEvent.click(await screen.findByRole("button", { name: "Show archived" }));
     expect(
-      await screen.findByRole("button", { name: "Restore published history 1.0.0 v1.0.0" }),
+      await screen.findByRole("button", { name: "Restore v1.0.0" }),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Restore published history 1.0.0 v1.0.0" }));
     expect(api.restorePublishedRelease).toHaveBeenCalledWith("published-1");
