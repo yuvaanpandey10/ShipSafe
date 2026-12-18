@@ -146,5 +146,4 @@ describe("DashboardPage GitHub repository connection", () => {
       "https://github.com/octocat/app/releases/tag/v0.1.0",
     );
   });
-
 });
