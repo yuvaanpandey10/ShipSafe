@@ -7,10 +7,7 @@ import { TokenDecryptionError, type TokenCipher } from "../security/token-cipher
 import { tokenContext } from "./auth-service.js";
 
 export type CommitHistoryGitHubOperation =
-  | "repository_access"
-  | "latest_release"
-  | "branch_head"
-  | "commit_history";
+  "repository_access" | "latest_release" | "branch_head" | "commit_history";
 
 export class CommitHistoryGitHubError extends Error {
   constructor(
