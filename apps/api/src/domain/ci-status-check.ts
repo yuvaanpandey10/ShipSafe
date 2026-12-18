@@ -52,7 +52,10 @@ export function evaluateCiStatus(snapshot: CiStatusSnapshot): ReadinessCheckResu
 
   const hasFailure =
     commitStatuses.some(({ state }) => state === "failure" || state === "error") ||
-    checkRuns.some(({ status, conclusion }) => status === "completed" && conclusion !== "success");
+    checkRuns.some(
+      ({ status, conclusion }) =>
+        status === "completed" && conclusion !== "success" && conclusion !== "skipped",
+    );
 
   if (hasFailure) {
     return {
