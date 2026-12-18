@@ -595,7 +595,9 @@ describe("createGitHubClient.getCommitHistory diagnostics", () => {
       jsonResponse(200, [
         {
           sha: "a".repeat(40),
-          html_url: "https://github.com/octocat/example/commit/".concat("a".repeat(40)),
+          html_url: "https://github.com/octocat/example/commit/".concat(
+            "a".repeat(40),
+          ),
           commit: { message: "message", author: { name: 42, date: "2026-12-18T00:00:00Z" } },
         },
       ]),
