@@ -85,9 +85,7 @@ const wireResult = {
 
 const signedIn = { cookie: `${SESSION_COOKIE}=good-token`, origin: "http://localhost:5173" };
 
-async function start(
-  recheck: () => Promise<ReadinessResult> = () => Promise.resolve(result),
-) {
+async function start(recheck: () => Promise<ReadinessResult> = () => Promise.resolve(result)) {
   const calls = {
     get: vi.fn(() => Promise.resolve(result)),
     recheck: vi.fn(recheck),
@@ -209,9 +207,7 @@ describe("POST /api/readiness/recheck", () => {
   it("returns a safe stage-specific error when a live GitHub check fails", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const { base } = await start(() =>
-      Promise.reject(
-        new ReadinessGitHubError("commit_ci", new Error("private provider response")),
-      ),
+      Promise.reject(new ReadinessGitHubError("commit_ci", new Error("private provider response"))),
     );
 
     const response = await fetch(`${base}/api/readiness/recheck`, {

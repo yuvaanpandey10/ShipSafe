@@ -188,9 +188,7 @@ export function createReadinessService(deps: ReadinessServiceDeps): ReadinessSer
     // All GitHub reads here are read-only. CI is always requested for the exact
     // release commit supplied by the caller, never for an inferred commit.
     const [defaultBranchHeadSha, ciSnapshot, previousReleaseTag, tagExists] = await Promise.all([
-      readGitHub("branch_head", () =>
-        github.getBranchHead(owner, repo, repository.defaultBranch),
-      ),
+      readGitHub("branch_head", () => github.getBranchHead(owner, repo, repository.defaultBranch)),
       readGitHub("commit_ci", () => github.getCommitCi(owner, repo, input.releaseCommitSha)),
       readGitHub("latest_release", () => github.getLatestReleaseTag(owner, repo)),
       readGitHub("tag_lookup", () => github.releaseTagExists(owner, repo, input.proposedTag)),
