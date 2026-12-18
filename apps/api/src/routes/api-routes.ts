@@ -220,6 +220,8 @@ function failReleaseRequest(error: unknown, res: Response, next: NextFunction): 
       case "idempotency_conflict":
       case "transition_conflict":
       case "draft_not_deletable":
+      case "history_record_not_deletable":
+      case "history_archive_conflict":
         sendError(res, 409, error.code, "The release request conflicts with its saved state.");
         return;
     }
@@ -393,6 +395,7 @@ export function createApiRouter(deps: ApiRouterDeps): Router {
           : { githubRepoId: BigInt(query.data.githubRepoId) }),
         limit: Number(query.data.limit ?? "20"),
         ...(query.data.cursor === undefined ? {} : { cursor: query.data.cursor }),
+        includeArchived: query.data.includeArchived === "true",
       });
       res.json(
         releaseHistoryResponseSchema.parse({
@@ -406,6 +409,7 @@ export function createApiRouter(deps: ApiRouterDeps): Router {
             targetCommitSha: release.targetCommitSha,
             createdAt: release.createdAt.toISOString(),
             publishedAt: release.publishedAt?.toISOString() ?? null,
+            archivedAt: release.archivedAt?.toISOString() ?? null,
             githubReleaseUrl:
               release.status === "PUBLISHED"
                 ? `https://github.com/${release.repository.fullName}/releases/tag/${encodeURIComponent(
@@ -438,6 +442,48 @@ export function createApiRouter(deps: ApiRouterDeps): Router {
     }
   });
 
+  router.post("/releases/:releaseId/archive", async (req, res, next) => {
+    if (!deps.releaseService) {
+      sendError(res, 503, "unavailable", "Release management is unavailable.");
+      return;
+    }
+    try {
+      const { user } = getAuth(res);
+      await deps.releaseService.archivePublished(user, getRouteParam(req.params.releaseId));
+      res.status(204).end();
+    } catch (error) {
+      failReleaseRequest(error, res, next);
+    }
+  });
+
+  router.post("/releases/:releaseId/restore", async (req, res, next) => {
+    if (!deps.releaseService) {
+      sendError(res, 503, "unavailable", "Release management is unavailable.");
+      return;
+    }
+    try {
+      const { user } = getAuth(res);
+      await deps.releaseService.restorePublished(user, getRouteParam(req.params.releaseId));
+      res.status(204).end();
+    } catch (error) {
+      failReleaseRequest(error, res, next);
+    }
+  });
+
+  router.delete("/releases/history", async (_req, res, next) => {
+    if (!deps.releaseService) {
+      sendError(res, 503, "unavailable", "Release management is unavailable.");
+      return;
+    }
+    try {
+      const { user } = getAuth(res);
+      const deletedCount = await deps.releaseService.clearEligibleHistory(user);
+      res.json({ deletedCount });
+    } catch (error) {
+      failReleaseRequest(error, res, next);
+    }
+  });
+
   router.delete("/releases/:releaseId", async (req, res, next) => {
     if (!deps.releaseService) {
       sendError(res, 503, "unavailable", "Release management is unavailable.");
@@ -445,7 +491,7 @@ export function createApiRouter(deps: ApiRouterDeps): Router {
     }
     try {
       const { user } = getAuth(res);
-      await deps.releaseService.deleteDraft(user, getRouteParam(req.params.releaseId));
+      await deps.releaseService.deleteHistoryRecord(user, getRouteParam(req.params.releaseId));
       res.status(204).end();
     } catch (error) {
       failReleaseRequest(error, res, next);
