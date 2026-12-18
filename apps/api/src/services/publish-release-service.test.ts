@@ -112,6 +112,10 @@ function setup(
     list: vi.fn(async () => ({ releases: [], hasMore: false, nextCursor: null })),
     deleteDraft: vi.fn(async () => undefined),
     deleteAllDrafts: vi.fn(async () => 0),
+    archivePublished: vi.fn(async () => undefined),
+    restorePublished: vi.fn(async () => undefined),
+    deleteHistoryRecord: vi.fn(async () => undefined),
+    clearEligibleHistory: vi.fn(async () => 0),
     transition: vi.fn(async (_profile, _id, nextStatus, failure) => {
       current = {
         ...current,
