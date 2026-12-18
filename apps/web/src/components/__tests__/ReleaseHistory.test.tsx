@@ -141,7 +141,7 @@ describe("ReleaseHistory", () => {
 
     render(<ReleaseHistory onResumeReview={onResumeReview} />);
 
-    const releaseButton = screen.getByRole("button", { name: /octocat\/example/ });
+    const releaseButton = await screen.findByRole("button", { name: /octocat\/example/ });
     expect(releaseButton).not.toBeNull();
     fireEvent.click(releaseButton!);
     fireEvent.click(await screen.findByRole("button", { name: "Resume review" }));
