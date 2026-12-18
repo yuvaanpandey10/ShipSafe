@@ -18,8 +18,8 @@ interface DashboardPageProps {
 export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   const [repositories, setRepositories] = useState<Repository[]>([]);
   const activeRepositoryStorageKey = `shipsafe.activeRepositoryId:${user.id}`;
-  const [activeRepositoryId, setActiveRepositoryId] = useState<string | null>(
-    () => window.localStorage.getItem(activeRepositoryStorageKey),
+  const [activeRepositoryId, setActiveRepositoryId] = useState<string | null>(() =>
+    window.localStorage.getItem(activeRepositoryStorageKey),
   );
   const [publishedRelease, setPublishedRelease] = useState<{
     fullName: string;
@@ -620,9 +620,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                 });
                 setActiveRepositoryId(null);
                 window.localStorage.removeItem(activeRepositoryStorageKey);
-                setRepositories((current) =>
-                  current.map((item) => ({ ...item, selected: false })),
-                );
+                setRepositories((current) => current.map((item) => ({ ...item, selected: false })));
                 setAnalysis(null);
                 setAnalysisError(null);
                 setVersionProposal(null);
