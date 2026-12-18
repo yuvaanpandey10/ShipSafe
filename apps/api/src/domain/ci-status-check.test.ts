@@ -52,7 +52,8 @@ describe("evaluateCiStatus", () => {
       }),
     ).toMatchObject({ status: "pass", severity: "blocking", acknowledgmentRequired: false });
   });
-\n  it.each(["queued", "in_progress", "waiting", "requested", "pending"] as const)(
+
+  it.each(["queued", "in_progress", "waiting", "requested", "pending"] as const)(
     "blocks while a check run is %s",
     (status) => {
       expect(
