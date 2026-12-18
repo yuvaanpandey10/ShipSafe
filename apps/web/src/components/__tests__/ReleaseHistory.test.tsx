@@ -194,13 +194,15 @@ describe("ReleaseHistory", () => {
 
     render(<ReleaseHistory />);
     fireEvent.click(await screen.findByRole("button", { name: "Manage history" }));
-    fireEvent.click(screen.getByRole("button", { name: "Archive published history 1.0.0 v1.0.0" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Archive v1.0.0" }),
+    );
     expect(api.archivePublishedRelease).toHaveBeenCalledWith("published-1");
     fireEvent.click(await screen.findByRole("button", { name: "Show archived" }));
     expect(
       await screen.findByRole("button", { name: "Restore v1.0.0" }),
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Restore published history 1.0.0 v1.0.0" }));
+    fireEvent.click(screen.getByRole("button", { name: "Restore v1.0.0" }));
     expect(api.restorePublishedRelease).toHaveBeenCalledWith("published-1");
   });
 
@@ -222,7 +224,9 @@ describe("ReleaseHistory", () => {
 
     render(<ReleaseHistory />);
     fireEvent.click(await screen.findByRole("button", { name: "Manage history" }));
-    fireEvent.click(screen.getByRole("button", { name: "Delete published history 1.0.0 v1.0.0" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Delete published history 1.0.0 v1.0.0" }),
+    );
     expect(api.deleteReleaseHistoryRecord).toHaveBeenCalledWith("published-1");
     expect(await screen.findByText("No releases yet")).toBeInTheDocument();
   });
