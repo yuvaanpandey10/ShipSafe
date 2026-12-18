@@ -17,7 +17,10 @@ interface DashboardPageProps {
 
 export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   const [repositories, setRepositories] = useState<Repository[]>([]);
-  const [activeRepositoryId, setActiveRepositoryId] = useState<string | null>(null);
+  const activeRepositoryStorageKey = `shipsafe.activeRepositoryId:${user.id}`;
+  const [activeRepositoryId, setActiveRepositoryId] = useState<string | null>(
+    () => window.localStorage.getItem(activeRepositoryStorageKey),
+  );
   const [publishedRelease, setPublishedRelease] = useState<{
     fullName: string;
     tag: string;
@@ -62,10 +65,13 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
         .getRepositories(query)
         .then((result) => {
           if (active) {
-            // The API's selected flag means previously saved/authorized, not the
-            // repository the user currently has open in this dashboard session.
+            // Restore the active repository across ordinary page reloads.
+            // A successful publish explicitly clears this saved selection.
             setRepositories(
-              result.repositories.map((repository) => ({ ...repository, selected: false })),
+              result.repositories.map((repository) => ({
+                ...repository,
+                selected: repository.githubRepoId === activeRepositoryId,
+              })),
             );
           }
         })
@@ -109,6 +115,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
       setResumedRelease(null);
       setPublishedRelease(null);
       setActiveRepositoryId(selected.githubRepoId);
+      window.localStorage.setItem(activeRepositoryStorageKey, selected.githubRepoId);
       if (previouslySelectedId !== selected.githubRepoId) {
         setAnalysis(null);
         setAnalysisError(null);
@@ -612,6 +619,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                   url: `https://github.com/${selectedRepository.fullName}/releases/tag/${encodeURIComponent(release.tag)}`,
                 });
                 setActiveRepositoryId(null);
+                window.localStorage.removeItem(activeRepositoryStorageKey);
                 setRepositories((current) => current.map((item) => ({ ...item, selected: false })));
                 setAnalysis(null);
                 setAnalysisError(null);
