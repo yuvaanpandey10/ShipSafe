@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ApiError,
   api,
@@ -6,6 +6,7 @@ import {
   type ReleaseDetail,
   type Repository,
   type User,
+  type VersionProposal,
 } from "../api/client";
 import ReleaseHistory from "../components/ReleaseHistory";
 import GuidedReleaseReview from "../components/GuidedReleaseReview";
@@ -40,6 +41,57 @@ function readCachedCommitAnalysis(storageKey: string, repositoryId: string): Com
   }
 }
 
+interface CachedReleaseWorkspace {
+  githubRepoId: string;
+  latestCommitSha: string;
+  versionProposal: VersionProposal | null;
+  versionOverride: string;
+  versionTag: string | null;
+  generatedChangelog: string;
+  changelogText: string;
+  changelogEdited: boolean;
+  firstReleaseBaseline: "0.1.0" | "1.0.0";
+}
+
+function readCachedReleaseWorkspace(
+  storageKey: string,
+  repositoryId: string,
+  latestCommitSha: string,
+): CachedReleaseWorkspace | null {
+  try {
+    const raw = window.localStorage.getItem(storageKey);
+    if (raw === null) return null;
+    const value: unknown = JSON.parse(raw);
+    if (
+      typeof value !== "object" ||
+      value === null ||
+      !("githubRepoId" in value) ||
+      value.githubRepoId !== repositoryId ||
+      !("latestCommitSha" in value) ||
+      value.latestCommitSha !== latestCommitSha ||
+      !("versionProposal" in value) ||
+      !("versionOverride" in value) ||
+      typeof value.versionOverride !== "string" ||
+      !("versionTag" in value) ||
+      !(value.versionTag === null || typeof value.versionTag === "string") ||
+      !("generatedChangelog" in value) ||
+      typeof value.generatedChangelog !== "string" ||
+      !("changelogText" in value) ||
+      typeof value.changelogText !== "string" ||
+      !("changelogEdited" in value) ||
+      typeof value.changelogEdited !== "boolean" ||
+      !("firstReleaseBaseline" in value) ||
+      !(["0.1.0", "1.0.0"] as unknown[]).includes(value.firstReleaseBaseline)
+    ) {
+      window.localStorage.removeItem(storageKey);
+      return null;
+    }
+    return value as CachedReleaseWorkspace;
+  } catch {
+    return null;
+  }
+}
+
 interface DashboardPageProps {
   user: User;
   onLogout: () => Promise<void>;
@@ -64,6 +116,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   const [selectingId, setSelectingId] = useState<string | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
   const [analysis, setAnalysis] = useState<CommitAnalysis | null>(null);
+  const [workspaceHydratedFor, setWorkspaceHydratedFor] = useState<string | null>(null);
   const [analysisLoading, setAnalysisLoading] = useState(false);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
   const [generatedChangelog, setGeneratedChangelog] = useState("");
@@ -145,6 +198,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
       setResumedRelease(null);
       setPublishedRelease(null);
       setActiveRepositoryId(selected.githubRepoId);
+      setWorkspaceHydratedFor(null);
       window.localStorage.setItem(activeRepositoryStorageKey, selected.githubRepoId);
       if (previouslySelectedId !== selected.githubRepoId) {
         setAnalysis(null);
@@ -169,6 +223,25 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
     } finally {
       setSelectingId(null);
     }
+  }
+
+  function handleUnselectRepository() {
+    setActiveRepositoryId(null);
+    window.localStorage.removeItem(activeRepositoryStorageKey);
+    setRepositories((current) => current.map((item) => ({ ...item, selected: false })));
+    setResumedRelease(null);
+    setPublishedRelease(null);
+    setAnalysis(null);
+    setAnalysisError(null);
+    setVersionProposal(null);
+    setVersionOverride("");
+    setVersionTag(null);
+    setVersionError(null);
+    setGeneratedChangelog("");
+    setChangelogText("");
+    setChangelogEdited(false);
+    setChangelogError(null);
+    setWorkspaceHydratedFor(null);
   }
 
   async function handleAnalyze() {
@@ -271,13 +344,78 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   useEffect(() => {
     if (!selectedRepository) {
       setAnalysis(null);
+      setWorkspaceHydratedFor(null);
       return;
     }
-    const storageKey = `shipsafe.commitAnalysis:${user.id}:${selectedRepository.githubRepoId}`;
-    const cached = readCachedCommitAnalysis(storageKey, selectedRepository.githubRepoId);
-    setAnalysis(cached);
+    const repositoryId = selectedRepository.githubRepoId;
+    const analysisKey = `shipsafe.commitAnalysis:${user.id}:${repositoryId}`;
+    const workspaceKey = `shipsafe.releaseWorkspace:${user.id}:${repositoryId}`;
+    const cachedAnalysis = readCachedCommitAnalysis(analysisKey, repositoryId);
+    setAnalysis(cachedAnalysis);
     setAnalysisError(null);
+    if (cachedAnalysis) {
+      const workspace = readCachedReleaseWorkspace(
+        workspaceKey,
+        repositoryId,
+        cachedAnalysis.latestCommitSha,
+      );
+      setVersionProposal(workspace?.versionProposal ?? null);
+      setVersionOverride(workspace?.versionOverride ?? "");
+      setVersionTag(workspace?.versionTag ?? null);
+      setGeneratedChangelog(workspace?.generatedChangelog ?? "");
+      setChangelogText(workspace?.changelogText ?? "");
+      setChangelogEdited(workspace?.changelogEdited ?? false);
+      setFirstReleaseBaseline(workspace?.firstReleaseBaseline ?? "0.1.0");
+    } else {
+      setVersionProposal(null);
+      setVersionOverride("");
+      setVersionTag(null);
+      setGeneratedChangelog("");
+      setChangelogText("");
+      setChangelogEdited(false);
+    }
+    setWorkspaceHydratedFor(repositoryId);
   }, [selectedRepository?.githubRepoId, user.id]);
+
+  useEffect(() => {
+    if (
+      !selectedRepository ||
+      !analysis ||
+      workspaceHydratedFor !== selectedRepository.githubRepoId
+    )
+      return;
+    const workspace: CachedReleaseWorkspace = {
+      githubRepoId: selectedRepository.githubRepoId,
+      latestCommitSha: analysis.latestCommitSha,
+      versionProposal,
+      versionOverride,
+      versionTag,
+      generatedChangelog,
+      changelogText,
+      changelogEdited,
+      firstReleaseBaseline,
+    };
+    try {
+      window.localStorage.setItem(
+        `shipsafe.releaseWorkspace:${user.id}:${selectedRepository.githubRepoId}`,
+        JSON.stringify(workspace),
+      );
+    } catch {
+      // Workspace restoration is best-effort when browser storage is unavailable.
+    }
+  }, [
+    selectedRepository?.githubRepoId,
+    analysis,
+    versionProposal,
+    versionOverride,
+    versionTag,
+    generatedChangelog,
+    changelogText,
+    changelogEdited,
+    firstReleaseBaseline,
+    workspaceHydratedFor,
+    user.id,
+  ]);
 
   const resumedReleaseId = resumedRelease?.id;
 
@@ -362,13 +500,25 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
 
         {selectedRepository && (
           <section className="mb-8 rounded-xl border border-cyan-400/20 bg-cyan-400/5 p-5">
-            <p className="text-xs font-semibold uppercase tracking-wider text-cyan-300">
-              Selected repository
-            </p>
-            <p className="mt-2 font-semibold">{selectedRepository.fullName}</p>
-            <p className="mt-1 text-sm text-slate-400">
-              Default branch: {selectedRepository.defaultBranch}
-            </p>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-cyan-300">
+                  Selected repository
+                </p>
+                <p className="mt-2 font-semibold">{selectedRepository.fullName}</p>
+                <p className="mt-1 text-sm text-slate-400">
+                  Default branch: {selectedRepository.defaultBranch}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleUnselectRepository}
+                disabled={analysisLoading || releasePublishing}
+                className="rounded-lg border border-slate-600 px-3 py-2 text-sm font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-50"
+              >
+                Unselect repository
+              </button>
+            </div>
           </section>
         )}
 
@@ -667,6 +817,9 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                 window.localStorage.removeItem(activeRepositoryStorageKey);
                 window.localStorage.removeItem(
                   `shipsafe.commitAnalysis:${user.id}:${selectedRepository.githubRepoId}`,
+                );
+                window.localStorage.removeItem(
+                  `shipsafe.releaseWorkspace:${user.id}:${selectedRepository.githubRepoId}`,
                 );
                 setRepositories((current) => current.map((item) => ({ ...item, selected: false })));
                 setAnalysis(null);

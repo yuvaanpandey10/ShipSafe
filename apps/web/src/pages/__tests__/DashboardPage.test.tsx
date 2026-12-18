@@ -111,6 +111,32 @@ describe("DashboardPage GitHub repository connection", () => {
     expect(screen.getByRole("button", { name: "Currently selected" })).toBeDisabled();
   });
 
+  it("allows the user to unselect a mistakenly selected repository", async () => {
+    const repository = {
+      githubRepoId: "123",
+      fullName: "octocat/app",
+      defaultBranch: "main",
+      selected: true,
+    };
+    const user = {
+      id: "user-1",
+      githubId: "583231",
+      username: "octocat",
+      avatarUrl: "https://avatars.githubusercontent.com/u/583231?v=4",
+    };
+    window.localStorage.setItem("shipsafe.activeRepositoryId:user-1", "123");
+    vi.mocked(api.getRepositories).mockResolvedValue({ repositories: [repository] });
+
+    render(<DashboardPage user={user} onLogout={vi.fn()} />);
+
+    expect(await screen.findByText("Selected repository")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Unselect repository" }));
+
+    expect(screen.queryByText("Selected repository")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Select repository" })).toBeInTheDocument();
+    expect(window.localStorage.getItem("shipsafe.activeRepositoryId:user-1")).toBeNull();
+  });
+
   it("restores the analyzed commit history after a page reload", async () => {
     const repository = {
       githubRepoId: "123",
@@ -165,6 +191,67 @@ describe("DashboardPage GitHub repository connection", () => {
     expect(await screen.findByText("feat: keep history after reload")).toBeInTheDocument();
     expect(screen.getByText("Commits")).toBeInTheDocument();
     expect(api.getCommitAnalysis).not.toHaveBeenCalled();
+  });
+
+  it("restores the version proposal and changelog draft after a page reload", async () => {
+    const repository = {
+      githubRepoId: "123",
+      fullName: "octocat/app",
+      defaultBranch: "main",
+      selected: true,
+    };
+    const user = {
+      id: "user-1",
+      githubId: "583231",
+      username: "octocat",
+      avatarUrl: "https://avatars.githubusercontent.com/u/583231?v=4",
+    };
+    const analysis = {
+      repository,
+      latestReleaseTag: null,
+      latestCommitSha: "a".repeat(40),
+      commits: [],
+      summary: {
+        total: 0,
+        conventional: 0,
+        nonConventional: 0,
+        compliancePercent: 100,
+        breaking: 0,
+      },
+      truncated: false,
+      totalAvailable: 0,
+    };
+    window.localStorage.setItem("shipsafe.activeRepositoryId:user-1", "123");
+    window.localStorage.setItem("shipsafe.commitAnalysis:user-1:123", JSON.stringify(analysis));
+    window.localStorage.setItem(
+      "shipsafe.releaseWorkspace:user-1:123",
+      JSON.stringify({
+        githubRepoId: "123",
+        latestCommitSha: "a".repeat(40),
+        versionProposal: {
+          version: "1.0.0",
+          tag: "v1.0.0",
+          bump: "first_release",
+          reason: "Stable first release",
+        },
+        versionOverride: "1.0.0",
+        versionTag: "v1.0.0",
+        generatedChangelog: "# Generated release notes",
+        changelogText: "# My edited release notes",
+        changelogEdited: true,
+        firstReleaseBaseline: "1.0.0",
+      }),
+    );
+    vi.mocked(api.getRepositories).mockResolvedValue({ repositories: [repository] });
+
+    render(<DashboardPage user={user} onLogout={vi.fn()} />);
+
+    expect(await screen.findByText("Suggested version")).toBeInTheDocument();
+    expect(screen.getByText("1.0.0", { selector: "p" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Editable changelog Markdown" })).toHaveValue(
+      "# My edited release notes",
+    );
+    expect(screen.getByText("Release tag: v1.0.0")).toBeInTheDocument();
   });
 
   it("clears the active repository after publishing", async () => {

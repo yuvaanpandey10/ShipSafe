@@ -33,6 +33,34 @@ function statusLabel(status: ReadinessResult["checks"][number]["status"]): strin
   }
 }
 
+function readCachedReadiness(storageKey: string, repositoryId: string): ReadinessResult | null {
+  try {
+    const raw = window.localStorage.getItem(storageKey);
+    if (raw === null) return null;
+    const value: unknown = JSON.parse(raw);
+    if (
+      typeof value !== "object" ||
+      value === null ||
+      !("repository" in value) ||
+      typeof value.repository !== "object" ||
+      value.repository === null ||
+      !("githubRepoId" in value.repository) ||
+      value.repository.githubRepoId !== repositoryId ||
+      !("checks" in value) ||
+      !Array.isArray(value.checks) ||
+      !("summary" in value) ||
+      typeof value.summary !== "object" ||
+      value.summary === null ||
+      !("canPublish" in value.summary) ||
+      typeof value.summary.canPublish !== "boolean"
+    )
+      return null;
+    return value as ReadinessResult;
+  } catch {
+    return null;
+  }
+}
+
 function publishErrorMessage(error: unknown): string {
   if (!(error instanceof ApiError)) {
     return "ShipSafe could not confirm the publish result. Retry safely; the saved release intent is reused.";
@@ -123,6 +151,7 @@ export default function GuidedReleaseReview({
   githubReleaseUrl,
 }: GuidedReleaseReviewProps) {
   const [readiness, setReadiness] = useState<ReadinessResult | null>(null);
+  const [readinessIsCurrent, setReadinessIsCurrent] = useState(false);
   const [checking, setChecking] = useState(true);
   const [publishing, setPublishing] = useState(false);
   const [savingDraft, setSavingDraft] = useState(false);
@@ -189,10 +218,13 @@ export default function GuidedReleaseReview({
     ],
   );
 
+  const readinessStorageKey = `shipsafe.readiness:${repository.githubRepoId}:${input.releaseBranch}:${input.releaseCommitSha}:${input.proposedTag}`;
+
   useEffect(() => {
     let active = true;
     setChecking(true);
-    setReadiness(null);
+    setReadiness(readCachedReadiness(readinessStorageKey, repository.githubRepoId));
+    setReadinessIsCurrent(false);
     setAcknowledged(new Set());
     setConfirmed(false);
     setRelease(initialRelease ?? null);
@@ -222,7 +254,15 @@ export default function GuidedReleaseReview({
 
     (initialRelease ? api.recheckReadiness(input) : api.getReadiness(input))
       .then((result) => {
-        if (active) setReadiness(result);
+        if (active) {
+          setReadiness(result);
+          setReadinessIsCurrent(true);
+          try {
+            window.localStorage.setItem(readinessStorageKey, JSON.stringify(result));
+          } catch {
+            // A live readiness result remains usable when browser storage is unavailable.
+          }
+        }
       })
       .catch((cause: unknown) => {
         if (active) {
@@ -236,7 +276,15 @@ export default function GuidedReleaseReview({
     return () => {
       active = false;
     };
-  }, [analysis, githubReleaseUrl, initialRelease, input, repository.fullName]);
+  }, [
+    analysis,
+    githubReleaseUrl,
+    initialRelease,
+    input,
+    repository.fullName,
+    readinessStorageKey,
+    repository.githubRepoId,
+  ]);
 
   useEffect(() => {
     if (previousIntentFingerprint.current === intentFingerprint) return;
@@ -261,12 +309,21 @@ export default function GuidedReleaseReview({
 
   async function handleRecheck() {
     setChecking(true);
+    setReadinessIsCurrent(false);
     setError(null);
     setAcknowledged(new Set());
     setConfirmed(false);
     try {
-      setReadiness(await api.recheckReadiness(input));
+      const result = await api.recheckReadiness(input);
+      setReadiness(result);
+      setReadinessIsCurrent(true);
+      try {
+        window.localStorage.setItem(readinessStorageKey, JSON.stringify(result));
+      } catch {
+        // A live readiness result remains usable when browser storage is unavailable.
+      }
     } catch (cause) {
+      setReadinessIsCurrent(false);
       setError(cause instanceof Error ? cause.message : "Could not re-check release readiness.");
     } finally {
       setChecking(false);
@@ -275,6 +332,7 @@ export default function GuidedReleaseReview({
 
   async function handleSaveDraft() {
     if (
+      !readinessIsCurrent ||
       !readiness?.summary.canPublish ||
       readiness.summary.acknowledgmentRequiredWarnings.some(
         (id) => !readiness.checks.some((check) => check.id === id),
@@ -333,6 +391,7 @@ export default function GuidedReleaseReview({
   async function handlePublish() {
     if (
       !readiness ||
+      !readinessIsCurrent ||
       !readiness.summary.canPublish ||
       readiness.summary.acknowledgmentRequiredWarnings.some((id) => !acknowledged.has(id)) ||
       tag !== `v${version}` ||
@@ -431,6 +490,7 @@ export default function GuidedReleaseReview({
   );
   const versionIsConsistent = version.trim().length > 0 && tag === `v${version}`;
   const canSaveDraft =
+    readinessIsCurrent &&
     readiness?.summary.canPublish === true &&
     !warningDetailsMissing &&
     versionIsConsistent &&
@@ -442,6 +502,7 @@ export default function GuidedReleaseReview({
     release === null &&
     initialRelease === undefined;
   const canPublish =
+    readinessIsCurrent &&
     readiness?.summary.canPublish === true &&
     allWarningsAcknowledged &&
     !warningDetailsMissing &&
@@ -542,6 +603,15 @@ export default function GuidedReleaseReview({
         </p>
       ) : readiness ? (
         <div className="mt-5">
+          {!readinessIsCurrent && (
+            <p
+              role="status"
+              className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-sm text-amber-100"
+            >
+              Showing the saved readiness snapshot for this exact commit and tag. It is not a live
+              result; a successful re-check is required before saving or publishing.
+            </p>
+          )}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h3 className="font-semibold">Readiness checks</h3>
             <p
