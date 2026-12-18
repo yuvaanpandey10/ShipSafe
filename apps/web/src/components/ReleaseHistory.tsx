@@ -320,17 +320,17 @@ export default function ReleaseHistory({
                         {formatDate(item.publishedAt ?? item.createdAt)}
                       </span>
                     </button>
-                  {item.status === "REVIEW" && (
-                    <button
-                      type="button"
-                      onClick={() => void deleteDraft(item)}
-                      disabled={deletingId !== null || deletingAll}
-                      aria-label={`Delete draft ${item.version} ${item.tag}`}
-                      className="shrink-0 border-l border-slate-800 px-3 text-xs text-red-300 hover:bg-red-500/10 disabled:opacity-50"
-                    >
-                      {deletingId === item.id ? "Deleting..." : "Delete"}
-                    </button>
-                  )}
+                    {item.status === "REVIEW" && (
+                      <button
+                        type="button"
+                        onClick={() => void deleteDraft(item)}
+                        disabled={deletingId !== null || deletingAll}
+                        aria-label={`Delete draft ${item.version} ${item.tag}`}
+                        className="shrink-0 border-l border-slate-800 px-3 text-xs text-red-300 hover:bg-red-500/10 disabled:opacity-50"
+                      >
+                        {deletingId === item.id ? "Deleting..." : "Delete"}
+                      </button>
+                    )}
                   </div>
                   {item.githubReleaseUrl && (
                     <a
