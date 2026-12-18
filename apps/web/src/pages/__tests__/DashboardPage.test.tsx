@@ -100,7 +100,13 @@ describe("DashboardPage GitHub repository connection", () => {
       latestReleaseTag: null,
       latestCommitSha: "a".repeat(40),
       commits: [],
-      summary: { total: 0, conventional: 0, nonConventional: 0, compliancePercent: 100, breaking: 0 },
+      summary: {
+        total: 0,
+        conventional: 0,
+        nonConventional: 0,
+        compliancePercent: 100,
+        breaking: 0,
+      },
       truncated: false,
       totalAvailable: 0,
     });
