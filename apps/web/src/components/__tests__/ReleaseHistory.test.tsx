@@ -42,7 +42,6 @@ describe("ReleaseHistory", () => {
     expect(await screen.findByText("No releases yet")).toBeInTheDocument();
   });
 
-
   const draftItem = {
     id: "draft-1",
     githubRepoId: "123",
