@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../../api/client";
 import ReleaseHistory from "../ReleaseHistory";
@@ -146,7 +146,9 @@ describe("ReleaseHistory", () => {
     fireEvent.click(releaseButton!);
     fireEvent.click(await screen.findByRole("button", { name: "Resume review" }));
 
-    expect(onResumeReview).toHaveBeenCalledWith({ release: draftDetail, analysis });
+    await waitFor(() => {
+      expect(onResumeReview).toHaveBeenCalledWith({ release: draftDetail, analysis });
+    });
     expect(
       await screen.findByText("Select a release to inspect its saved details."),
     ).toBeInTheDocument();
