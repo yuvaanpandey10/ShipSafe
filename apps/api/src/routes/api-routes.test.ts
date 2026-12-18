@@ -316,7 +316,7 @@ describe("release API", () => {
     }));
     const base = await start(goodSessions(), releaseServiceWith({ list }));
 
-    const res = await fetch(`${base}/api/releases?githubRepoId=123&limit=10`, {
+    const res = await fetch(`${base}/api/releases?githubRepoId=123&limit=10&includeArchived=true`, {
       headers: signedIn,
     });
     const body = (await res.json()) as {
@@ -329,6 +329,7 @@ describe("release API", () => {
     expect(list).toHaveBeenCalledWith(expect.objectContaining({ id: "user-1" }), {
       githubRepoId: 123n,
       limit: 10,
+      includeArchived: true,
     });
     expect(body).toMatchObject({
       hasMore: true,
