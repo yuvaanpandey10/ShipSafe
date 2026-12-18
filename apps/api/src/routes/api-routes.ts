@@ -3,6 +3,7 @@ import { z } from "zod";
 import { buildChangelog } from "../domain/changelog.js";
 import { proposeVersion, validateVersionOverride } from "../domain/version-proposal.js";
 import {
+  CommitHistoryGitHubError,
   CommitHistoryServiceError,
   type CommitHistoryService,
 } from "../services/commit-history-service.js";
@@ -51,6 +52,15 @@ interface MappedError {
 }
 
 function mapRepositoryError(error: unknown): MappedError | null {
+  if (error instanceof CommitHistoryGitHubError) {
+    return (
+      mapRepositoryError(error.cause) ?? {
+        status: 502,
+        code: "github_commit_history_failed",
+        message: `GitHub could not complete the ${error.operation.replace(/_/g, " ")} request. Try again; commit analysis remains unavailable until it succeeds.`,
+      }
+    );
+  }
   if (error instanceof CommitHistoryServiceError)
     return error.code === "sign_in_required"
       ? { status: 401, code: "sign_in_required", message: "Sign in again to continue." }
@@ -101,7 +111,14 @@ function failRepositoryRequest(error: unknown, res: Response, next: NextFunction
     next(error);
     return;
   }
-  if (error instanceof GitHubApiError && mapped.status === 502) {
+  if (error instanceof CommitHistoryGitHubError) {
+    const cause = error.cause;
+    const upstreamCode = cause instanceof GitHubApiError ? cause.code : "unexpected_upstream_error";
+    console.error("GitHub commit history request failed:", {
+      operation: error.operation,
+      upstreamCode,
+    });
+  } else if (error instanceof GitHubApiError && mapped.status === 502) {
     // Class name only: never the message, a token or anything GitHub sent back.
     console.error("GitHub request failed:", error.name);
   }
