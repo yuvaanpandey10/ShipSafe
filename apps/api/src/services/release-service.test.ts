@@ -376,13 +376,13 @@ describe("release service", () => {
 
     await service.archivePublished(user, "release-1");
     expect(rows.get("release-1")?.archivedAt).toBeInstanceOf(Date);
+    await expect(service.archivePublished(user, "release-1")).rejects.toMatchObject({
+      code: "history_archive_conflict",
+    });
     await service.restorePublished(user, "release-1");
     expect(rows.get("release-1")?.archivedAt).toBeNull();
     await expect(service.archivePublished(user, "private")).rejects.toMatchObject({
       code: "release_not_found",
-    });
-    await expect(service.archivePublished(user, "release-1")).rejects.toMatchObject({
-      code: "history_archive_conflict",
     });
   });
 
