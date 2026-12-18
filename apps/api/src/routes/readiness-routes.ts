@@ -43,10 +43,35 @@ function mapReadinessError(
   }
 
   if (error instanceof ReadinessGitHubError) {
+    const cause = error.cause;
+    if (cause instanceof GitHubApiError) {
+      if (cause.code === "token_revoked") {
+        return {
+          status: 401,
+          code: "token_revoked",
+          message: "GitHub access expired or was revoked. Reconnect GitHub before checking readiness again.",
+        };
+      }
+      if (cause.code === "rate_limited") {
+        return {
+          status: 429,
+          code: "github_rate_limited",
+          message: `GitHub is temporarily rate-limiting the ${error.operation.replace(/_/g, " ")} check. Wait briefly and retry; publishing remains blocked until readiness succeeds.`,
+        };
+      }
+      if (cause.code === "permission_denied") {
+        return {
+          status: 403,
+          code: "github_permission_denied",
+          message: `GitHub denied access during the ${error.operation.replace(/_/g, " ")} check. Verify repository access and reconnect GitHub if permissions changed.`,
+        };
+      }
+    }
+
     return {
       status: 502,
       code: "github_readiness_failed",
-      message: `GitHub could not complete the ${error.operation.replace(/_/g, " ")} check. Retry or reconnect GitHub; publishing remains blocked until readiness succeeds.`,
+      message: `GitHub could not complete the ${error.operation.replace(/_/g, " ")} check after retrying temporary failures. Try again later; publishing remains blocked until readiness succeeds.`,
     };
   }
 
