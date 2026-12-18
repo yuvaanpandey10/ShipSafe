@@ -64,7 +64,9 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
           if (active) {
             // The API's selected flag means previously saved/authorized, not the
             // repository the user currently has open in this dashboard session.
-            setRepositories(result.repositories.map((repository) => ({ ...repository, selected: false })));
+            setRepositories(
+              result.repositories.map((repository) => ({ ...repository, selected: false })),
+            );
           }
         })
         .catch((cause: unknown) => {
@@ -284,7 +286,10 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
         </div>
 
         {publishedRelease && (
-          <section role="status" className="mb-8 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-5">
+          <section
+            role="status"
+            className="mb-8 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-5"
+          >
             <p className="font-semibold text-emerald-300">Release published successfully</p>
             <p className="mt-1 text-sm text-slate-300">
               {publishedRelease.fullName} · {publishedRelease.tag}
@@ -297,7 +302,9 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
             >
               View GitHub release
             </a>
-            <p className="mt-2 text-sm text-slate-400">Choose a repository whenever you are ready for your next task.</p>
+            <p className="mt-2 text-sm text-slate-400">
+              Choose a repository whenever you are ready for your next task.
+            </p>
           </section>
         )}
 
