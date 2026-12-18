@@ -15,7 +15,7 @@ interface GuidedReleaseReviewProps {
   version: string;
   tag: string;
   changelog: string;
-  onPublished: () => void;
+  onPublished: (release: ReleaseDetail) => void;
   onDraftSaved: () => void;
   onPublishingChange: (publishing: boolean) => void;
   initialRelease?: ReleaseDetail;
@@ -372,7 +372,7 @@ export default function GuidedReleaseReview({
           `https://github.com/${repository.fullName}/releases/tag/${encodeURIComponent(tag)}`,
         );
         clearStoredIntent(storageKey);
-        onPublished();
+        onPublished(savedRelease);
         return;
       }
 
@@ -396,7 +396,7 @@ export default function GuidedReleaseReview({
           `https://github.com/${repository.fullName}/releases/tag/${encodeURIComponent(tag)}`,
         );
         clearStoredIntent(storageKey);
-        onPublished();
+        onPublished(result);
       } else {
         setError(
           "The release has not reached the published state. Review its status in release history before retrying.",
