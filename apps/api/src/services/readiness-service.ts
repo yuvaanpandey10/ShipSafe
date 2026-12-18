@@ -13,6 +13,37 @@ import { tokenContext } from "./auth-service.js";
 
 export type ReadinessServiceErrorCode = "sign_in_required" | "repository_not_selected";
 
+export type ReadinessGitHubOperation =
+  | "repository_access"
+  | "branch_head"
+  | "commit_ci"
+  | "latest_release"
+  | "tag_lookup"
+  | "release_comparison"
+  | "commit_history";
+
+/** Safe stage identifier for diagnosing a failed live readiness request. */
+export class ReadinessGitHubError extends Error {
+  readonly operation: ReadinessGitHubOperation;
+
+  constructor(operation: ReadinessGitHubOperation, cause: unknown) {
+    super(`Readiness GitHub operation failed: ${operation}`, { cause });
+    this.name = "ReadinessGitHubError";
+    this.operation = operation;
+  }
+}
+
+async function readGitHub<T>(
+  operation: ReadinessGitHubOperation,
+  request: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await request();
+  } catch (error) {
+    throw new ReadinessGitHubError(operation, error);
+  }
+}
+
 export class ReadinessServiceError extends Error {
   readonly code: ReadinessServiceErrorCode;
 
@@ -143,7 +174,7 @@ export function createReadinessService(deps: ReadinessServiceDeps): ReadinessSer
     }
 
     const github = deps.githubFor(accessToken);
-    const repositories = await github.listRepositories();
+    const repositories = await readGitHub("repository_access", () => github.listRepositories());
     const repository = repositories.find(
       (candidate) => candidate.githubRepoId === githubRepoId && candidate.canPush,
     );
@@ -157,23 +188,23 @@ export function createReadinessService(deps: ReadinessServiceDeps): ReadinessSer
     // All GitHub reads here are read-only. CI is always requested for the exact
     // release commit supplied by the caller, never for an inferred commit.
     const [defaultBranchHeadSha, ciSnapshot, previousReleaseTag, tagExists] = await Promise.all([
-      github.getBranchHead(owner, repo, repository.defaultBranch),
-      github.getCommitCi(owner, repo, input.releaseCommitSha),
-      github.getLatestReleaseTag(owner, repo),
-      github.releaseTagExists(owner, repo, input.proposedTag),
+      readGitHub("branch_head", () => github.getBranchHead(owner, repo, repository.defaultBranch)),
+      readGitHub("commit_ci", () => github.getCommitCi(owner, repo, input.releaseCommitSha)),
+      readGitHub("latest_release", () => github.getLatestReleaseTag(owner, repo)),
+      readGitHub("tag_lookup", () => github.releaseTagExists(owner, repo, input.proposedTag)),
     ]);
 
     // For a first release, verify that the default branch has real commit history.
     // Later releases continue to compare against the latest published release tag.
     const commitsSincePreviousRelease =
       previousReleaseTag === null
-        ? (await github.getCommitHistory(owner, repo, repository.defaultBranch, null)).commits
-            .length
-        : await github.compareCommitCount(
-            owner,
-            repo,
-            previousReleaseTag,
-            repository.defaultBranch,
+        ? (
+            await readGitHub("commit_history", () =>
+              github.getCommitHistory(owner, repo, repository.defaultBranch, null),
+            )
+          ).commits.length
+        : await readGitHub("release_comparison", () =>
+            github.compareCommitCount(owner, repo, previousReleaseTag, repository.defaultBranch),
           );
 
     const checks: ReadinessCheckResult[] = [

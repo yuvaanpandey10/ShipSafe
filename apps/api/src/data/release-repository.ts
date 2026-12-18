@@ -38,6 +38,15 @@ export interface ReleaseRepository {
   findOwned(id: string, ownerUserId: string): Promise<ReleaseRecord | null>;
   listOwned(input: ListOwnedReleasesInput): Promise<ReleaseRecord[]>;
   findByIdempotencyKey(ownerUserId: string, idempotencyKey: string): Promise<ReleaseRecord | null>;
+  findMatchingReview(input: {
+    ownerUserId: string;
+    githubRepoId: bigint;
+    releaseBranch: string;
+    targetCommitSha: string;
+    version: string;
+    tag: string;
+    changelog: string;
+  }): Promise<ReleaseRecord | null>;
   create(input: CreateReleaseRecordInput): Promise<ReleaseRecord | null>;
   transition(input: TransitionReleaseRecordInput): Promise<ReleaseRecord | null>;
 }
@@ -80,6 +89,23 @@ export function createReleaseRepository(prisma: PrismaClient): ReleaseRepository
     findByIdempotencyKey(ownerUserId, idempotencyKey) {
       return prisma.release.findFirst({
         where: { ownerUserId, idempotencyKey },
+        include: releaseInclude,
+      }) as Promise<ReleaseRecord | null>;
+    },
+
+    findMatchingReview(input) {
+      return prisma.release.findFirst({
+        where: {
+          ownerUserId: input.ownerUserId,
+          status: "REVIEW",
+          releaseBranch: input.releaseBranch,
+          targetCommitSha: input.targetCommitSha,
+          version: input.version,
+          tag: input.tag,
+          changelog: input.changelog,
+          repository: { githubRepoId: input.githubRepoId },
+        },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         include: releaseInclude,
       }) as Promise<ReleaseRecord | null>;
     },

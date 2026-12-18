@@ -66,7 +66,6 @@ function record(
 function setup(initial: ReleaseRecord[] = []) {
   const rows = new Map(initial.map((item) => [item.id, item]));
   const calls: TransitionReleaseRecordInput[] = [];
-  let createResult: ReleaseRecord | null = null;
   let forceTransitionConflict = false;
 
   const repository: ReleaseRepository = {
@@ -101,13 +100,27 @@ function setup(initial: ReleaseRecord[] = []) {
         ) ?? null
       );
     },
+    async findMatchingReview(query) {
+      return (
+        [...rows.values()].find(
+          (item) =>
+            item.ownerUserId === query.ownerUserId &&
+            item.status === "REVIEW" &&
+            item.repository.githubRepoId === query.githubRepoId &&
+            item.releaseBranch === query.releaseBranch &&
+            item.targetCommitSha === query.targetCommitSha &&
+            item.version === query.version &&
+            item.tag === query.tag &&
+            item.changelog === query.changelog,
+        ) ?? null
+      );
+    },
     async create(value: CreateReleaseRecordInput) {
-      if (createResult !== null) return createResult;
       const item = record({
+        id: `release-${rows.size + 1}`,
         input: { ...value, readinessSnapshot: JSON.parse(JSON.stringify(value.readinessSnapshot)) },
       });
       rows.set(item.id, item);
-      createResult = item;
       return item;
     },
     async transition(value) {
@@ -169,6 +182,33 @@ describe("release service", () => {
     });
 
     expect(second.id).toBe(first.id);
+  });
+
+  it("reuses an identical review draft across separate idempotency keys", async () => {
+    const { service, rows } = setup();
+
+    const first = await service.createDraft(user, input);
+    const second = await service.createDraft(user, {
+      ...input,
+      idempotencyKey: "request-unique-2",
+    });
+
+    expect(second.id).toBe(first.id);
+    expect(rows.size).toBe(1);
+  });
+
+  it("does not reuse a draft when the changelog differs", async () => {
+    const { service, rows } = setup();
+
+    const first = await service.createDraft(user, input);
+    const second = await service.createDraft(user, {
+      ...input,
+      idempotencyKey: "request-unique-2",
+      changelog: "## Different notes",
+    });
+
+    expect(second.id).not.toBe(first.id);
+    expect(rows.size).toBe(2);
   });
 
   it("returns the existing draft for a repeated idempotency key and identical intent", async () => {

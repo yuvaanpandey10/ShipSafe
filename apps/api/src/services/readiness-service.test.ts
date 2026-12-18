@@ -7,6 +7,7 @@ import type { GitHubClient, GitHubRepository } from "../integrations/github/gith
 import { TokenCipher } from "../security/token-cipher.js";
 import { tokenContext } from "./auth-service.js";
 import {
+  ReadinessGitHubError,
   ReadinessServiceError,
   createReadinessService,
   type ReadinessInput,
@@ -449,6 +450,12 @@ describe("readiness service", () => {
 
     const error = await failureOf(service.get(user, REPOSITORY_ID, input));
 
-    expect(error).toBe(githubError);
+    expect(error).toBeInstanceOf(ReadinessGitHubError);
+    expect(error).toMatchObject({
+      name: "ReadinessGitHubError",
+      operation: "branch_head",
+    });
+    expect((error as Error).message).not.toContain("upstream details");
+    expect((error as Error & { cause?: unknown }).cause).toBe(githubError);
   });
 });

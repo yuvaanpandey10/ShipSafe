@@ -88,6 +88,21 @@ export function createReleaseService(deps: {
         return existing;
       }
 
+      // Idempotency keys protect retries of one request. Match the immutable
+      // release intent as well so a fresh review session cannot create a
+      // second REVIEW draft for the same repository/commit/version/tag/notes.
+      const matchingDraft = await deps.releases.findMatchingReview({
+        ownerUserId: user.id,
+        githubRepoId: input.githubRepoId,
+        releaseBranch: input.releaseBranch,
+        targetCommitSha: input.targetCommitSha,
+        version: input.version,
+        tag: input.tag,
+        changelog: input.changelog,
+      });
+
+      if (matchingDraft !== null) return matchingDraft;
+
       const createInput: CreateReleaseRecordInput = {
         ...input,
         ownerUserId: user.id,
