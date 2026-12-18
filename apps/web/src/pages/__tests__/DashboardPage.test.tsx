@@ -87,7 +87,6 @@ describe("DashboardPage GitHub repository connection", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-
   it("restores the active repository after an ordinary page reload", async () => {
     const repository = {
       githubRepoId: "123",
