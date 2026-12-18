@@ -66,7 +66,6 @@ function record(
 function setup(initial: ReleaseRecord[] = []) {
   const rows = new Map(initial.map((item) => [item.id, item]));
   const calls: TransitionReleaseRecordInput[] = [];
-  let createResult: ReleaseRecord | null = null;
   let forceTransitionConflict = false;
 
   const repository: ReleaseRepository = {
@@ -117,12 +116,11 @@ function setup(initial: ReleaseRecord[] = []) {
       );
     },
     async create(value: CreateReleaseRecordInput) {
-      if (createResult !== null) return createResult;
       const item = record({
+        id: `release-${rows.size + 1}`,
         input: { ...value, readinessSnapshot: JSON.parse(JSON.stringify(value.readinessSnapshot)) },
       });
       rows.set(item.id, item);
-      createResult = item;
       return item;
     },
     async transition(value) {
