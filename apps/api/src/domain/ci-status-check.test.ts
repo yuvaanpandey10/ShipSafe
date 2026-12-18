@@ -28,7 +28,7 @@ describe("evaluateCiStatus", () => {
     });
   });
 
-  it.each(["failure", "timed_out", "cancelled", "action_required", "neutral", "skipped", null])(
+  it.each(["failure", "timed_out", "cancelled", "action_required", "neutral", null])(
     "blocks a completed check run with conclusion %s",
     (conclusion) => {
       expect(
@@ -40,7 +40,19 @@ describe("evaluateCiStatus", () => {
     },
   );
 
-  it.each(["queued", "in_progress", "waiting", "requested", "pending"] as const)(
+
+  it("ignores a skipped workflow-specific check when required CI succeeds", () => {
+    expect(
+      evaluateCiStatus({
+        checkRuns: [
+          { status: "completed", conclusion: "success" },
+          { status: "completed", conclusion: "skipped" },
+        ],
+        commitStatuses: [],
+      }),
+    ).toMatchObject({ status: "pass", severity: "blocking", acknowledgmentRequired: false });
+  });
+\n  it.each(["queued", "in_progress", "waiting", "requested", "pending"] as const)(
     "blocks while a check run is %s",
     (status) => {
       expect(
