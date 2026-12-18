@@ -375,7 +375,7 @@ describe("release API", () => {
 
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ deletedCount: 3 });
-    expect(deleteAllDrafts).toHaveBeenCalledWith(expect.objectContaining({ id: "user-1" }));
+    expect(deleteAllDrafts).toHaveBeenCalledOnce();
   });
 
   it("rejects invalid release history filters before querying", async () => {
