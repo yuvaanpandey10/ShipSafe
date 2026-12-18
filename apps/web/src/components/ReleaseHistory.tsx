@@ -417,7 +417,7 @@ export default function ReleaseHistory({
                       <button
                         type="button"
                         onClick={() => void deleteDraft(item)}
-                        disabled={deletingId !== null || deletingAll}
+                        disabled={deletingId !== null || deletingAll || deletingHistory}
                         aria-label={`Delete draft ${item.version} ${item.tag}`}
                         className="shrink-0 border-l border-slate-800 px-3 text-xs text-red-300 hover:bg-red-500/10 disabled:opacity-50"
                       >
