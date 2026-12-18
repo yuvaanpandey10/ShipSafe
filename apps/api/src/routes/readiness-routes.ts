@@ -1,6 +1,7 @@
 import { Router, type NextFunction, type RequestHandler, type Response } from "express";
 import { GitHubApiError } from "../integrations/github/github-client.js";
 import {
+  ReadinessGitHubError,
   ReadinessServiceError,
   type ReadinessInput,
   type ReadinessResult,
@@ -41,6 +42,14 @@ function mapReadinessError(
     };
   }
 
+  if (error instanceof ReadinessGitHubError) {
+    return {
+      status: 502,
+      code: "github_readiness_failed",
+      message: `GitHub could not complete the ${error.operation.replaceAll("_", " ")} check. Retry or reconnect GitHub; publishing remains blocked until readiness succeeds.`,
+    };
+  }
+
   if (error instanceof GitHubApiError) {
     switch (error.code) {
       case "token_revoked":
@@ -75,8 +84,16 @@ function failReadinessRequest(error: unknown, res: Response, next: NextFunction)
     return;
   }
 
-  if (error instanceof GitHubApiError && mapped.status === 502) {
-    console.error("GitHub readiness request failed:", error.name);
+  if (error instanceof ReadinessGitHubError) {
+    const cause = error.cause;
+    const upstreamCode =
+      cause instanceof GitHubApiError ? cause.code : "unexpected_upstream_error";
+    console.error("GitHub readiness request failed:", {
+      operation: error.operation,
+      upstreamCode,
+    });
+  } else if (error instanceof GitHubApiError && mapped.status === 502) {
+    console.error("GitHub readiness request failed:", { upstreamCode: error.code });
   }
 
   sendError(res, mapped.status, mapped.code, mapped.message);
