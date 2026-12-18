@@ -41,7 +41,6 @@ function readCachedCommitAnalysis(storageKey: string, repositoryId: string): Com
   }
 }
 
-
 interface CachedReleaseWorkspace {
   githubRepoId: string;
   latestCommitSha: string;
@@ -54,22 +53,35 @@ interface CachedReleaseWorkspace {
   firstReleaseBaseline: "0.1.0" | "1.0.0";
 }
 
-function readCachedReleaseWorkspace(storageKey: string, repositoryId: string, latestCommitSha: string): CachedReleaseWorkspace | null {
+function readCachedReleaseWorkspace(
+  storageKey: string,
+  repositoryId: string,
+  latestCommitSha: string,
+): CachedReleaseWorkspace | null {
   try {
     const raw = window.localStorage.getItem(storageKey);
     if (raw === null) return null;
     const value: unknown = JSON.parse(raw);
     if (
-      typeof value !== "object" || value === null ||
-      !("githubRepoId" in value) || value.githubRepoId !== repositoryId ||
-      !("latestCommitSha" in value) || value.latestCommitSha !== latestCommitSha ||
+      typeof value !== "object" ||
+      value === null ||
+      !("githubRepoId" in value) ||
+      value.githubRepoId !== repositoryId ||
+      !("latestCommitSha" in value) ||
+      value.latestCommitSha !== latestCommitSha ||
       !("versionProposal" in value) ||
-      !("versionOverride" in value) || typeof value.versionOverride !== "string" ||
-      !("versionTag" in value) || !(value.versionTag === null || typeof value.versionTag === "string") ||
-      !("generatedChangelog" in value) || typeof value.generatedChangelog !== "string" ||
-      !("changelogText" in value) || typeof value.changelogText !== "string" ||
-      !("changelogEdited" in value) || typeof value.changelogEdited !== "boolean" ||
-      !("firstReleaseBaseline" in value) || !(["0.1.0", "1.0.0"] as unknown[]).includes(value.firstReleaseBaseline)
+      !("versionOverride" in value) ||
+      typeof value.versionOverride !== "string" ||
+      !("versionTag" in value) ||
+      !(value.versionTag === null || typeof value.versionTag === "string") ||
+      !("generatedChangelog" in value) ||
+      typeof value.generatedChangelog !== "string" ||
+      !("changelogText" in value) ||
+      typeof value.changelogText !== "string" ||
+      !("changelogEdited" in value) ||
+      typeof value.changelogEdited !== "boolean" ||
+      !("firstReleaseBaseline" in value) ||
+      !(["0.1.0", "1.0.0"] as unknown[]).includes(value.firstReleaseBaseline)
     ) {
       window.localStorage.removeItem(storageKey);
       return null;
@@ -323,7 +335,11 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
     setAnalysis(cachedAnalysis);
     setAnalysisError(null);
     if (cachedAnalysis) {
-      const workspace = readCachedReleaseWorkspace(workspaceKey, repositoryId, cachedAnalysis.latestCommitSha);
+      const workspace = readCachedReleaseWorkspace(
+        workspaceKey,
+        repositoryId,
+        cachedAnalysis.latestCommitSha,
+      );
       setVersionProposal(workspace?.versionProposal ?? null);
       setVersionOverride(workspace?.versionOverride ?? "");
       setVersionTag(workspace?.versionTag ?? null);
@@ -343,7 +359,12 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   }, [selectedRepository?.githubRepoId, user.id]);
 
   useEffect(() => {
-    if (!selectedRepository || !analysis || workspaceHydratedFor !== selectedRepository.githubRepoId) return;
+    if (
+      !selectedRepository ||
+      !analysis ||
+      workspaceHydratedFor !== selectedRepository.githubRepoId
+    )
+      return;
     const workspace: CachedReleaseWorkspace = {
       githubRepoId: selectedRepository.githubRepoId,
       latestCommitSha: analysis.latestCommitSha,
@@ -363,7 +384,19 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
     } catch {
       // Workspace restoration is best-effort when browser storage is unavailable.
     }
-  }, [selectedRepository?.githubRepoId, analysis, versionProposal, versionOverride, versionTag, generatedChangelog, changelogText, changelogEdited, firstReleaseBaseline, workspaceHydratedFor, user.id]);
+  }, [
+    selectedRepository?.githubRepoId,
+    analysis,
+    versionProposal,
+    versionOverride,
+    versionTag,
+    generatedChangelog,
+    changelogText,
+    changelogEdited,
+    firstReleaseBaseline,
+    workspaceHydratedFor,
+    user.id,
+  ]);
 
   const resumedReleaseId = resumedRelease?.id;
 

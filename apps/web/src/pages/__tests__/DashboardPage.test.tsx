@@ -185,7 +185,13 @@ describe("DashboardPage GitHub repository connection", () => {
       latestReleaseTag: null,
       latestCommitSha: "a".repeat(40),
       commits: [],
-      summary: { total: 0, conventional: 0, nonConventional: 0, compliancePercent: 100, breaking: 0 },
+      summary: {
+        total: 0,
+        conventional: 0,
+        nonConventional: 0,
+        compliancePercent: 100,
+        breaking: 0,
+      },
       truncated: false,
       totalAvailable: 0,
     };
@@ -196,7 +202,12 @@ describe("DashboardPage GitHub repository connection", () => {
       JSON.stringify({
         githubRepoId: "123",
         latestCommitSha: "a".repeat(40),
-        versionProposal: { version: "1.0.0", tag: "v1.0.0", bump: "first_release", reason: "Stable first release" },
+        versionProposal: {
+          version: "1.0.0",
+          tag: "v1.0.0",
+          bump: "first_release",
+          reason: "Stable first release",
+        },
         versionOverride: "1.0.0",
         versionTag: "v1.0.0",
         generatedChangelog: "# Generated release notes",

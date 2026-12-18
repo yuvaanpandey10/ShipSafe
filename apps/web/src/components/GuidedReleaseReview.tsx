@@ -33,20 +33,28 @@ function statusLabel(status: ReadinessResult["checks"][number]["status"]): strin
   }
 }
 
-
 function readCachedReadiness(storageKey: string, repositoryId: string): ReadinessResult | null {
   try {
     const raw = window.localStorage.getItem(storageKey);
     if (raw === null) return null;
     const value: unknown = JSON.parse(raw);
     if (
-      typeof value !== "object" || value === null ||
-      !("repository" in value) || typeof value.repository !== "object" || value.repository === null ||
-      !("githubRepoId" in value.repository) || value.repository.githubRepoId !== repositoryId ||
-      !("checks" in value) || !Array.isArray(value.checks) ||
-      !("summary" in value) || typeof value.summary !== "object" || value.summary === null ||
-      !("canPublish" in value.summary) || typeof value.summary.canPublish !== "boolean"
-    ) return null;
+      typeof value !== "object" ||
+      value === null ||
+      !("repository" in value) ||
+      typeof value.repository !== "object" ||
+      value.repository === null ||
+      !("githubRepoId" in value.repository) ||
+      value.repository.githubRepoId !== repositoryId ||
+      !("checks" in value) ||
+      !Array.isArray(value.checks) ||
+      !("summary" in value) ||
+      typeof value.summary !== "object" ||
+      value.summary === null ||
+      !("canPublish" in value.summary) ||
+      typeof value.summary.canPublish !== "boolean"
+    )
+      return null;
     return value as ReadinessResult;
   } catch {
     return null;
@@ -268,7 +276,15 @@ export default function GuidedReleaseReview({
     return () => {
       active = false;
     };
-  }, [analysis, githubReleaseUrl, initialRelease, input, repository.fullName, readinessStorageKey, repository.githubRepoId]);
+  }, [
+    analysis,
+    githubReleaseUrl,
+    initialRelease,
+    input,
+    repository.fullName,
+    readinessStorageKey,
+    repository.githubRepoId,
+  ]);
 
   useEffect(() => {
     if (previousIntentFingerprint.current === intentFingerprint) return;
@@ -588,8 +604,12 @@ export default function GuidedReleaseReview({
       ) : readiness ? (
         <div className="mt-5">
           {!readinessIsCurrent && (
-            <p role="status" className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-sm text-amber-100">
-              Showing the saved readiness snapshot for this exact commit and tag. It is not a live result; a successful re-check is required before saving or publishing.
+            <p
+              role="status"
+              className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-sm text-amber-100"
+            >
+              Showing the saved readiness snapshot for this exact commit and tag. It is not a live
+              result; a successful re-check is required before saving or publishing.
             </p>
           )}
           <div className="flex flex-wrap items-center justify-between gap-3">

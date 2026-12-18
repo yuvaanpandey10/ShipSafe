@@ -170,7 +170,9 @@ describe("GuidedReleaseReview", () => {
   it("restores the last readiness snapshot after refresh but requires a live re-check", async () => {
     const storageKey = `shipsafe.readiness:repo-123:main:${"a".repeat(40)}:v1.0.0`;
     window.localStorage.setItem(storageKey, JSON.stringify(readiness));
-    vi.mocked(api.getReadiness).mockRejectedValue(new Error("GitHub readiness temporarily unavailable"));
+    vi.mocked(api.getReadiness).mockRejectedValue(
+      new Error("GitHub readiness temporarily unavailable"),
+    );
 
     renderReview();
 
