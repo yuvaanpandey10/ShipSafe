@@ -225,7 +225,7 @@ export function buildOpenApiDocument(): OpenApiDocument {
           tags: ["Releases"],
           summary: "List your saved release history",
           description:
-            "Returns a bounded newest-first page of releases owned by the signed-in user. An optional repository filter and owner-scoped cursor can be used to page through history.",
+            "Returns a bounded newest-first page of releases owned by the signed-in user. Archived records are hidden by default; set includeArchived=true to include them. An optional repository filter and owner-scoped cursor can be used to page through history.",
           security: signedIn,
           parameters: [
             {
@@ -245,6 +245,11 @@ export function buildOpenApiDocument(): OpenApiDocument {
               in: "query",
               required: false,
               schema: jsonSchemaOf(releaseHistoryQuerySchema.shape.cursor),
+            },            {
+              name: "includeArchived",
+              in: "query",
+              required: false,
+              schema: jsonSchemaOf(releaseHistoryQuerySchema.shape.includeArchived),
             },
           ],
           responses: {
@@ -326,6 +331,41 @@ export function buildOpenApiDocument(): OpenApiDocument {
           },
         },
       },
+      "/api/releases/history": {
+        delete: {
+          tags: ["Releases"],
+          summary: "Clear eligible release history",
+          description: "Permanently deletes all REVIEW drafts and PUBLISHED history records owned by the signed-in user across repositories. In-progress and recoverable attempts are retained. GitHub Releases and tags are never changed.",
+          security: signedIn,
+          responses: {
+            "200": {
+              description: "Number of eligible ShipSafe history records deleted.",
+              content: { "application/json": { schema: { type: "object", required: ["deletedCount"], properties: { deletedCount: { type: "integer", minimum: 0 } } } } },
+            },
+            "401": unauthorized,
+          },
+        },
+      },
+      "/api/releases/{releaseId}/archive": {
+        post: {
+          tags: ["Releases"],
+          summary: "Archive a published history record",
+          description: "Hides an owned PUBLISHED record from default ShipSafe history. Does not change GitHub.",
+          security: signedIn,
+          parameters: [{ name: "releaseId", in: "path", required: true, schema: { type: "string" } }],
+          responses: { "204": { description: "Published history record archived." }, "401": unauthorized, "404": errorResponse("Release not found."), "409": errorResponse("Only an unarchived PUBLISHED record can be archived.") },
+        },
+      },
+      "/api/releases/{releaseId}/restore": {
+        post: {
+          tags: ["Releases"],
+          summary: "Restore an archived published history record",
+          description: "Returns an owned archived PUBLISHED record to default ShipSafe history. Does not change GitHub.",
+          security: signedIn,
+          parameters: [{ name: "releaseId", in: "path", required: true, schema: { type: "string" } }],
+          responses: { "204": { description: "Published history record restored." }, "401": unauthorized, "404": errorResponse("Release not found."), "409": errorResponse("Only an archived PUBLISHED record can be restored.") },
+        },
+      },
       "/api/releases/{releaseId}": {
         get: {
           tags: ["Releases"],
@@ -344,16 +384,16 @@ export function buildOpenApiDocument(): OpenApiDocument {
           tags: ["Releases"],
           summary: "Delete one saved review draft",
           description:
-            "Deletes only an owned release in REVIEW state. Published releases, GitHub tags, and in-progress or failed attempts cannot be deleted through this endpoint.",
+            "Permanently removes an owned REVIEW draft or PUBLISHED history record from ShipSafe only. It does not delete the GitHub Release, tag, repository, or source code. In-progress and recoverable attempts are protected.",
           security: signedIn,
           parameters: [
             { name: "releaseId", in: "path", required: true, schema: { type: "string" } },
           ],
           responses: {
-            "204": { description: "The saved review draft was deleted." },
+            "204": { description: "The eligible ShipSafe history record was deleted." },
             "401": unauthorized,
             "404": errorResponse("Release not found."),
-            "409": errorResponse("Only an unstarted REVIEW draft can be deleted."),
+            "409": errorResponse("Only REVIEW drafts and PUBLISHED history records can be deleted."),
           },
         },
       },
