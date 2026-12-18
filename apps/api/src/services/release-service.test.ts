@@ -123,6 +123,21 @@ function setup(initial: ReleaseRecord[] = []) {
       rows.set(item.id, item);
       return item;
     },
+    async deleteReviewOwned(id, ownerUserId) {
+      const item = rows.get(id);
+      if (!item || item.ownerUserId !== ownerUserId || item.status !== "REVIEW") return false;
+      return rows.delete(id);
+    },
+    async deleteAllOwnedReviews(ownerUserId) {
+      let deleted = 0;
+      for (const [id, item] of rows) {
+        if (item.ownerUserId === ownerUserId && item.status === "REVIEW") {
+          rows.delete(id);
+          deleted += 1;
+        }
+      }
+      return deleted;
+    },
     async transition(value) {
       calls.push(value);
       if (forceTransitionConflict) return null;
@@ -267,6 +282,38 @@ describe("release service", () => {
     await expect(
       service.list(user, { limit: 10, cursor: "private-release" }),
     ).rejects.toMatchObject({ code: "invalid_cursor" });
+  });
+
+  it("deletes only an owned REVIEW draft", async () => {
+    const { service, rows } = setup([record()]);
+    await service.deleteDraft(user, "release-1");
+    expect(rows.has("release-1")).toBe(false);
+  });
+
+  it("does not delete another user's draft or a non-review release", async () => {
+    const { service, rows } = setup([
+      record({ id: "private", ownerUserId: otherUser.id }),
+      record({ id: "published", status: "PUBLISHED" }),
+    ]);
+    await expect(service.deleteDraft(user, "private")).rejects.toMatchObject({
+      code: "release_not_found",
+    });
+    await expect(service.deleteDraft(user, "published")).rejects.toMatchObject({
+      code: "draft_not_deletable",
+    });
+    expect(rows.has("private")).toBe(true);
+    expect(rows.has("published")).toBe(true);
+  });
+
+  it("deletes all and only the signed-in user's REVIEW drafts", async () => {
+    const { service, rows } = setup([
+      record({ id: "draft-one" }),
+      record({ id: "draft-two", input: { ...input, idempotencyKey: "request-two" } }),
+      record({ id: "published", status: "PUBLISHED" }),
+      record({ id: "other-draft", ownerUserId: otherUser.id }),
+    ]);
+    expect(await service.deleteAllDrafts(user)).toBe(2);
+    expect([...rows.keys()].sort()).toEqual(["other-draft", "published"]);
   });
 
   it("allows review to publishing and passes an owner-scoped compare-and-set", async () => {
