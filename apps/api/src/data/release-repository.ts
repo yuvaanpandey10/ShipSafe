@@ -23,6 +23,7 @@ export interface ListOwnedReleasesInput {
   readonly githubRepoId?: bigint;
   readonly before?: { readonly createdAt: Date; readonly id: string };
   readonly take: number;
+  readonly includeArchived?: boolean;
 }
 
 export interface TransitionReleaseRecordInput {
@@ -51,6 +52,10 @@ export interface ReleaseRepository {
   transition(input: TransitionReleaseRecordInput): Promise<ReleaseRecord | null>;
   deleteReviewOwned(id: string, ownerUserId: string): Promise<boolean>;
   deleteAllOwnedReviews(ownerUserId: string): Promise<number>;
+  archivePublishedOwned(id: string, ownerUserId: string): Promise<boolean>;
+  restorePublishedOwned(id: string, ownerUserId: string): Promise<boolean>;
+  deleteHistoryOwned(id: string, ownerUserId: string): Promise<boolean>;
+  deleteAllOwnedEligibleHistory(ownerUserId: string): Promise<number>;
 }
 
 const releaseInclude = {
@@ -70,6 +75,7 @@ export function createReleaseRepository(prisma: PrismaClient): ReleaseRepository
       return prisma.release.findMany({
         where: {
           ownerUserId: input.ownerUserId,
+          ...(input.includeArchived ? {} : { archivedAt: null }),
           ...(input.githubRepoId === undefined
             ? {}
             : { repository: { githubRepoId: input.githubRepoId } }),
@@ -149,6 +155,36 @@ export function createReleaseRepository(prisma: PrismaClient): ReleaseRepository
     async deleteAllOwnedReviews(ownerUserId) {
       const deleted = await prisma.release.deleteMany({
         where: { ownerUserId, status: "REVIEW" },
+      });
+      return deleted.count;
+    },
+
+    async archivePublishedOwned(id, ownerUserId) {
+      const changed = await prisma.release.updateMany({
+        where: { id, ownerUserId, status: "PUBLISHED", archivedAt: null },
+        data: { archivedAt: new Date() },
+      });
+      return changed.count === 1;
+    },
+
+    async restorePublishedOwned(id, ownerUserId) {
+      const changed = await prisma.release.updateMany({
+        where: { id, ownerUserId, status: "PUBLISHED", archivedAt: { not: null } },
+        data: { archivedAt: null },
+      });
+      return changed.count === 1;
+    },
+
+    async deleteHistoryOwned(id, ownerUserId) {
+      const deleted = await prisma.release.deleteMany({
+        where: { id, ownerUserId, status: { in: ["REVIEW", "PUBLISHED"] } },
+      });
+      return deleted.count === 1;
+    },
+
+    async deleteAllOwnedEligibleHistory(ownerUserId) {
+      const deleted = await prisma.release.deleteMany({
+        where: { ownerUserId, status: { in: ["REVIEW", "PUBLISHED"] } },
       });
       return deleted.count;
     },

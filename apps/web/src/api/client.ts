@@ -70,6 +70,7 @@ export interface ReleaseHistoryItem {
   targetCommitSha: string;
   createdAt: string;
   publishedAt: string | null;
+  archivedAt: string | null;
   githubReleaseUrl: string | null;
   failureStage: string | null;
   failureCode: string | null;
@@ -266,12 +267,14 @@ export const api = {
       githubRepoId?: string;
       limit?: number;
       cursor?: string;
+      includeArchived?: boolean;
     } = {},
   ) => {
     const params = new URLSearchParams();
     if (input.githubRepoId) params.set("githubRepoId", input.githubRepoId);
     if (input.limit !== undefined) params.set("limit", String(input.limit));
     if (input.cursor) params.set("cursor", input.cursor);
+    if (input.includeArchived) params.set("includeArchived", "true");
     const suffix = params.size > 0 ? `?${params.toString()}` : "";
     return request<ReleaseHistoryPage>(`/api/releases${suffix}`);
   },
@@ -286,6 +289,26 @@ export const api = {
 
   deleteAllReleaseDrafts: () =>
     request<{ deletedCount: number }>("/api/releases/drafts", {
+      method: "DELETE",
+    }),
+
+  archivePublishedRelease: (releaseId: string) =>
+    request<void>(`/api/releases/${encodeURIComponent(releaseId)}/archive`, {
+      method: "POST",
+    }),
+
+  restorePublishedRelease: (releaseId: string) =>
+    request<void>(`/api/releases/${encodeURIComponent(releaseId)}/restore`, {
+      method: "POST",
+    }),
+
+  deleteReleaseHistoryRecord: (releaseId: string) =>
+    request<void>(`/api/releases/${encodeURIComponent(releaseId)}`, {
+      method: "DELETE",
+    }),
+
+  clearEligibleReleaseHistory: () =>
+    request<{ deletedCount: number }>("/api/releases/history", {
       method: "DELETE",
     }),
 

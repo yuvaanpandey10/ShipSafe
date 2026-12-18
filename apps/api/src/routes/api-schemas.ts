@@ -107,6 +107,7 @@ export const releaseHistoryQuerySchema = z.object({
     .regex(/^(?:[1-9]|[1-4][0-9]|50)$/)
     .optional(),
   cursor: z.string().min(1).max(100).optional(),
+  includeArchived: z.enum(["true", "false"]).optional(),
 });
 
 export const releaseHistoryItemSchema = z.object({
@@ -119,6 +120,7 @@ export const releaseHistoryItemSchema = z.object({
   targetCommitSha: z.string(),
   createdAt: z.string(),
   publishedAt: z.string().nullable(),
+  archivedAt: z.string().nullable(),
   githubReleaseUrl: z.string().url().nullable(),
   failureStage: z.string().nullable(),
   failureCode: z.string().nullable(),

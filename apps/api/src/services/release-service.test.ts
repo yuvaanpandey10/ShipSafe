@@ -36,6 +36,7 @@ function record(
     status: ReleaseStatus;
     tagCreatedAt: Date | null;
     publishedAt: Date | null;
+    archivedAt: Date | null;
     input: typeof input;
   }> = {},
 ): ReleaseRecord {
@@ -55,6 +56,7 @@ function record(
     confirmedAt: null,
     tagCreatedAt: overrides.tagCreatedAt ?? null,
     publishedAt: overrides.publishedAt ?? null,
+    archivedAt: overrides.archivedAt ?? null,
     failureStage: null,
     failureCode: null,
     createdAt: new Date("2026-01-01T00:00:00Z"),
@@ -132,6 +134,56 @@ function setup(initial: ReleaseRecord[] = []) {
       let deleted = 0;
       for (const [id, item] of rows) {
         if (item.ownerUserId === ownerUserId && item.status === "REVIEW") {
+          rows.delete(id);
+          deleted += 1;
+        }
+      }
+      return deleted;
+    },
+    async archivePublishedOwned(id, ownerUserId) {
+      const item = rows.get(id);
+      if (
+        !item ||
+        item.ownerUserId !== ownerUserId ||
+        item.status !== "PUBLISHED" ||
+        item.archivedAt !== null
+      ) {
+        return false;
+      }
+      rows.set(id, { ...item, archivedAt: new Date() });
+      return true;
+    },
+    async restorePublishedOwned(id, ownerUserId) {
+      const item = rows.get(id);
+      if (
+        !item ||
+        item.ownerUserId !== ownerUserId ||
+        item.status !== "PUBLISHED" ||
+        item.archivedAt === null
+      ) {
+        return false;
+      }
+      rows.set(id, { ...item, archivedAt: null });
+      return true;
+    },
+    async deleteHistoryOwned(id, ownerUserId) {
+      const item = rows.get(id);
+      if (
+        !item ||
+        item.ownerUserId !== ownerUserId ||
+        (item.status !== "REVIEW" && item.status !== "PUBLISHED")
+      ) {
+        return false;
+      }
+      return rows.delete(id);
+    },
+    async deleteAllOwnedEligibleHistory(ownerUserId) {
+      let deleted = 0;
+      for (const [id, item] of rows) {
+        if (
+          item.ownerUserId === ownerUserId &&
+          (item.status === "REVIEW" || item.status === "PUBLISHED")
+        ) {
           rows.delete(id);
           deleted += 1;
         }
@@ -316,6 +368,65 @@ describe("release service", () => {
     expect([...rows.keys()].sort()).toEqual(["other-draft", "published"]);
   });
 
+  it("archives and restores only the signed-in owner's published history", async () => {
+    const { service, rows } = setup([
+      record({ status: "PUBLISHED" }),
+      record({ id: "private", ownerUserId: otherUser.id, status: "PUBLISHED" }),
+    ]);
+
+    await service.archivePublished(user, "release-1");
+    expect(rows.get("release-1")?.archivedAt).toBeInstanceOf(Date);
+    await expect(service.archivePublished(user, "release-1")).rejects.toMatchObject({
+      code: "history_archive_conflict",
+    });
+    await service.restorePublished(user, "release-1");
+    expect(rows.get("release-1")?.archivedAt).toBeNull();
+    await expect(service.archivePublished(user, "private")).rejects.toMatchObject({
+      code: "release_not_found",
+    });
+  });
+
+  it("deletes published ShipSafe history but protects in-progress and failed attempts", async () => {
+    const { service, rows } = setup([
+      record({ status: "PUBLISHED" }),
+      record({ id: "publishing", status: "PUBLISHING" }),
+      record({ id: "failed", status: "FAILED" }),
+    ]);
+
+    await service.deleteHistoryRecord(user, "release-1");
+    await expect(service.deleteHistoryRecord(user, "publishing")).rejects.toMatchObject({
+      code: "history_record_not_deletable",
+    });
+    await expect(service.deleteHistoryRecord(user, "failed")).rejects.toMatchObject({
+      code: "history_record_not_deletable",
+    });
+    expect(rows.has("release-1")).toBe(false);
+    expect(rows.has("publishing")).toBe(true);
+    expect(rows.has("failed")).toBe(true);
+  });
+
+  it("clears only owned REVIEW and PUBLISHED history records", async () => {
+    const { service, rows } = setup([
+      record({ id: "draft" }),
+      record({ id: "published", status: "PUBLISHED" }),
+      record({ id: "publishing", status: "PUBLISHING" }),
+      record({ id: "tag-created", status: "TAG_CREATED" }),
+      record({ id: "failed", status: "FAILED" }),
+      record({ id: "blocked", status: "BLOCKED" }),
+      record({ id: "cancelled", status: "CANCELLED" }),
+      record({ id: "other", ownerUserId: otherUser.id, status: "PUBLISHED" }),
+    ]);
+
+    expect(await service.clearEligibleHistory(user)).toBe(2);
+    expect([...rows.keys()].sort()).toEqual([
+      "blocked",
+      "cancelled",
+      "failed",
+      "other",
+      "publishing",
+      "tag-created",
+    ]);
+  });
   it("allows review to publishing and passes an owner-scoped compare-and-set", async () => {
     const { service, calls } = setup([record()]);
 

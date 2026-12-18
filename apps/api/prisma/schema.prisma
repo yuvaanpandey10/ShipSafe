@@ -83,8 +83,11 @@ model Release {
   failureCode        String?
   createdAt          DateTime      @default(now())
   updatedAt          DateTime      @updatedAt
+  /// Hides this published record from the default history view without affecting GitHub.
+  archivedAt         DateTime?
 
   @@unique([ownerUserId, idempotencyKey])
   @@index([ownerUserId, repositoryId, createdAt])
   @@index([status, updatedAt])
+  @@index([ownerUserId, archivedAt, createdAt])
 }

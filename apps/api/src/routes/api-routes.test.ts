@@ -239,6 +239,10 @@ function releaseServiceWith(overrides: Partial<ReleaseService> = {}): ReleaseSer
     transition: vi.fn(async () => record),
     deleteDraft: vi.fn(async () => undefined),
     deleteAllDrafts: vi.fn(async () => 0),
+    archivePublished: vi.fn(async () => undefined),
+    restorePublished: vi.fn(async () => undefined),
+    deleteHistoryRecord: vi.fn(async () => undefined),
+    clearEligibleHistory: vi.fn(async () => 0),
     ...overrides,
   };
 }
@@ -312,7 +316,7 @@ describe("release API", () => {
     }));
     const base = await start(goodSessions(), releaseServiceWith({ list }));
 
-    const res = await fetch(`${base}/api/releases?githubRepoId=123&limit=10`, {
+    const res = await fetch(`${base}/api/releases?githubRepoId=123&limit=10&includeArchived=true`, {
       headers: signedIn,
     });
     const body = (await res.json()) as {
@@ -325,6 +329,7 @@ describe("release API", () => {
     expect(list).toHaveBeenCalledWith(expect.objectContaining({ id: "user-1" }), {
       githubRepoId: 123n,
       limit: 10,
+      includeArchived: true,
     });
     expect(body).toMatchObject({
       hasMore: true,
@@ -343,8 +348,8 @@ describe("release API", () => {
   });
 
   it("deletes an owned review draft", async () => {
-    const deleteDraft = vi.fn(async () => undefined);
-    const base = await start(goodSessions(), releaseServiceWith({ deleteDraft }));
+    const deleteHistoryRecord = vi.fn(async () => undefined);
+    const base = await start(goodSessions(), releaseServiceWith({ deleteHistoryRecord }));
 
     const res = await fetch(`${base}/api/releases/release-1`, {
       method: "DELETE",
@@ -352,9 +357,52 @@ describe("release API", () => {
     });
 
     expect(res.status).toBe(204);
-    expect(deleteDraft).toHaveBeenCalledOnce();
+    expect(deleteHistoryRecord).toHaveBeenCalledOnce();
   });
 
+  it("deletes a published ShipSafe history record without invoking GitHub publishing", async () => {
+    const deleteHistoryRecord = vi.fn(async () => undefined);
+    const base = await start(goodSessions(), releaseServiceWith({ deleteHistoryRecord }));
+    const res = await fetch(`${base}/api/releases/release-1`, {
+      method: "DELETE",
+      headers: signedIn,
+    });
+    expect(res.status).toBe(204);
+    expect(deleteHistoryRecord).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "user-1" }),
+      "release-1",
+    );
+  });
+
+  it.each(["archive", "restore"] as const)(
+    "supports owner-scoped published history %s",
+    async (action) => {
+      const method = action === "archive" ? "archivePublished" : "restorePublished";
+      const operation = vi.fn(async () => undefined);
+      const base = await start(goodSessions(), releaseServiceWith({ [method]: operation }));
+      const res = await fetch(`${base}/api/releases/release-1/${action}`, {
+        method: "POST",
+        headers: signedIn,
+      });
+      expect(res.status).toBe(204);
+      expect(operation).toHaveBeenCalledWith(
+        expect.objectContaining({ id: "user-1" }),
+        "release-1",
+      );
+    },
+  );
+
+  it("clears only eligible history and returns the deleted count", async () => {
+    const clearEligibleHistory = vi.fn(async () => 7);
+    const base = await start(goodSessions(), releaseServiceWith({ clearEligibleHistory }));
+    const res = await fetch(`${base}/api/releases/history`, {
+      method: "DELETE",
+      headers: signedIn,
+    });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ deletedCount: 7 });
+    expect(clearEligibleHistory).toHaveBeenCalledWith(expect.objectContaining({ id: "user-1" }));
+  });
   it("deletes all owned review drafts and returns the deleted count", async () => {
     const deleteAllDrafts = vi.fn(async () => 3);
     const base = await start(goodSessions(), releaseServiceWith({ deleteAllDrafts }));

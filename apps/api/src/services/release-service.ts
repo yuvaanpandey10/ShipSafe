@@ -12,7 +12,9 @@ export type ReleaseServiceErrorCode =
   | "idempotency_conflict"
   | "transition_conflict"
   | "invalid_cursor"
-  | "draft_not_deletable";
+  | "draft_not_deletable"
+  | "history_record_not_deletable"
+  | "history_archive_conflict";
 
 export class ReleaseServiceError extends Error {
   readonly code: ReleaseServiceErrorCode;
@@ -39,6 +41,7 @@ export interface ReleaseHistoryInput {
   readonly githubRepoId?: bigint;
   readonly limit: number;
   readonly cursor?: string;
+  readonly includeArchived?: boolean;
 }
 
 export interface ReleaseHistoryPage {
@@ -53,6 +56,10 @@ export interface ReleaseService {
   list(user: UserProfile, input: ReleaseHistoryInput): Promise<ReleaseHistoryPage>;
   deleteDraft(user: UserProfile, releaseId: string): Promise<void>;
   deleteAllDrafts(user: UserProfile): Promise<number>;
+  archivePublished(user: UserProfile, releaseId: string): Promise<void>;
+  restorePublished(user: UserProfile, releaseId: string): Promise<void>;
+  deleteHistoryRecord(user: UserProfile, releaseId: string): Promise<void>;
+  clearEligibleHistory(user: UserProfile): Promise<number>;
   transition(
     user: UserProfile,
     releaseId: string,
@@ -162,6 +169,7 @@ export function createReleaseService(deps: {
         ...(input.githubRepoId === undefined ? {} : { githubRepoId: input.githubRepoId }),
         ...(before === undefined ? {} : { before }),
         take: input.limit + 1,
+        ...(input.includeArchived ? { includeArchived: true } : {}),
       });
       const hasMore = rows.length > input.limit;
       const releases = hasMore ? rows.slice(0, input.limit) : rows;
@@ -186,6 +194,43 @@ export function createReleaseService(deps: {
 
     async deleteAllDrafts(user) {
       return deps.releases.deleteAllOwnedReviews(user.id);
+    },
+
+    async archivePublished(user, releaseId) {
+      const current = await deps.releases.findOwned(releaseId, user.id);
+      if (current === null) throw new ReleaseServiceError("release_not_found");
+      if (current.status !== "PUBLISHED" || current.archivedAt !== null) {
+        throw new ReleaseServiceError("history_archive_conflict");
+      }
+      if (!(await deps.releases.archivePublishedOwned(releaseId, user.id))) {
+        throw new ReleaseServiceError("history_archive_conflict");
+      }
+    },
+
+    async restorePublished(user, releaseId) {
+      const current = await deps.releases.findOwned(releaseId, user.id);
+      if (current === null) throw new ReleaseServiceError("release_not_found");
+      if (current.status !== "PUBLISHED" || current.archivedAt === null) {
+        throw new ReleaseServiceError("history_archive_conflict");
+      }
+      if (!(await deps.releases.restorePublishedOwned(releaseId, user.id))) {
+        throw new ReleaseServiceError("history_archive_conflict");
+      }
+    },
+
+    async deleteHistoryRecord(user, releaseId) {
+      const current = await deps.releases.findOwned(releaseId, user.id);
+      if (current === null) throw new ReleaseServiceError("release_not_found");
+      if (current.status !== "REVIEW" && current.status !== "PUBLISHED") {
+        throw new ReleaseServiceError("history_record_not_deletable");
+      }
+      if (!(await deps.releases.deleteHistoryOwned(releaseId, user.id))) {
+        throw new ReleaseServiceError("history_record_not_deletable");
+      }
+    },
+
+    async clearEligibleHistory(user) {
+      return deps.releases.deleteAllOwnedEligibleHistory(user.id);
     },
 
     async transition(user, releaseId, nextStatus, failure) {
