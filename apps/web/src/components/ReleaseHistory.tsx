@@ -344,8 +344,8 @@ export default function ReleaseHistory({
           <h3 className="font-semibold text-slate-100">Manage saved history</h3>
           <p className="mt-1 text-sm text-slate-400">
             Archive published records to hide them from the normal history view, or permanently
-            remove their ShipSafe history. These actions never delete GitHub Releases or tags. In-progress
-            and recoverable attempts remain protected.
+            remove their ShipSafe history. These actions never delete GitHub Releases or tags.
+            In-progress and recoverable attempts remain protected.
           </p>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs text-slate-500">
