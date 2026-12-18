@@ -20,7 +20,11 @@ vi.mock("../../api/client", async (importOriginal) => {
 });
 
 vi.mock("../../components/GuidedReleaseReview", () => ({
-  default: ({ onPublished }: { onPublished: (release: { tag: string }) => void }) => (
+  default: ({
+    onPublished,
+  }: {
+    onPublished: (release: { tag: string }) => void;
+  }) => (
     <button type="button" onClick={() => onPublished({ tag: "v0.1.0" })}>
       Complete publish
     </button>
