@@ -71,4 +71,5 @@ ShipSafe provides a guided, safety-first workflow for preparing GitHub releases.
 5. Publish only through ShipSafe's guided flow after all prerequisites and readiness checks pass and the maintainer explicitly confirms.
 
 ---
+
 This document is a review draft for M7.3. It does not create a tag, GitHub Release, deployment, or publish operation.
