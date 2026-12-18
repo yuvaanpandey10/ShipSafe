@@ -84,6 +84,7 @@ function renderReview() {
 
 describe("GuidedReleaseReview", () => {
   beforeEach(() => {
+    window.localStorage.clear();
     vi.mocked(api.getReadiness).mockReset();
     vi.mocked(api.recheckReadiness).mockReset();
     vi.mocked(api.createReleaseDraft).mockReset();
@@ -164,6 +165,21 @@ describe("GuidedReleaseReview", () => {
     expect(api.publishRelease).not.toHaveBeenCalled();
     expect(onDraftSaved).toHaveBeenCalledOnce();
     expect(await screen.findByText(/Draft saved successfully/)).toBeInTheDocument();
+  });
+
+  it("restores the last readiness snapshot after refresh but requires a live re-check", async () => {
+    const storageKey = `shipsafe.readiness:repo-123:main:${"a".repeat(40)}:v1.0.0`;
+    window.localStorage.setItem(storageKey, JSON.stringify(readiness));
+    vi.mocked(api.getReadiness).mockRejectedValue(new Error("GitHub readiness temporarily unavailable"));
+
+    renderReview();
+
+    expect(await screen.findByText("CI status requires review.")).toBeInTheDocument();
+    expect(
+      screen.getByText(/Showing the saved readiness snapshot for this exact commit and tag/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Confirm and publish release" })).toBeDisabled();
+    expect(api.getReadiness).toHaveBeenCalledOnce();
   });
 
   it("keeps publishing disabled when readiness has blocking failures", async () => {
