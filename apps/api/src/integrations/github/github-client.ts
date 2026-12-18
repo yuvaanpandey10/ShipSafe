@@ -586,8 +586,7 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
               console.error("GitHub commit history request failed:", {
                 operation: "list_commits",
                 page,
-                failureKind:
-                  readStatus(error) === undefined ? "network_or_timeout" : "http_error",
+                failureKind: readStatus(error) === undefined ? "network_or_timeout" : "http_error",
                 upstreamStatus: readStatus(error) ?? null,
               });
               throw error;

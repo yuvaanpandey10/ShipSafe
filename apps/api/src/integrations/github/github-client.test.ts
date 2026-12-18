@@ -572,11 +572,11 @@ describe("createGitHubClient.getCommitHistory diagnostics", () => {
       throw new TypeError("socket hang up private-detail");
     });
 
-    await expect(
-      client.getCommitHistory("octocat", "example", "main", null),
-    ).rejects.toMatchObject({
-      code: "github_unavailable",
-    });
+    await expect(client.getCommitHistory("octocat", "example", "main", null)).rejects.toMatchObject(
+      {
+        code: "github_unavailable",
+      },
+    );
 
     expect(calls).toHaveLength(4);
     expect(log).toHaveBeenCalledWith("GitHub commit history request failed:", {
@@ -595,17 +595,17 @@ describe("createGitHubClient.getCommitHistory diagnostics", () => {
       jsonResponse(200, [
         {
           sha: "a".repeat(40),
-          html_url: "https://github.com/octocat/example/commit/".concat(
-            "a".repeat(40),
-          ),
+          html_url: "https://github.com/octocat/example/commit/".concat("a".repeat(40)),
           commit: { message: "message", author: { name: 42, date: "2026-12-18T00:00:00Z" } },
         },
       ]),
     );
 
-    await expect(client.getCommitHistory("octocat", "example", "main", null)).rejects.toMatchObject({
-      code: "github_unavailable",
-    });
+    await expect(client.getCommitHistory("octocat", "example", "main", null)).rejects.toMatchObject(
+      {
+        code: "github_unavailable",
+      },
+    );
 
     expect(log).toHaveBeenCalledWith("GitHub commit history response rejected:", {
       operation: "list_commits",
