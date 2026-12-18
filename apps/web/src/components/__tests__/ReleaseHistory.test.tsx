@@ -115,9 +115,7 @@ describe("ReleaseHistory", () => {
     expect(screen.getByText(/never delete GitHub Releases or tags/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Delete draft 1.2.3 v1.2.3" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Delete draft 1.0.0/ })).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Archive v1.0.0" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Archive v1.0.0" })).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Delete published history 1.0.0 v1.0.0" }),
     ).toBeInTheDocument();
