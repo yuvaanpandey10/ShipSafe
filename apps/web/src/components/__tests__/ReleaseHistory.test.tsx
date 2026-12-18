@@ -97,17 +97,23 @@ describe("ReleaseHistory", () => {
     render(<ReleaseHistory />);
 
     expect(await screen.findByText("1.2.3")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Delete draft 1.2.3 v1.2.3" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Delete draft 1.2.3 v1.2.3" }),
+    ).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Manage history" }));
 
     expect(screen.getByRole("region", { name: "Release history" })).toBeInTheDocument();
     expect(screen.getByText(/Published releases, GitHub releases, tags/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Delete draft 1.2.3 v1.2.3" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Delete draft 1.0.0/ })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Delete draft 1.0.0/ }),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Delete all drafts" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Done managing" }));
-    expect(screen.queryByRole("button", { name: "Delete draft 1.2.3 v1.2.3" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Delete draft 1.2.3 v1.2.3" }),
+    ).not.toBeInTheDocument();
   });
 
   it("deletes one draft only after confirmation", async () => {
