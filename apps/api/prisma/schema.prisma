@@ -89,4 +89,5 @@ model Release {
   @@unique([ownerUserId, idempotencyKey])
   @@index([ownerUserId, repositoryId, createdAt])
   @@index([status, updatedAt])
+  @@index([ownerUserId, archivedAt, createdAt])
 }
