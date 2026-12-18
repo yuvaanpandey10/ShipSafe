@@ -79,10 +79,11 @@ describe("ReleaseHistory", () => {
 
   it("deletes one draft only after confirmation", async () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
-    vi.mocked(api.getReleaseHistory).mockResolvedValue({
-      releases: [draftItem],
-      hasMore: false,
-      nextCursor: null,
+    vi.mocked(api.getReleaseHistory)
+      .mockResolvedValueOnce({
+        releases: [draftItem],
+        hasMore: false,
+        nextCursor: null,
       })
       .mockResolvedValue({ releases: [], hasMore: false, nextCursor: null });
     vi.mocked(api.deleteReleaseDraft).mockResolvedValue(undefined);
@@ -97,10 +98,11 @@ describe("ReleaseHistory", () => {
 
   it("offers a separately confirmed delete-all-drafts action", async () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
-    vi.mocked(api.getReleaseHistory).mockResolvedValue({
-      releases: [draftItem],
-      hasMore: false,
-      nextCursor: null,
+    vi.mocked(api.getReleaseHistory)
+      .mockResolvedValueOnce({
+        releases: [draftItem],
+        hasMore: false,
+        nextCursor: null,
       })
       .mockResolvedValue({ releases: [], hasMore: false, nextCursor: null });
     vi.mocked(api.deleteAllReleaseDrafts).mockResolvedValue({ deletedCount: 1 });
