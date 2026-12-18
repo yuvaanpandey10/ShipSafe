@@ -95,6 +95,21 @@ describe("createGitHubClient.getAuthenticatedUser", () => {
     expect(calls).toHaveLength(2);
   });
 
+  it("survives repeated transient GitHub 502 responses before succeeding", async () => {
+    let attempts = 0;
+    const { client, calls } = clientWith(() => {
+      attempts += 1;
+      return attempts <= 3
+        ? jsonResponse(502, { message: "temporary gateway failure" })
+        : jsonResponse(200, user);
+    });
+
+    const result = await client.getAuthenticatedUser();
+
+    expect(result.username).toBe("octocat");
+    expect(calls).toHaveLength(4);
+  });
+
   it("maps a network failure to github_unavailable", async () => {
     const { client } = clientWith(() => {
       throw new TypeError("socket hang up secret-detail");
@@ -485,7 +500,7 @@ describe("GitHub repository read cache integration", () => {
 
     const result = await successful.client.listRepositories();
 
-    expect(failed.calls).toHaveLength(3);
+    expect(failed.calls).toHaveLength(4);
     expect(successful.calls).toHaveLength(1);
     expect(result[0]?.fullName).toBe("octocat/recovered");
 

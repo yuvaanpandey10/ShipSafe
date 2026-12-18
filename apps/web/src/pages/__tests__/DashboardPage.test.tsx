@@ -111,6 +111,62 @@ describe("DashboardPage GitHub repository connection", () => {
     expect(screen.getByRole("button", { name: "Currently selected" })).toBeDisabled();
   });
 
+  it("restores the analyzed commit history after a page reload", async () => {
+    const repository = {
+      githubRepoId: "123",
+      fullName: "octocat/app",
+      defaultBranch: "main",
+      selected: true,
+    };
+    const user = {
+      id: "user-1",
+      githubId: "583231",
+      username: "octocat",
+      avatarUrl: "https://avatars.githubusercontent.com/u/583231?v=4",
+    };
+    const analysis = {
+      repository,
+      latestReleaseTag: null,
+      latestCommitSha: "a".repeat(40),
+      commits: [
+        {
+          sha: "a".repeat(40),
+          message: "feat: keep history after reload",
+          authorName: "Octocat",
+          authoredAt: "2026-12-18T00:00:00.000Z",
+          url: "https://github.com/octocat/app/commit/" + "a".repeat(40),
+          header: "feat: keep history after reload",
+          compliance: "conventional",
+          parseStatus: "valid",
+          type: "feat",
+          scope: null,
+          description: "keep history after reload",
+          isBreaking: false,
+          breakingChangeDescriptions: [],
+          reason: null,
+        },
+      ],
+      summary: {
+        total: 1,
+        conventional: 1,
+        nonConventional: 0,
+        compliancePercent: 100,
+        breaking: 0,
+      },
+      truncated: false,
+      totalAvailable: 1,
+    };
+    window.localStorage.setItem("shipsafe.activeRepositoryId:user-1", "123");
+    window.localStorage.setItem("shipsafe.commitAnalysis:user-1:123", JSON.stringify(analysis));
+    vi.mocked(api.getRepositories).mockResolvedValue({ repositories: [repository] });
+
+    render(<DashboardPage user={user} onLogout={vi.fn()} />);
+
+    expect(await screen.findByText("feat: keep history after reload")).toBeInTheDocument();
+    expect(screen.getByText("Commits")).toBeInTheDocument();
+    expect(api.getCommitAnalysis).not.toHaveBeenCalled();
+  });
+
   it("clears the active repository after publishing", async () => {
     const repository = {
       githubRepoId: "123",

@@ -6,6 +6,30 @@ import { parseConventionalCommit } from "../domain/conventional-commit.js";
 import { TokenDecryptionError, type TokenCipher } from "../security/token-cipher.js";
 import { tokenContext } from "./auth-service.js";
 
+export type CommitHistoryGitHubOperation =
+  "repository_access" | "latest_release" | "branch_head" | "commit_history";
+
+export class CommitHistoryGitHubError extends Error {
+  constructor(
+    readonly operation: CommitHistoryGitHubOperation,
+    cause: unknown,
+  ) {
+    super(`Commit history GitHub operation failed: ${operation}`, { cause });
+    this.name = "CommitHistoryGitHubError";
+  }
+}
+
+async function readGitHub<T>(
+  operation: CommitHistoryGitHubOperation,
+  request: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await request();
+  } catch (error) {
+    throw new CommitHistoryGitHubError(operation, error);
+  }
+}
+
 export class CommitHistoryServiceError extends Error {
   constructor(readonly code: "sign_in_required" | "repository_not_selected") {
     super(`Commit history request failed: ${code}`);
@@ -71,7 +95,7 @@ export function createCommitHistoryService(deps: {
       if (!(await deps.selections.listSelectedIds(user.id)).has(githubRepoId))
         throw new CommitHistoryServiceError("repository_not_selected");
       const github = deps.githubFor(token);
-      const repositories = await github.listRepositories();
+      const repositories = await readGitHub("repository_access", () => github.listRepositories());
       const repository = repositories.find(
         (item) => item.githubRepoId === githubRepoId && item.canPush,
       );
@@ -79,10 +103,14 @@ export function createCommitHistoryService(deps: {
       const [owner, name] = repository.fullName.split("/");
       if (!owner || !name) throw new CommitHistoryServiceError("repository_not_selected");
       const [tag, latestCommitSha] = await Promise.all([
-        github.getLatestReleaseTag(owner, name),
-        github.getBranchHead(owner, name, repository.defaultBranch),
+        readGitHub("latest_release", () => github.getLatestReleaseTag(owner, name)),
+        readGitHub("branch_head", () =>
+          github.getBranchHead(owner, name, repository.defaultBranch),
+        ),
       ]);
-      const history = await github.getCommitHistory(owner, name, repository.defaultBranch, tag);
+      const history = await readGitHub("commit_history", () =>
+        github.getCommitHistory(owner, name, repository.defaultBranch, tag),
+      );
       const commits = history.commits.map((commit) => {
         const parsed = parseConventionalCommit(commit.message);
         return {
