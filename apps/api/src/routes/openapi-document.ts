@@ -419,7 +419,9 @@ export function buildOpenApiDocument(): OpenApiDocument {
             "204": { description: "The eligible ShipSafe history record was deleted." },
             "401": unauthorized,
             "404": errorResponse("Release not found."),
-            "409": errorResponse("Only REVIEW drafts and PUBLISHED history records can be deleted."),
+            "409": errorResponse(
+              "Only REVIEW drafts and PUBLISHED history records can be deleted.",
+            ),
           },
         },
       },
