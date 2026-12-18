@@ -201,7 +201,9 @@ export default function ReleaseHistory({
       );
       setReloadKey((value) => value + 1);
     } catch (cause) {
-      setDeleteError(cause instanceof Error ? cause.message : `Could not ${action} this release.`);
+      setDeleteError(
+        cause instanceof Error ? cause.message : `Could not ${action} this release.`,
+      );
     } finally {
       setArchivingId(null);
     }
@@ -227,7 +229,9 @@ export default function ReleaseHistory({
       }
       setReloadKey((value) => value + 1);
     } catch (cause) {
-      setDeleteError(cause instanceof Error ? cause.message : "Could not delete this history record.");
+      setDeleteError(
+        cause instanceof Error ? cause.message : "Could not delete this history record.",
+      );
     } finally {
       setDeletingHistory(false);
     }
@@ -253,11 +257,14 @@ export default function ReleaseHistory({
       setDetailError(null);
       setReloadKey((value) => value + 1);
     } catch (cause) {
-      setDeleteError(cause instanceof Error ? cause.message : "Could not clear release history.");
+      setDeleteError(
+        cause instanceof Error ? cause.message : "Could not clear release history.",
+      );
     } finally {
       setDeletingHistory(false);
     }
   }
+
   const selectedItem = items.find((item) => item.id === selectedId);
 
   async function resumeRelease(savedRelease: ReleaseDetail) {
@@ -339,8 +346,8 @@ export default function ReleaseHistory({
         >
           <h3 className="font-semibold text-slate-100">Manage saved history</h3>
           <p className="mt-1 text-sm text-slate-400">
-            Archive published records to hide them from the normal history view, or permanently remove
-            their ShipSafe history. These actions never delete GitHub Releases or tags. In-progress
+            Archive published records to hide them from the normal history view, or permanently
+            remove their ShipSafe history. These actions never delete GitHub Releases or tags. In-progress
             and recoverable attempts remain protected.
           </p>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
@@ -481,7 +488,11 @@ export default function ReleaseHistory({
                           aria-label={`${item.archivedAt ? "Restore" : "Archive"} published history ${item.version} ${item.tag}`}
                           className="px-3 py-2 text-xs text-cyan-300 hover:bg-cyan-500/10 disabled:opacity-50"
                         >
-                          {archivingId === item.id ? "Saving..." : item.archivedAt ? "Restore" : "Archive"}
+                          {archivingId === item.id
+                            ? "Saving..."
+                            : item.archivedAt
+                              ? "Restore"
+                              : "Archive"}
                         </button>
                         <button
                           type="button"
