@@ -139,27 +139,51 @@ function setup(initial: ReleaseRecord[] = []) {
         }
       }
       return deleted;
-    },    async archivePublishedOwned(id, ownerUserId) {
+    },
+    async archivePublishedOwned(id, ownerUserId) {
       const item = rows.get(id);
-      if (!item || item.ownerUserId !== ownerUserId || item.status !== "PUBLISHED" || item.archivedAt !== null) return false;
+      if (
+        !item ||
+        item.ownerUserId !== ownerUserId ||
+        item.status !== "PUBLISHED" ||
+        item.archivedAt !== null
+      ) {
+        return false;
+      }
       rows.set(id, { ...item, archivedAt: new Date() });
       return true;
     },
     async restorePublishedOwned(id, ownerUserId) {
       const item = rows.get(id);
-      if (!item || item.ownerUserId !== ownerUserId || item.status !== "PUBLISHED" || item.archivedAt === null) return false;
+      if (
+        !item ||
+        item.ownerUserId !== ownerUserId ||
+        item.status !== "PUBLISHED" ||
+        item.archivedAt === null
+      ) {
+        return false;
+      }
       rows.set(id, { ...item, archivedAt: null });
       return true;
     },
     async deleteHistoryOwned(id, ownerUserId) {
       const item = rows.get(id);
-      if (!item || item.ownerUserId !== ownerUserId || (item.status !== "REVIEW" && item.status !== "PUBLISHED")) return false;
+      if (
+        !item ||
+        item.ownerUserId !== ownerUserId ||
+        (item.status !== "REVIEW" && item.status !== "PUBLISHED")
+      ) {
+        return false;
+      }
       return rows.delete(id);
     },
     async deleteAllOwnedEligibleHistory(ownerUserId) {
       let deleted = 0;
       for (const [id, item] of rows) {
-        if (item.ownerUserId === ownerUserId && (item.status === "REVIEW" || item.status === "PUBLISHED")) {
+        if (
+          item.ownerUserId === ownerUserId &&
+          (item.status === "REVIEW" || item.status === "PUBLISHED")
+        ) {
           rows.delete(id);
           deleted += 1;
         }
