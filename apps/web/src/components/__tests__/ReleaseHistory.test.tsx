@@ -229,11 +229,13 @@ describe("ReleaseHistory", () => {
 
   it("clears all eligible history through one separately confirmed action", async () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
-    vi.mocked(api.getReleaseHistory).mockResolvedValue({
-      releases: [draftItem],
-      hasMore: false,
-      nextCursor: null,
-    });
+    vi.mocked(api.getReleaseHistory)
+      .mockResolvedValueOnce({
+        releases: [draftItem],
+        hasMore: false,
+        nextCursor: null,
+      })
+      .mockResolvedValue({ releases: [], hasMore: false, nextCursor: null });
     vi.mocked(api.clearEligibleReleaseHistory).mockResolvedValue({ deletedCount: 1 });
 
     render(<ReleaseHistory />);
