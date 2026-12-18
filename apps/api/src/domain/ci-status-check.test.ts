@@ -40,7 +40,6 @@ describe("evaluateCiStatus", () => {
     },
   );
 
-
   it("ignores a skipped workflow-specific check when required CI succeeds", () => {
     expect(
       evaluateCiStatus({
