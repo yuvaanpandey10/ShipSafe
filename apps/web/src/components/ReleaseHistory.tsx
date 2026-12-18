@@ -22,7 +22,10 @@ function statusLabel(status: ReleaseHistoryItem["status"]): string {
 interface ReleaseHistoryProps {
   repositoryId?: string;
   refreshKey?: number;
-  onResumeReview?: (input: { release: ReleaseDetail; analysis: CommitAnalysis }) => void | Promise<void>;
+  onResumeReview?: (input: {
+    release: ReleaseDetail;
+    analysis: CommitAnalysis;
+  }) => void | Promise<void>;
 }
 
 export default function ReleaseHistory({
@@ -43,6 +46,9 @@ export default function ReleaseHistory({
   const [reloadKey, setReloadKey] = useState(0);
   const [resumeLoading, setResumeLoading] = useState(false);
   const [resumeError, setResumeError] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deletingAll, setDeletingAll] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -110,10 +116,6 @@ export default function ReleaseHistory({
       setLoadingMore(false);
     }
   }
-
-  const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [deletingAll, setDeletingAll] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   async function deleteDraft(item: ReleaseHistoryItem) {
     if (item.status !== "REVIEW" || deletingId !== null) return;
@@ -224,11 +226,11 @@ export default function ReleaseHistory({
             </button>
           )}
           <button
-          type="button"
-          onClick={() => setReloadKey((value) => value + 1)}
-          className="rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 hover:border-slate-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400"
-        >
-          Refresh history
+            type="button"
+            onClick={() => setReloadKey((value) => value + 1)}
+            className="rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 hover:border-slate-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400"
+          >
+            Refresh history
           </button>
         </div>
       </div>
@@ -294,29 +296,29 @@ export default function ReleaseHistory({
                 <li key={item.id}>
                   <div className="flex items-stretch">
                     <button
-                    type="button"
-                    onClick={() => void openRelease(item.id)}
-                    aria-current={selectedId === item.id ? "true" : undefined}
-                    className={
-                      "w-full p-4 text-left transition hover:bg-slate-800/70 focus-visible:outline " +
-                      "focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-cyan-400 " +
-                      (selectedId === item.id ? "bg-slate-800/70" : "")
-                    }
-                  >
-                    <span className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-semibold text-slate-100">
-                        {item.version} <span className="text-slate-400">({item.tag})</span>
+                      type="button"
+                      onClick={() => void openRelease(item.id)}
+                      aria-current={selectedId === item.id ? "true" : undefined}
+                      className={
+                        "w-full p-4 text-left transition hover:bg-slate-800/70 focus-visible:outline " +
+                        "focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-cyan-400 " +
+                        (selectedId === item.id ? "bg-slate-800/70" : "")
+                      }
+                    >
+                      <span className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-semibold text-slate-100">
+                          {item.version} <span className="text-slate-400">({item.tag})</span>
+                        </span>
+                        <span className="text-xs font-medium text-slate-300">
+                          {statusLabel(item.status)}
+                        </span>
                       </span>
-                      <span className="text-xs font-medium text-slate-300">
-                        {statusLabel(item.status)}
+                      <span className="mt-1 block truncate text-sm text-slate-400">
+                        {item.repositoryName}
                       </span>
-                    </span>
-                    <span className="mt-1 block truncate text-sm text-slate-400">
-                      {item.repositoryName}
-                    </span>
-                    <span className="mt-1 block text-xs text-slate-500">
-                      {formatDate(item.publishedAt ?? item.createdAt)}
-                    </span>
+                      <span className="mt-1 block text-xs text-slate-500">
+                        {formatDate(item.publishedAt ?? item.createdAt)}
+                      </span>
                     </button>
                   {item.status === "REVIEW" && (
                     <button
@@ -450,12 +452,12 @@ export default function ReleaseHistory({
                       completed again.
                     </p>
                     <button
-                        type="button"
-                        onClick={() => void resumeRelease(detail)}
-                        disabled={resumeLoading}
-                        className="mt-3 rounded-lg bg-cyan-400 px-4 py-2 text-sm font-bold text-slate-950 hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        {resumeLoading ? "Loading saved review..." : "Resume review"}
+                      type="button"
+                      onClick={() => void resumeRelease(detail)}
+                      disabled={resumeLoading}
+                      className="mt-3 rounded-lg bg-cyan-400 px-4 py-2 text-sm font-bold text-slate-950 hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {resumeLoading ? "Loading saved review..." : "Resume review"}
                     </button>
                     {resumeLoading && (
                       <p role="status" className="mt-3 text-sm text-slate-400">
@@ -467,7 +469,6 @@ export default function ReleaseHistory({
                         {resumeError}
                       </p>
                     )}
-
                   </div>
                 )}
 
