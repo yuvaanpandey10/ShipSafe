@@ -369,27 +369,50 @@ describe("release service", () => {
   });
 
   it("archives and restores only the signed-in owner's published history", async () => {
-    const { service, rows } = setup([record({ status: "PUBLISHED" }), record({ id: "private", ownerUserId: otherUser.id, status: "PUBLISHED" })]);
+    const { service, rows } = setup([
+      record({ status: "PUBLISHED" }),
+      record({ id: "private", ownerUserId: otherUser.id, status: "PUBLISHED" }),
+    ]);
+
     await service.archivePublished(user, "release-1");
     expect(rows.get("release-1")?.archivedAt).toBeInstanceOf(Date);
     await service.restorePublished(user, "release-1");
     expect(rows.get("release-1")?.archivedAt).toBeNull();
-    await expect(service.archivePublished(user, "private")).rejects.toMatchObject({ code: "release_not_found" });
-    await expect(service.archivePublished(user, "release-1")).rejects.toMatchObject({ code: "history_archive_conflict" });
+    await expect(service.archivePublished(user, "private")).rejects.toMatchObject({
+      code: "release_not_found",
+    });
+    await expect(service.archivePublished(user, "release-1")).rejects.toMatchObject({
+      code: "history_archive_conflict",
+    });
   });
 
   it("deletes published ShipSafe history but protects in-progress and failed attempts", async () => {
-    const { service, rows } = setup([record({ status: "PUBLISHED" }), record({ id: "publishing", status: "PUBLISHING" }), record({ id: "failed", status: "FAILED" })]);
+    const { service, rows } = setup([
+      record({ status: "PUBLISHED" }),
+      record({ id: "publishing", status: "PUBLISHING" }),
+      record({ id: "failed", status: "FAILED" }),
+    ]);
+
     await service.deleteHistoryRecord(user, "release-1");
-    await expect(service.deleteHistoryRecord(user, "publishing")).rejects.toMatchObject({ code: "history_record_not_deletable" });
-    await expect(service.deleteHistoryRecord(user, "failed")).rejects.toMatchObject({ code: "history_record_not_deletable" });
+    await expect(service.deleteHistoryRecord(user, "publishing")).rejects.toMatchObject({
+      code: "history_record_not_deletable",
+    });
+    await expect(service.deleteHistoryRecord(user, "failed")).rejects.toMatchObject({
+      code: "history_record_not_deletable",
+    });
     expect(rows.has("release-1")).toBe(false);
     expect(rows.has("publishing")).toBe(true);
     expect(rows.has("failed")).toBe(true);
   });
 
   it("clears only owned REVIEW and PUBLISHED history records", async () => {
-    const { service, rows } = setup([record({ id: "draft" }), record({ id: "published", status: "PUBLISHED" }), record({ id: "publishing", status: "PUBLISHING" }), record({ id: "other", ownerUserId: otherUser.id, status: "PUBLISHED" })]);
+    const { service, rows } = setup([
+      record({ id: "draft" }),
+      record({ id: "published", status: "PUBLISHED" }),
+      record({ id: "publishing", status: "PUBLISHING" }),
+      record({ id: "other", ownerUserId: otherUser.id, status: "PUBLISHED" }),
+    ]);
+
     expect(await service.clearEligibleHistory(user)).toBe(2);
     expect([...rows.keys()].sort()).toEqual(["other", "publishing"]);
   });
