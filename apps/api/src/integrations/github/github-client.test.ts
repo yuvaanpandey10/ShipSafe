@@ -561,7 +561,6 @@ describe("GitHub repository read cache integration", () => {
   });
 });
 
-
 describe("createGitHubClient.getCommitHistory diagnostics", () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -573,7 +572,9 @@ describe("createGitHubClient.getCommitHistory diagnostics", () => {
       throw new TypeError("socket hang up private-detail");
     });
 
-    await expect(client.getCommitHistory("octocat", "example", "main", null)).rejects.toMatchObject({
+    await expect(
+      client.getCommitHistory("octocat", "example", "main", null),
+    ).rejects.toMatchObject({
       code: "github_unavailable",
     });
 
