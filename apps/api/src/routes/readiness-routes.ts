@@ -46,7 +46,7 @@ function mapReadinessError(
     return {
       status: 502,
       code: "github_readiness_failed",
-      message: `GitHub could not complete the ${error.operation.replaceAll("_", " ")} check. Retry or reconnect GitHub; publishing remains blocked until readiness succeeds.`,
+      message: `GitHub could not complete the ${error.operation.replace(/_/g, " ")} check. Retry or reconnect GitHub; publishing remains blocked until readiness succeeds.`,
     };
   }
 
