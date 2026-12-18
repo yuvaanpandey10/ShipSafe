@@ -69,7 +69,8 @@ export interface GitHubRateLimitInfo {
   readonly retryAfterSeconds: number | null;
 }
 
-export type GitHubApiErrorCode = "token_revoked" | "rate_limited" | "github_unavailable";
+export type GitHubApiErrorCode =
+  "token_revoked" | "rate_limited" | "permission_denied" | "github_unavailable";
 
 export class GitHubApiError extends Error {
   readonly code: GitHubApiErrorCode;
@@ -243,8 +244,17 @@ function toGitHubApiError(error: unknown): GitHubApiError {
     return new GitHubApiError("token_revoked");
   }
 
-  if (status === 429 || (status === 403 && readRateLimitRemaining(error) === "0")) {
-    return new GitHubApiError("rate_limited", readRateLimitInfo(error));
+  const rateLimit = readRateLimitInfo(error);
+  const hasRetryAfter = rateLimit !== null && rateLimit.retryAfterSeconds !== null;
+  if (
+    status === 429 ||
+    (status === 403 && (readRateLimitRemaining(error) === "0" || hasRetryAfter))
+  ) {
+    return new GitHubApiError("rate_limited", rateLimit);
+  }
+
+  if (status === 403) {
+    return new GitHubApiError("permission_denied");
   }
 
   return new GitHubApiError("github_unavailable");
@@ -272,10 +282,23 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
   });
 
   async function call<T>(operation: () => Promise<T>): Promise<T> {
-    try {
-      return await operation();
-    } catch (error) {
-      throw toGitHubApiError(error);
+    const retryDelays = [200, 600] as const;
+
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        return await operation();
+      } catch (error) {
+        const status = readStatus(error);
+        const retryable =
+          !(error instanceof GitHubApiError) && (status === undefined || status >= 500);
+
+        if (retryable && attempt < retryDelays.length) {
+          await new Promise((resolve) => setTimeout(resolve, retryDelays[attempt]));
+          continue;
+        }
+
+        throw toGitHubApiError(error);
+      }
     }
   }
 

@@ -68,7 +68,7 @@ describe("createGitHubClient.getAuthenticatedUser", () => {
     [401, {}, "token_revoked"],
     [429, {}, "rate_limited"],
     [403, { "x-ratelimit-remaining": "0" }, "rate_limited"],
-    [403, {}, "github_unavailable"],
+    [403, {}, "permission_denied"],
     [404, {}, "github_unavailable"],
     [500, {}, "github_unavailable"],
     [502, {}, "github_unavailable"],
@@ -80,6 +80,19 @@ describe("createGitHubClient.getAuthenticatedUser", () => {
     const failure = await failureOf(client.getAuthenticatedUser());
 
     expect(failure.code).toBe(code);
+  });
+
+  it("retries a transient GitHub 5xx response before succeeding", async () => {
+    let attempts = 0;
+    const { client, calls } = clientWith(() => {
+      attempts += 1;
+      return attempts === 1 ? jsonResponse(503, { message: "temporary" }) : jsonResponse(200, user);
+    });
+
+    const result = await client.getAuthenticatedUser();
+
+    expect(result.username).toBe("octocat");
+    expect(calls).toHaveLength(2);
   });
 
   it("maps a network failure to github_unavailable", async () => {
@@ -472,7 +485,7 @@ describe("GitHub repository read cache integration", () => {
 
     const result = await successful.client.listRepositories();
 
-    expect(failed.calls).toHaveLength(1);
+    expect(failed.calls).toHaveLength(3);
     expect(successful.calls).toHaveLength(1);
     expect(result[0]?.fullName).toBe("octocat/recovered");
 

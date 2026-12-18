@@ -1,5 +1,6 @@
 ﻿import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../app.js";
+import { GitHubApiError } from "../integrations/github/github-client.js";
 import type { AuthService } from "../services/auth-service.js";
 import {
   ReadinessGitHubError,
@@ -228,6 +229,28 @@ describe("POST /api/readiness/recheck", () => {
       upstreamCode: "unexpected_upstream_error",
     });
     expect(log.mock.calls.flat().join(" ")).not.toContain("private provider response");
+  });
+
+  it("explains when GitHub denies access to a readiness operation", async () => {
+    const { base } = await start(() =>
+      Promise.reject(
+        new ReadinessGitHubError("commit_ci", new GitHubApiError("permission_denied")),
+      ),
+    );
+
+    const response = await fetch(`${base}/api/readiness/recheck`, {
+      method: "POST",
+      headers: { ...signedIn, "content-type": "application/json" },
+      body: JSON.stringify({ githubRepoId: "1296269", ...input }),
+    });
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({
+      error: {
+        code: "github_permission_denied",
+        message: expect.stringContaining("GitHub denied access"),
+      },
+    });
   });
 
   it("rejects an invalid request body", async () => {
