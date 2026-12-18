@@ -347,8 +347,8 @@ describe("release API", () => {
   });
 
   it("deletes an owned review draft", async () => {
-    const deleteDraft = vi.fn(async () => undefined);
-    const base = await start(goodSessions(), releaseServiceWith({ deleteDraft }));
+    const deleteHistoryRecord = vi.fn(async () => undefined);
+    const base = await start(goodSessions(), releaseServiceWith({ deleteHistoryRecord }));
 
     const res = await fetch(`${base}/api/releases/release-1`, {
       method: "DELETE",
@@ -356,7 +356,7 @@ describe("release API", () => {
     });
 
     expect(res.status).toBe(204);
-    expect(deleteDraft).toHaveBeenCalledOnce();
+    expect(deleteHistoryRecord).toHaveBeenCalledOnce();
   });
 
   it("deletes a published ShipSafe history record without invoking GitHub publishing", async () => {
