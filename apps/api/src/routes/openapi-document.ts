@@ -245,7 +245,8 @@ export function buildOpenApiDocument(): OpenApiDocument {
               in: "query",
               required: false,
               schema: jsonSchemaOf(releaseHistoryQuerySchema.shape.cursor),
-            },            {
+            },
+            {
               name: "includeArchived",
               in: "query",
               required: false,
@@ -335,12 +336,21 @@ export function buildOpenApiDocument(): OpenApiDocument {
         delete: {
           tags: ["Releases"],
           summary: "Clear eligible release history",
-          description: "Permanently deletes all REVIEW drafts and PUBLISHED history records owned by the signed-in user across repositories. In-progress and recoverable attempts are retained. GitHub Releases and tags are never changed.",
+          description:
+            "Permanently deletes all REVIEW drafts and PUBLISHED history records owned by the signed-in user across repositories. In-progress and recoverable attempts are retained. GitHub Releases and tags are never changed.",
           security: signedIn,
           responses: {
             "200": {
               description: "Number of eligible ShipSafe history records deleted.",
-              content: { "application/json": { schema: { type: "object", required: ["deletedCount"], properties: { deletedCount: { type: "integer", minimum: 0 } } } } },
+              content: {
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    required: ["deletedCount"],
+                    properties: { deletedCount: { type: "integer", minimum: 0 } },
+                  },
+                },
+              },
             },
             "401": unauthorized,
           },
@@ -350,20 +360,36 @@ export function buildOpenApiDocument(): OpenApiDocument {
         post: {
           tags: ["Releases"],
           summary: "Archive a published history record",
-          description: "Hides an owned PUBLISHED record from default ShipSafe history. Does not change GitHub.",
+          description:
+            "Hides an owned PUBLISHED record from default ShipSafe history. Does not change GitHub.",
           security: signedIn,
-          parameters: [{ name: "releaseId", in: "path", required: true, schema: { type: "string" } }],
-          responses: { "204": { description: "Published history record archived." }, "401": unauthorized, "404": errorResponse("Release not found."), "409": errorResponse("Only an unarchived PUBLISHED record can be archived.") },
+          parameters: [
+            { name: "releaseId", in: "path", required: true, schema: { type: "string" } },
+          ],
+          responses: {
+            "204": { description: "Published history record archived." },
+            "401": unauthorized,
+            "404": errorResponse("Release not found."),
+            "409": errorResponse("Only an unarchived PUBLISHED record can be archived."),
+          },
         },
       },
       "/api/releases/{releaseId}/restore": {
         post: {
           tags: ["Releases"],
           summary: "Restore an archived published history record",
-          description: "Returns an owned archived PUBLISHED record to default ShipSafe history. Does not change GitHub.",
+          description:
+            "Returns an owned archived PUBLISHED record to default ShipSafe history. Does not change GitHub.",
           security: signedIn,
-          parameters: [{ name: "releaseId", in: "path", required: true, schema: { type: "string" } }],
-          responses: { "204": { description: "Published history record restored." }, "401": unauthorized, "404": errorResponse("Release not found."), "409": errorResponse("Only an archived PUBLISHED record can be restored.") },
+          parameters: [
+            { name: "releaseId", in: "path", required: true, schema: { type: "string" } },
+          ],
+          responses: {
+            "204": { description: "Published history record restored." },
+            "401": unauthorized,
+            "404": errorResponse("Release not found."),
+            "409": errorResponse("Only an archived PUBLISHED record can be restored."),
+          },
         },
       },
       "/api/releases/{releaseId}": {
