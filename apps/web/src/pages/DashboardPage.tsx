@@ -17,6 +17,12 @@ interface DashboardPageProps {
 
 export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   const [repositories, setRepositories] = useState<Repository[]>([]);
+  const [activeRepositoryId, setActiveRepositoryId] = useState<string | null>(null);
+  const [publishedRelease, setPublishedRelease] = useState<{
+    fullName: string;
+    tag: string;
+    url: string;
+  } | null>(null);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -56,7 +62,9 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
         .getRepositories(query)
         .then((result) => {
           if (active) {
-            setRepositories(result.repositories);
+            // The API's selected flag means previously saved/authorized, not the
+            // repository the user currently has open in this dashboard session.
+            setRepositories(result.repositories.map((repository) => ({ ...repository, selected: false })));
           }
         })
         .catch((cause: unknown) => {
@@ -95,8 +103,10 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
 
     try {
       const selected = await api.selectRepository(repository.githubRepoId);
-      const previouslySelectedId = repositories.find((item) => item.selected)?.githubRepoId;
+      const previouslySelectedId = activeRepositoryId;
       setResumedRelease(null);
+      setPublishedRelease(null);
+      setActiveRepositoryId(selected.githubRepoId);
       if (previouslySelectedId !== selected.githubRepoId) {
         setAnalysis(null);
         setAnalysisError(null);
@@ -169,6 +179,8 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   async function handleResumeReview(input: { release: ReleaseDetail; analysis: CommitAnalysis }) {
     const { release, analysis: currentAnalysis } = input;
     const selected = await api.selectRepository(release.githubRepoId);
+    setActiveRepositoryId(selected.githubRepoId);
+    setPublishedRelease(null);
     setRepositories((current) => {
       const alreadyListed = current.some((item) => item.githubRepoId === selected.githubRepoId);
       const updated = current.map((item) => ({
@@ -210,7 +222,9 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
     }
   }
 
-  const selectedRepository = repositories.find((repository) => repository.selected);
+  const selectedRepository = repositories.find(
+    (repository) => repository.githubRepoId === activeRepositoryId,
+  );
   const resumedReleaseId = resumedRelease?.id;
 
   useEffect(() => {
@@ -268,6 +282,24 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
             Choose a GitHub repository to work with. ShipSafe keeps you in control of every release.
           </p>
         </div>
+
+        {publishedRelease && (
+          <section role="status" className="mb-8 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-5">
+            <p className="font-semibold text-emerald-300">Release published successfully</p>
+            <p className="mt-1 text-sm text-slate-300">
+              {publishedRelease.fullName} · {publishedRelease.tag}
+            </p>
+            <a
+              href={publishedRelease.url}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-2 inline-block text-sm text-cyan-300 underline underline-offset-4"
+            >
+              View GitHub release
+            </a>
+            <p className="mt-2 text-sm text-slate-400">Choose a repository whenever you are ready for your next task.</p>
+          </section>
+        )}
 
         {selectedRepository && (
           <section className="mb-8 rounded-xl border border-cyan-400/20 bg-cyan-400/5 p-5">
@@ -564,9 +596,26 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                   ? resumedRelease
                   : undefined
               }
-              onPublished={() => {
+              onPublished={(release) => {
                 setResumedRelease(null);
                 setHistoryRefreshKey((value) => value + 1);
+                setPublishedRelease({
+                  fullName: selectedRepository.fullName,
+                  tag: release.tag,
+                  url: `https://github.com/${selectedRepository.fullName}/releases/tag/${encodeURIComponent(release.tag)}`,
+                });
+                setActiveRepositoryId(null);
+                setRepositories((current) => current.map((item) => ({ ...item, selected: false })));
+                setAnalysis(null);
+                setAnalysisError(null);
+                setVersionProposal(null);
+                setVersionOverride("");
+                setVersionTag(null);
+                setVersionError(null);
+                setGeneratedChangelog("");
+                setChangelogText("");
+                setChangelogEdited(false);
+                setChangelogError(null);
               }}
               onDraftSaved={() => setHistoryRefreshKey((value) => value + 1)}
               onPublishingChange={setReleasePublishing}
