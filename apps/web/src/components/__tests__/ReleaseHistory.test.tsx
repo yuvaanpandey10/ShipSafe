@@ -127,6 +127,7 @@ describe("ReleaseHistory", () => {
 
     render(<ReleaseHistory />);
 
+    fireEvent.click(await screen.findByRole("button", { name: "Manage history" }));
     fireEvent.click(await screen.findByRole("button", { name: "Delete draft 1.2.3 v1.2.3" }));
 
     expect(api.deleteReleaseDraft).toHaveBeenCalledWith("draft-1");
@@ -146,6 +147,7 @@ describe("ReleaseHistory", () => {
 
     render(<ReleaseHistory />);
 
+    fireEvent.click(await screen.findByRole("button", { name: "Manage history" }));
     fireEvent.click(await screen.findByRole("button", { name: "Delete all drafts" }));
 
     expect(api.deleteAllReleaseDrafts).toHaveBeenCalledOnce();
