@@ -485,7 +485,7 @@ describe("GitHub repository read cache integration", () => {
 
     const result = await successful.client.listRepositories();
 
-    expect(failed.calls).toHaveLength(1);
+    expect(failed.calls).toHaveLength(3);
     expect(successful.calls).toHaveLength(1);
     expect(result[0]?.fullName).toBe("octocat/recovered");
 
