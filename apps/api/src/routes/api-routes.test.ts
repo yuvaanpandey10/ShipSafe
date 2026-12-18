@@ -239,6 +239,10 @@ function releaseServiceWith(overrides: Partial<ReleaseService> = {}): ReleaseSer
     transition: vi.fn(async () => record),
     deleteDraft: vi.fn(async () => undefined),
     deleteAllDrafts: vi.fn(async () => 0),
+    archivePublished: vi.fn(async () => undefined),
+    restorePublished: vi.fn(async () => undefined),
+    deleteHistoryRecord: vi.fn(async () => undefined),
+    clearEligibleHistory: vi.fn(async () => 0),
     ...overrides,
   };
 }
@@ -355,6 +359,31 @@ describe("release API", () => {
     expect(deleteDraft).toHaveBeenCalledOnce();
   });
 
+  it("deletes a published ShipSafe history record without invoking GitHub publishing", async () => {
+    const deleteHistoryRecord = vi.fn(async () => undefined);
+    const base = await start(goodSessions(), releaseServiceWith({ deleteHistoryRecord }));
+    const res = await fetch(`${base}/api/releases/release-1`, { method: "DELETE", headers: signedIn });
+    expect(res.status).toBe(204);
+    expect(deleteHistoryRecord).toHaveBeenCalledWith(expect.objectContaining({ id: "user-1" }), "release-1");
+  });
+
+  it.each(["archive", "restore"] as const)("supports owner-scoped published history %s", async (action) => {
+    const method = action === "archive" ? "archivePublished" : "restorePublished";
+    const operation = vi.fn(async () => undefined);
+    const base = await start(goodSessions(), releaseServiceWith({ [method]: operation }));
+    const res = await fetch(`${base}/api/releases/release-1/${action}`, { method: "POST", headers: signedIn });
+    expect(res.status).toBe(204);
+    expect(operation).toHaveBeenCalledWith(expect.objectContaining({ id: "user-1" }), "release-1");
+  });
+
+  it("clears only eligible history and returns the deleted count", async () => {
+    const clearEligibleHistory = vi.fn(async () => 7);
+    const base = await start(goodSessions(), releaseServiceWith({ clearEligibleHistory }));
+    const res = await fetch(`${base}/api/releases/history`, { method: "DELETE", headers: signedIn });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ deletedCount: 7 });
+    expect(clearEligibleHistory).toHaveBeenCalledWith(expect.objectContaining({ id: "user-1" }));
+  });
   it("deletes all owned review drafts and returns the deleted count", async () => {
     const deleteAllDrafts = vi.fn(async () => 3);
     const base = await start(goodSessions(), releaseServiceWith({ deleteAllDrafts }));
