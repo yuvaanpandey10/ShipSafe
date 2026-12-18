@@ -10,6 +10,36 @@ import {
 import ReleaseHistory from "../components/ReleaseHistory";
 import GuidedReleaseReview from "../components/GuidedReleaseReview";
 
+function readCachedCommitAnalysis(storageKey: string, repositoryId: string): CommitAnalysis | null {
+  try {
+    const raw = window.localStorage.getItem(storageKey);
+    if (raw === null) return null;
+    const value: unknown = JSON.parse(raw);
+    if (
+      typeof value !== "object" ||
+      value === null ||
+      !("repository" in value) ||
+      typeof value.repository !== "object" ||
+      value.repository === null ||
+      !("githubRepoId" in value.repository) ||
+      value.repository.githubRepoId !== repositoryId ||
+      !("latestCommitSha" in value) ||
+      typeof value.latestCommitSha !== "string" ||
+      !("commits" in value) ||
+      !Array.isArray(value.commits) ||
+      !("summary" in value) ||
+      typeof value.summary !== "object" ||
+      value.summary === null
+    ) {
+      window.localStorage.removeItem(storageKey);
+      return null;
+    }
+    return value as CommitAnalysis;
+  } catch {
+    return null;
+  }
+}
+
 interface DashboardPageProps {
   user: User;
   onLogout: () => Promise<void>;
@@ -153,6 +183,10 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
     setVersionError(null);
     try {
       const result = await api.getCommitAnalysis(selectedRepository.githubRepoId);
+      window.localStorage.setItem(
+        `shipsafe.commitAnalysis:${user.id}:${selectedRepository.githubRepoId}`,
+        JSON.stringify(result),
+      );
       setAnalysis(result);
       setAnalysisRevision((value) => value + 1);
       setVersionLoading(true);
@@ -234,6 +268,17 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   const selectedRepository = repositories.find(
     (repository) => repository.githubRepoId === activeRepositoryId,
   );
+  useEffect(() => {
+    if (!selectedRepository) {
+      setAnalysis(null);
+      return;
+    }
+    const storageKey = `shipsafe.commitAnalysis:${user.id}:${selectedRepository.githubRepoId}`;
+    const cached = readCachedCommitAnalysis(storageKey, selectedRepository.githubRepoId);
+    setAnalysis(cached);
+    setAnalysisError(null);
+  }, [selectedRepository?.githubRepoId, user.id]);
+
   const resumedReleaseId = resumedRelease?.id;
 
   useEffect(() => {
@@ -620,6 +665,9 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                 });
                 setActiveRepositoryId(null);
                 window.localStorage.removeItem(activeRepositoryStorageKey);
+                window.localStorage.removeItem(
+                  `shipsafe.commitAnalysis:${user.id}:${selectedRepository.githubRepoId}`,
+                );
                 setRepositories((current) => current.map((item) => ({ ...item, selected: false })));
                 setAnalysis(null);
                 setAnalysisError(null);
