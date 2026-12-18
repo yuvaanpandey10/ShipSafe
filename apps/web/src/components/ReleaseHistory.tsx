@@ -4,9 +4,7 @@ import {
   type CommitAnalysis,
   type ReleaseDetail,
   type ReleaseHistoryItem,
-  type Repository,
 } from "../api/client";
-import GuidedReleaseReview from "./GuidedReleaseReview";
 
 function formatDate(value: string | null): string {
   if (value === null) return "Not published";
@@ -25,12 +23,14 @@ interface ReleaseHistoryProps {
   repositoryId?: string;
   refreshKey?: number;
   onPublishingChange?: (publishing: boolean) => void;
+  onResumeReview?: (input: { release: ReleaseDetail; analysis: CommitAnalysis }) => void | Promise<void>;
 }
 
 export default function ReleaseHistory({
   repositoryId,
   refreshKey = 0,
   onPublishingChange = () => undefined,
+  onResumeReview = () => undefined,
 }: ReleaseHistoryProps) {
   const [items, setItems] = useState<ReleaseHistoryItem[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
@@ -43,7 +43,6 @@ export default function ReleaseHistory({
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
-  const [resumeAnalysis, setResumeAnalysis] = useState<CommitAnalysis | null>(null);
   const [resumeLoading, setResumeLoading] = useState(false);
   const [resumeError, setResumeError] = useState<string | null>(null);
 
@@ -80,7 +79,6 @@ export default function ReleaseHistory({
   async function openRelease(id: string) {
     setSelectedId(id);
     setDetail(null);
-    setResumeAnalysis(null);
     setResumeError(null);
     setDetailError(null);
     setDetailLoading(true);
@@ -115,6 +113,52 @@ export default function ReleaseHistory({
     }
   }
 
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deletingAll, setDeletingAll] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  async function deleteDraft(item: ReleaseHistoryItem) {
+    if (item.status !== "REVIEW" || deletingId !== null) return;
+    if (!window.confirm(`Delete saved draft ${item.version} (${item.tag})? This cannot be undone. Published releases and GitHub tags are not affected.`)) return;
+    setDeletingId(item.id);
+    setDeleteError(null);
+    try {
+      await api.deleteReleaseDraft(item.id);
+      setItems((current) => current.filter((entry) => entry.id !== item.id));
+      if (selectedId === item.id) {
+        setSelectedId(null);
+        setDetail(null);
+        setDetailError(null);
+      }
+      setReloadKey((value) => value + 1);
+    } catch (cause) {
+      setDeleteError(cause instanceof Error ? cause.message : "Could not delete this draft.");
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
+  async function deleteAllDrafts() {
+    if (!items.some((item) => item.status === "REVIEW") || deletingAll) return;
+    if (!window.confirm("Delete all saved review drafts across all repositories? Published releases, GitHub tags, and in-progress attempts will not be affected.")) return;
+    setDeletingAll(true);
+    setDeleteError(null);
+    try {
+      await api.deleteAllReleaseDrafts();
+      setItems((current) => current.filter((item) => item.status !== "REVIEW"));
+      if (detail?.status === "REVIEW") {
+        setSelectedId(null);
+        setDetail(null);
+        setDetailError(null);
+      }
+      setReloadKey((value) => value + 1);
+    } catch (cause) {
+      setDeleteError(cause instanceof Error ? cause.message : "Could not delete saved drafts.");
+    } finally {
+      setDeletingAll(false);
+    }
+  }
+
   const selectedItem = items.find((item) => item.id === selectedId);
 
   async function resumeRelease(savedRelease: ReleaseDetail) {
@@ -124,7 +168,7 @@ export default function ReleaseHistory({
     setResumeAnalysis(null);
     try {
       const currentAnalysis = await api.getCommitAnalysis(savedRelease.githubRepoId);
-      setResumeAnalysis(currentAnalysis);
+      await onResumeReview({ release: savedRelease, analysis: currentAnalysis });
     } catch (cause) {
       setResumeError(
         cause instanceof Error
@@ -143,9 +187,6 @@ export default function ReleaseHistory({
     "FAILED",
   ];
   const resumable = detail !== null && resumableStatuses.includes(detail.status);
-  const resumeRepository: Repository | null = resumeAnalysis
-    ? { ...resumeAnalysis.repository, selected: false }
-    : null;
 
   return (
     <section
@@ -162,6 +203,17 @@ export default function ReleaseHistory({
             Saved release drafts and previously published releases.
           </p>
         </div>
+        <div className="flex flex-wrap gap-2">
+          {items.some((item) => item.status === "REVIEW") && (
+            <button
+              type="button"
+              onClick={() => void deleteAllDrafts()}
+              disabled={deletingAll || deletingId !== null}
+              className="rounded-lg border border-red-500/40 px-3 py-2 text-sm text-red-200 hover:border-red-400 disabled:opacity-50"
+            >
+              {deletingAll ? "Deleting drafts..." : "Delete all drafts"}
+            </button>
+          )}
         <button
           type="button"
           onClick={() => setReloadKey((value) => value + 1)}
@@ -169,7 +221,14 @@ export default function ReleaseHistory({
         >
           Refresh history
         </button>
+        </div>
       </div>
+
+      {deleteError && (
+        <p role="alert" className="mt-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-200">
+          {deleteError}
+        </p>
+      )}
 
       {error && items.length > 0 && (
         <div
@@ -221,6 +280,7 @@ export default function ReleaseHistory({
             >
               {items.map((item) => (
                 <li key={item.id}>
+                  <div className="flex items-stretch">
                   <button
                     type="button"
                     onClick={() => void openRelease(item.id)}
@@ -246,6 +306,18 @@ export default function ReleaseHistory({
                       {formatDate(item.publishedAt ?? item.createdAt)}
                     </span>
                   </button>
+                  {item.status === "REVIEW" && (
+                    <button
+                      type="button"
+                      onClick={() => void deleteDraft(item)}
+                      disabled={deletingId !== null || deletingAll}
+                      aria-label={`Delete draft ${item.version} ${item.tag}`}
+                      className="shrink-0 border-l border-slate-800 px-3 text-xs text-red-300 hover:bg-red-500/10 disabled:opacity-50"
+                    >
+                      {deletingId === item.id ? "Deleting..." : "Delete"}
+                    </button>
+                  )}
+                  </div>
                   {item.githubReleaseUrl && (
                     <a
                       href={item.githubReleaseUrl}
@@ -385,27 +457,7 @@ export default function ReleaseHistory({
                         {resumeError}
                       </p>
                     )}
-                    {resumeAnalysis && resumeRepository && (
-                      <GuidedReleaseReview
-                        key={detail.id}
-                        repository={resumeRepository}
-                        analysis={resumeAnalysis}
-                        version={detail.version}
-                        tag={detail.tag}
-                        changelog={detail.changelog}
-                        initialRelease={detail}
-                        githubReleaseUrl={selectedItem?.githubReleaseUrl}
-                        onPublished={() => {
-                          setReloadKey((value) => value + 1);
-                          void openRelease(detail.id);
-                        }}
-                        onDraftSaved={() => {
-                          setReloadKey((value) => value + 1);
-                          void openRelease(detail.id);
-                        }}
-                        onPublishingChange={onPublishingChange}
-                      />
-                    )}
+
                   </div>
                 )}
 
