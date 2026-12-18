@@ -357,7 +357,10 @@ describe("release API", () => {
     });
 
     expect(res.status).toBe(204);
-    expect(deleteDraft).toHaveBeenCalledWith(expect.objectContaining({ id: "user-1" }), "release-1");
+    expect(deleteDraft).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "user-1" }),
+      "release-1",
+    );
     expect(publish).not.toHaveBeenCalled();
   });
 
