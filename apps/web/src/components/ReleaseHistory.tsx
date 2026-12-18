@@ -476,10 +476,7 @@ export default function ReleaseHistory({
                         <button
                           type="button"
                           onClick={() =>
-                            void updatePublishedArchive(
-                              item,
-                              item.archivedAt ? "restore" : "archive",
-                            )
+                            void updatePublishedArchive(item, item.archivedAt ? "restore" : "archive")
                           }
                           disabled={archivingId !== null || deletingHistory || deletingAll}
                           aria-label={`${archiveActionLabel(item)} ${item.tag}`}
