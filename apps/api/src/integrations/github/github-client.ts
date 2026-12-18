@@ -599,7 +599,8 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
               console.error("GitHub commit history request failed:", {
                 operation: "list_commits",
                 page,
-                failureKind: readHttpResponseStatus(error) === undefined ? "network_or_timeout" : "http_error",
+                failureKind:
+                  readHttpResponseStatus(error) === undefined ? "network_or_timeout" : "http_error",
                 upstreamStatus: readHttpResponseStatus(error) ?? null,
               });
               throw error;
@@ -620,7 +621,8 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
               console.error("GitHub commit history request failed:", {
                 operation: "compare_commits",
                 page,
-                failureKind: readHttpResponseStatus(error) === undefined ? "network_or_timeout" : "http_error",
+                failureKind:
+                  readHttpResponseStatus(error) === undefined ? "network_or_timeout" : "http_error",
                 upstreamStatus: readHttpResponseStatus(error) ?? null,
               });
               throw error;
