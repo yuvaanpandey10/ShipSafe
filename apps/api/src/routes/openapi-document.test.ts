@@ -29,6 +29,9 @@ describe("buildOpenApiDocument", () => {
       "GET /api/releases/{releaseId}",
       "DELETE /api/releases/{releaseId}",
       "DELETE /api/releases/drafts",
+      "DELETE /api/releases/history",
+      "POST /api/releases/{releaseId}/archive",
+      "POST /api/releases/{releaseId}/restore",
       "POST /api/releases/{releaseId}/publish",
 
       "GET /api/commits",
@@ -78,6 +81,9 @@ describe("buildOpenApiDocument", () => {
       "/api/releases": { get: { security: secured }, post: { security: secured } },
       "/api/releases/{releaseId}": { get: { security: secured }, delete: { security: secured } },
       "/api/releases/drafts": { delete: { security: secured } },
+      "/api/releases/history": { delete: { security: secured } },
+      "/api/releases/{releaseId}/archive": { post: { security: secured } },
+      "/api/releases/{releaseId}/restore": { post: { security: secured } },
       "/api/releases/{releaseId}/publish": { post: { security: secured } },
 
       "/api/changelog": { post: { security: secured } },
