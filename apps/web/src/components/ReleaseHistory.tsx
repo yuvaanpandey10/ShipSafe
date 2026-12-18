@@ -22,14 +22,12 @@ function statusLabel(status: ReleaseHistoryItem["status"]): string {
 interface ReleaseHistoryProps {
   repositoryId?: string;
   refreshKey?: number;
-  onPublishingChange?: (publishing: boolean) => void;
   onResumeReview?: (input: { release: ReleaseDetail; analysis: CommitAnalysis }) => void | Promise<void>;
 }
 
 export default function ReleaseHistory({
   repositoryId,
   refreshKey = 0,
-  onPublishingChange = () => undefined,
   onResumeReview = () => undefined,
 }: ReleaseHistoryProps) {
   const [items, setItems] = useState<ReleaseHistoryItem[]>([]);
@@ -165,7 +163,6 @@ export default function ReleaseHistory({
     if (resumeLoading) return;
     setResumeLoading(true);
     setResumeError(null);
-    setResumeAnalysis(null);
     try {
       const currentAnalysis = await api.getCommitAnalysis(savedRelease.githubRepoId);
       await onResumeReview({ release: savedRelease, analysis: currentAnalysis });
@@ -437,16 +434,14 @@ export default function ReleaseHistory({
                       branch and readiness; warning acknowledgments and confirmation must be
                       completed again.
                     </p>
-                    {!resumeAnalysis && (
-                      <button
+                    <button
                         type="button"
                         onClick={() => void resumeRelease(detail)}
                         disabled={resumeLoading}
                         className="mt-3 rounded-lg bg-cyan-400 px-4 py-2 text-sm font-bold text-slate-950 hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         {resumeLoading ? "Loading saved review..." : "Resume review"}
-                      </button>
-                    )}
+                    </button>
                     {resumeLoading && (
                       <p role="status" className="mt-3 text-sm text-slate-400">
                         Loading current repository state...
