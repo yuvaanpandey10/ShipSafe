@@ -616,7 +616,9 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                 setPublishedRelease({
                   fullName: selectedRepository.fullName,
                   tag: release.tag,
-                  url: `https://github.com/${selectedRepository.fullName}/releases/tag/${encodeURIComponent(release.tag)}`,
+                  url: `https://github.com/${selectedRepository.fullName}/releases/tag/${encodeURIComponent(
+                    release.tag,
+                  )}`,
                 });
                 setActiveRepositoryId(null);
                 window.localStorage.removeItem(activeRepositoryStorageKey);
