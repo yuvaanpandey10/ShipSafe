@@ -302,6 +302,30 @@ export function buildOpenApiDocument(): OpenApiDocument {
           },
         },
       },
+      "/api/releases/drafts": {
+        delete: {
+          tags: ["Releases"],
+          summary: "Delete all of your saved review drafts",
+          description:
+            "Deletes only REVIEW-state drafts owned by the signed-in user. Published releases, GitHub tags, and in-progress or failed attempts are not changed.",
+          security: signedIn,
+          responses: {
+            "200": {
+              description: "Number of review drafts deleted.",
+              content: {
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    required: ["deletedCount"],
+                    properties: { deletedCount: { type: "integer", minimum: 0 } },
+                  },
+                },
+              },
+            },
+            "401": unauthorized,
+          },
+        },
+      },
       "/api/releases/{releaseId}": {
         get: {
           tags: ["Releases"],
@@ -314,6 +338,22 @@ export function buildOpenApiDocument(): OpenApiDocument {
             "200": { description: "Saved release draft.", ...jsonContent("Release") },
             "401": unauthorized,
             "404": errorResponse("Release not found."),
+          },
+        },
+        delete: {
+          tags: ["Releases"],
+          summary: "Delete one saved review draft",
+          description:
+            "Deletes only an owned release in REVIEW state. Published releases, GitHub tags, and in-progress or failed attempts cannot be deleted through this endpoint.",
+          security: signedIn,
+          parameters: [
+            { name: "releaseId", in: "path", required: true, schema: { type: "string" } },
+          ],
+          responses: {
+            "204": { description: "The saved review draft was deleted." },
+            "401": unauthorized,
+            "404": errorResponse("Release not found."),
+            "409": errorResponse("Only an unstarted REVIEW draft can be deleted."),
           },
         },
       },
