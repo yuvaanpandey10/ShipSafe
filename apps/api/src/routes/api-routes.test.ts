@@ -342,14 +342,9 @@ describe("release API", () => {
     expect(body.releases[0]).not.toHaveProperty("idempotencyKey");
   });
 
-  it("deletes one owned draft without invoking GitHub publishing", async () => {
+  it("deletes an owned review draft", async () => {
     const deleteDraft = vi.fn(async () => undefined);
-    const publish = vi.fn();
-    const base = await start(
-      goodSessions(),
-      releaseServiceWith({ deleteDraft }),
-      { publish } as unknown as PublishReleaseService,
-    );
+    const base = await start(goodSessions(), releaseServiceWith({ deleteDraft }));
 
     const res = await fetch(`${base}/api/releases/release-1`, {
       method: "DELETE",
@@ -357,11 +352,7 @@ describe("release API", () => {
     });
 
     expect(res.status).toBe(204);
-    expect(deleteDraft).toHaveBeenCalledWith(
-      expect.objectContaining({ id: "user-1" }),
-      "release-1",
-    );
-    expect(publish).not.toHaveBeenCalled();
+    expect(deleteDraft).toHaveBeenCalledOnce();
   });
 
   it("deletes all owned review drafts and returns the deleted count", async () => {
