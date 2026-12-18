@@ -233,7 +233,9 @@ describe("POST /api/readiness/recheck", () => {
 
   it("explains when GitHub denies access to a readiness operation", async () => {
     const { base } = await start(() =>
-      Promise.reject(new ReadinessGitHubError("commit_ci", new GitHubApiError("permission_denied"))),
+      Promise.reject(
+        new ReadinessGitHubError("commit_ci", new GitHubApiError("permission_denied")),
+      ),
     );
 
     const response = await fetch(`${base}/api/readiness/recheck`, {
