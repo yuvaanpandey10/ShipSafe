@@ -369,7 +369,7 @@ export function buildOpenApiDocument(): OpenApiDocument {
       "/api/releases/{releaseId}": {
         get: {
           tags: ["Releases"],
-          summary: "Get an owned release draft",
+          summary: "Get an owned release history record",
           security: signedIn,
           parameters: [
             { name: "releaseId", in: "path", required: true, schema: { type: "string" } },
@@ -382,7 +382,7 @@ export function buildOpenApiDocument(): OpenApiDocument {
         },
         delete: {
           tags: ["Releases"],
-          summary: "Delete one saved review draft",
+          summary: "Delete one eligible ShipSafe history record",
           description:
             "Permanently removes an owned REVIEW draft or PUBLISHED history record from ShipSafe only. It does not delete the GitHub Release, tag, repository, or source code. In-progress and recoverable attempts are protected.",
           security: signedIn,
