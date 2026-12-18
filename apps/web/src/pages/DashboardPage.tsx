@@ -103,7 +103,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
       active = false;
       window.clearTimeout(timer);
     };
-  }, [query, repositoryRetryKey]);
+  }, [query, repositoryRetryKey, activeRepositoryId]);
 
   async function handleSelect(repository: Repository) {
     setSelectingId(repository.githubRepoId);
