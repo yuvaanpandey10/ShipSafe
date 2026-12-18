@@ -282,7 +282,7 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
   });
 
   async function call<T>(operation: () => Promise<T>): Promise<T> {
-    const retryDelays = [400, 1_200, 2_500] as const;
+    const retryDelays = [250, 750, 1_500] as const;
 
     for (let attempt = 0; ; attempt += 1) {
       try {
