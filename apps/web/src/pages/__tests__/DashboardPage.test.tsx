@@ -29,6 +29,7 @@ vi.mock("../../components/GuidedReleaseReview", () => ({
 
 describe("DashboardPage GitHub repository connection", () => {
   beforeEach(() => {
+    window.localStorage.clear();
     vi.mocked(api.getRepositories).mockReset();
     vi.mocked(api.getReleaseHistory).mockReset();
     vi.mocked(api.selectRepository).mockReset();
@@ -86,7 +87,32 @@ describe("DashboardPage GitHub repository connection", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("clears the active repository after publishing and starts with none selected on reload", async () => {
+
+  it("restores the active repository after an ordinary page reload", async () => {
+    const repository = {
+      githubRepoId: "123",
+      fullName: "octocat/app",
+      defaultBranch: "main",
+      selected: true,
+    };
+    vi.mocked(api.getRepositories).mockResolvedValue({ repositories: [repository] });
+    vi.mocked(api.selectRepository).mockResolvedValue(repository);
+    const user = {
+      id: "user-1",
+      githubId: "583231",
+      username: "octocat",
+      avatarUrl: "https://avatars.githubusercontent.com/u/583231?v=4",
+    };
+    const firstRender = render(<DashboardPage user={user} onLogout={vi.fn()} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Select repository" }));
+    expect(await screen.findByText("Selected repository")).toBeInTheDocument();
+    firstRender.unmount();
+    render(<DashboardPage user={user} onLogout={vi.fn()} />);
+    expect(await screen.findByText("Selected repository")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Currently selected" })).toBeDisabled();
+  });
+
+  it("clears the active repository after publishing", async () => {
     const repository = {
       githubRepoId: "123",
       fullName: "octocat/app",
