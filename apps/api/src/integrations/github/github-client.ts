@@ -248,10 +248,10 @@ function toGitHubApiError(error: unknown): GitHubApiError {
   }
 
   const rateLimit = readRateLimitInfo(error);
+  const hasRetryAfter = rateLimit !== null && rateLimit.retryAfterSeconds !== null;
   if (
     status === 429 ||
-    (status === 403 &&
-      (readRateLimitRemaining(error) === "0" || rateLimit?.retryAfterSeconds !== null && rateLimit !== null))
+    (status === 403 && (readRateLimitRemaining(error) === "0" || hasRetryAfter))
   ) {
     return new GitHubApiError("rate_limited", rateLimit);
   }
