@@ -49,6 +49,7 @@ export default function ReleaseHistory({
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [deletingAll, setDeletingAll] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [managingHistory, setManagingHistory] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -215,16 +216,15 @@ export default function ReleaseHistory({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {items.some((item) => item.status === "REVIEW") && (
-            <button
-              type="button"
-              onClick={() => void deleteAllDrafts()}
-              disabled={deletingAll || deletingId !== null}
-              className="rounded-lg border border-red-500/40 px-3 py-2 text-sm text-red-200 hover:border-red-400 disabled:opacity-50"
-            >
-              {deletingAll ? "Deleting drafts..." : "Delete all drafts"}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => setManagingHistory((value) => !value)}
+            aria-expanded={managingHistory}
+            aria-controls="release-history-management"
+            className="rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 hover:border-slate-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400"
+          >
+            {managingHistory ? "Done managing" : "Manage history"}
+          </button>
           <button
             type="button"
             onClick={() => setReloadKey((value) => value + 1)}
@@ -242,6 +242,37 @@ export default function ReleaseHistory({
         >
           {deleteError}
         </p>
+      )}
+
+      {managingHistory && (
+        <div
+          id="release-history-management"
+          className="mt-4 rounded-xl border border-slate-700 bg-slate-950/60 p-4"
+        >
+          <h3 className="font-semibold text-slate-100">Manage saved history</h3>
+          <p className="mt-1 text-sm text-slate-400">
+            You can permanently delete unstarted review drafts. Published releases, GitHub
+            releases, tags, and in-progress or recoverable attempts are protected and remain
+            in your history.
+          </p>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs text-slate-500">
+              {items.filter((item) => item.status === "REVIEW").length} saved drafts ·{" "}
+              {items.filter((item) => item.status === "PUBLISHED").length} published records
+              on this page
+            </p>
+            {items.some((item) => item.status === "REVIEW") && (
+              <button
+                type="button"
+                onClick={() => void deleteAllDrafts()}
+                disabled={deletingAll || deletingId !== null}
+                className="rounded-lg border border-red-500/40 px-3 py-2 text-sm text-red-200 hover:border-red-400 disabled:opacity-50"
+              >
+                {deletingAll ? "Deleting drafts..." : "Delete all drafts"}
+              </button>
+            )}
+          </div>
+        </div>
       )}
 
       {error && items.length > 0 && (
@@ -320,7 +351,7 @@ export default function ReleaseHistory({
                         {formatDate(item.publishedAt ?? item.createdAt)}
                       </span>
                     </button>
-                    {item.status === "REVIEW" && (
+                    {managingHistory && item.status === "REVIEW" && (
                       <button
                         type="button"
                         onClick={() => void deleteDraft(item)}
