@@ -225,6 +225,25 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
     }
   }
 
+  function handleUnselectRepository() {
+    setActiveRepositoryId(null);
+    window.localStorage.removeItem(activeRepositoryStorageKey);
+    setRepositories((current) => current.map((item) => ({ ...item, selected: false })));
+    setResumedRelease(null);
+    setPublishedRelease(null);
+    setAnalysis(null);
+    setAnalysisError(null);
+    setVersionProposal(null);
+    setVersionOverride("");
+    setVersionTag(null);
+    setVersionError(null);
+    setGeneratedChangelog("");
+    setChangelogText("");
+    setChangelogEdited(false);
+    setChangelogError(null);
+    setWorkspaceHydratedFor(null);
+  }
+
   async function handleAnalyze() {
     if (!selectedRepository) return;
     setResumedRelease(null);
@@ -481,13 +500,25 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
 
         {selectedRepository && (
           <section className="mb-8 rounded-xl border border-cyan-400/20 bg-cyan-400/5 p-5">
-            <p className="text-xs font-semibold uppercase tracking-wider text-cyan-300">
-              Selected repository
-            </p>
-            <p className="mt-2 font-semibold">{selectedRepository.fullName}</p>
-            <p className="mt-1 text-sm text-slate-400">
-              Default branch: {selectedRepository.defaultBranch}
-            </p>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-cyan-300">
+                  Selected repository
+                </p>
+                <p className="mt-2 font-semibold">{selectedRepository.fullName}</p>
+                <p className="mt-1 text-sm text-slate-400">
+                  Default branch: {selectedRepository.defaultBranch}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleUnselectRepository}
+                disabled={analysisLoading || releasePublishing}
+                className="rounded-lg border border-slate-600 px-3 py-2 text-sm font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-50"
+              >
+                Unselect repository
+              </button>
+            </div>
           </section>
         )}
 
