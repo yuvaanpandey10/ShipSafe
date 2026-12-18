@@ -263,6 +263,9 @@ export default function ReleaseHistory({
   }
 
   const selectedItem = items.find((item) => item.id === selectedId);
+  const displayedItems = items.filter((item) =>
+    showArchived ? item.archivedAt !== null : item.archivedAt === null,
+  );
 
   async function resumeRelease(savedRelease: ReleaseDetail) {
     if (resumeLoading) return;
@@ -304,7 +307,9 @@ export default function ReleaseHistory({
             Release history
           </h2>
           <p className="mt-1 text-sm text-slate-500">
-            Saved release drafts and previously published releases.
+            {showArchived
+              ? "Archived published releases, kept separate from your active history."
+              : "Saved release drafts and active published releases."}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -359,7 +364,7 @@ export default function ReleaseHistory({
                 onClick={() => setShowArchived((value) => !value)}
                 className="rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300 hover:border-slate-500"
               >
-                {showArchived ? "Hide archived" : "Show archived"}
+                {showArchived ? "Back to published history" : "View archived history"}
               </button>
               <button
                 type="button"
@@ -418,11 +423,15 @@ export default function ReleaseHistory({
             Try again
           </button>
         </div>
-      ) : items.length === 0 ? (
+      ) : displayedItems.length === 0 ? (
         <div className="mt-5 rounded-xl border border-dashed border-slate-700 px-5 py-10 text-center">
-          <h3 className="font-semibold">No releases yet</h3>
+          <h3 className="font-semibold">
+            {showArchived ? "No archived releases" : "No active releases"}
+          </h3>
           <p className="mt-2 text-sm text-slate-400">
-            Release drafts and published releases will appear here.
+            {showArchived
+              ? "Published releases you archive will appear here. You can restore them at any time."
+              : "Saved drafts and active published releases will appear here."}
           </p>
         </div>
       ) : (
@@ -432,7 +441,7 @@ export default function ReleaseHistory({
               className="divide-y divide-slate-800 rounded-xl border border-slate-800"
               aria-label="Release history list"
             >
-              {items.map((item) => (
+              {displayedItems.map((item) => (
                 <li key={item.id}>
                   <div className="flex items-stretch">
                     <button
