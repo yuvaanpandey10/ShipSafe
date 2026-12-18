@@ -83,7 +83,8 @@ describe("ReleaseHistory", () => {
       releases: [draftItem],
       hasMore: false,
       nextCursor: null,
-    });
+      })
+      .mockResolvedValue({ releases: [], hasMore: false, nextCursor: null });
     vi.mocked(api.deleteReleaseDraft).mockResolvedValue(undefined);
 
     render(<ReleaseHistory />);
@@ -100,7 +101,8 @@ describe("ReleaseHistory", () => {
       releases: [draftItem],
       hasMore: false,
       nextCursor: null,
-    });
+      })
+      .mockResolvedValue({ releases: [], hasMore: false, nextCursor: null });
     vi.mocked(api.deleteAllReleaseDrafts).mockResolvedValue({ deletedCount: 1 });
 
     render(<ReleaseHistory />);
@@ -118,7 +120,13 @@ describe("ReleaseHistory", () => {
       latestReleaseTag: null,
       latestCommitSha: "a".repeat(40),
       commits: [],
-      summary: { total: 0, conventional: 0, nonConventional: 0, compliancePercent: 100, breaking: 0 },
+      summary: {
+        total: 0,
+        conventional: 0,
+        nonConventional: 0,
+        compliancePercent: 100,
+        breaking: 0,
+      },
       truncated: false,
       totalAvailable: 0,
     };
@@ -132,11 +140,15 @@ describe("ReleaseHistory", () => {
 
     render(<ReleaseHistory onResumeReview={onResumeReview} />);
 
-    fireEvent.click(await screen.findByRole("button", { name: /1.2.3/ }));
+    const releaseButton = screen.getByText("1.2.3").closest("button");
+    expect(releaseButton).not.toBeNull();
+    fireEvent.click(releaseButton!);
     fireEvent.click(await screen.findByRole("button", { name: "Resume review" }));
 
     expect(onResumeReview).toHaveBeenCalledWith({ release: draftDetail, analysis });
-    expect(await screen.findByText("Select a release to inspect its saved details.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Select a release to inspect its saved details."),
+    ).toBeInTheDocument();
   });
 
   it("announces a load failure accessibly", async () => {
