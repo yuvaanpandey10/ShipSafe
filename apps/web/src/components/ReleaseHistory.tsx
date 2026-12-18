@@ -175,10 +175,7 @@ export default function ReleaseHistory({
     }
   }
 
-  async function updatePublishedArchive(
-    item: ReleaseHistoryItem,
-    action: "archive" | "restore",
-  ) {
+  async function updatePublishedArchive(item: ReleaseHistoryItem, action: "archive" | "restore") {
     if (item.status !== "PUBLISHED" || archivingId !== null) return;
     const verb = action === "archive" ? "Archive" : "Restore";
     if (
@@ -201,9 +198,7 @@ export default function ReleaseHistory({
       );
       setReloadKey((value) => value + 1);
     } catch (cause) {
-      setDeleteError(
-        cause instanceof Error ? cause.message : `Could not ${action} this release.`,
-      );
+      setDeleteError(cause instanceof Error ? cause.message : `Could not ${action} this release.`);
     } finally {
       setArchivingId(null);
     }
@@ -257,9 +252,7 @@ export default function ReleaseHistory({
       setDetailError(null);
       setReloadKey((value) => value + 1);
     } catch (cause) {
-      setDeleteError(
-        cause instanceof Error ? cause.message : "Could not clear release history.",
-      );
+      setDeleteError(cause instanceof Error ? cause.message : "Could not clear release history.");
     } finally {
       setDeletingHistory(false);
     }
