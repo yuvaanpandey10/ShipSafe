@@ -47,7 +47,7 @@ describe("ReleaseHistory", () => {
 
     expect(screen.getByRole("status")).toHaveTextContent("Loading release history");
 
-    expect(await screen.findByText("No releases yet")).toBeInTheDocument();
+    expect(await screen.findByText("No active releases")).toBeInTheDocument();
   });
 
   const draftItem = {
@@ -145,7 +145,7 @@ describe("ReleaseHistory", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Delete draft 1.2.3 v1.2.3" }));
 
     expect(api.deleteReleaseDraft).toHaveBeenCalledWith("draft-1");
-    expect(await screen.findByText("No releases yet")).toBeInTheDocument();
+    expect(await screen.findByText("No active releases")).toBeInTheDocument();
   });
 
   it("offers a separately confirmed delete-all-drafts action", async () => {
@@ -165,7 +165,7 @@ describe("ReleaseHistory", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Delete all drafts" }));
 
     expect(api.deleteAllReleaseDrafts).toHaveBeenCalledOnce();
-    expect(await screen.findByText("No releases yet")).toBeInTheDocument();
+    expect(await screen.findByText("No active releases")).toBeInTheDocument();
   });
 
   it("archives a published record and offers restore without changing GitHub", async () => {
@@ -194,7 +194,7 @@ describe("ReleaseHistory", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Manage history" }));
     fireEvent.click(screen.getByRole("button", { name: "Archive v1.0.0" }));
     expect(api.archivePublishedRelease).toHaveBeenCalledWith("published-1");
-    fireEvent.click(await screen.findByRole("button", { name: "Show archived" }));
+    fireEvent.click(await screen.findByRole("button", { name: "View archived history" }));
     expect(await screen.findByRole("button", { name: "Restore v1.0.0" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Restore v1.0.0" }));
     expect(api.restorePublishedRelease).toHaveBeenCalledWith("published-1");
@@ -220,7 +220,7 @@ describe("ReleaseHistory", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Manage history" }));
     fireEvent.click(screen.getByRole("button", { name: "Delete published history 1.0.0 v1.0.0" }));
     expect(api.deleteReleaseHistoryRecord).toHaveBeenCalledWith("published-1");
-    expect(await screen.findByText("No releases yet")).toBeInTheDocument();
+    expect(await screen.findByText("No active releases")).toBeInTheDocument();
   });
 
   it("clears all eligible history through one separately confirmed action", async () => {
@@ -238,7 +238,7 @@ describe("ReleaseHistory", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Manage history" }));
     fireEvent.click(screen.getByRole("button", { name: "Clear eligible history" }));
     expect(api.clearEligibleReleaseHistory).toHaveBeenCalledOnce();
-    expect(await screen.findByText("No releases yet")).toBeInTheDocument();
+    expect(await screen.findByText("No active releases")).toBeInTheDocument();
   });
   it("hands a resumed saved review to the dashboard and closes its history detail", async () => {
     const onResumeReview = vi.fn();
