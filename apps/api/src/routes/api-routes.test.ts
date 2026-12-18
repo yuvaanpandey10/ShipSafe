@@ -237,6 +237,8 @@ function releaseServiceWith(overrides: Partial<ReleaseService> = {}): ReleaseSer
     get: vi.fn(async () => record),
     list: vi.fn(async () => ({ releases: [], hasMore: false, nextCursor: null })),
     transition: vi.fn(async () => record),
+    deleteDraft: vi.fn(async () => undefined),
+    deleteAllDrafts: vi.fn(async () => 0),
     ...overrides,
   };
 }
