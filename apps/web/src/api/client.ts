@@ -279,6 +279,16 @@ export const api = {
   getRelease: (releaseId: string) =>
     request<ReleaseDetail>(`/api/releases/${encodeURIComponent(releaseId)}`),
 
+  deleteReleaseDraft: (releaseId: string) =>
+    request<void>(`/api/releases/${encodeURIComponent(releaseId)}`, {
+      method: "DELETE",
+    }),
+
+  deleteAllReleaseDrafts: () =>
+    request<{ deletedCount: number }>("/api/releases/drafts", {
+      method: "DELETE",
+    }),
+
   logout: () =>
     request<void>("/auth/logout", {
       method: "POST",

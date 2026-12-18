@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../../api/client";
 import ReleaseHistory from "../ReleaseHistory";
@@ -10,6 +10,10 @@ vi.mock("../../api/client", async (importOriginal) => {
     api: {
       ...actual.api,
       getReleaseHistory: vi.fn(),
+      getRelease: vi.fn(),
+      getCommitAnalysis: vi.fn(),
+      deleteReleaseDraft: vi.fn(),
+      deleteAllReleaseDrafts: vi.fn(),
     },
   };
 });
@@ -17,6 +21,11 @@ vi.mock("../../api/client", async (importOriginal) => {
 describe("ReleaseHistory", () => {
   beforeEach(() => {
     vi.mocked(api.getReleaseHistory).mockReset();
+    vi.mocked(api.getRelease).mockReset();
+    vi.mocked(api.getCommitAnalysis).mockReset();
+    vi.mocked(api.deleteReleaseDraft).mockReset();
+    vi.mocked(api.deleteAllReleaseDrafts).mockReset();
+    vi.restoreAllMocks();
   });
 
   it("announces loading and then displays the empty state", async () => {
@@ -31,6 +40,118 @@ describe("ReleaseHistory", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Loading release history");
 
     expect(await screen.findByText("No releases yet")).toBeInTheDocument();
+  });
+
+  const draftItem = {
+    id: "draft-1",
+    githubRepoId: "123",
+    repositoryName: "octocat/example",
+    status: "REVIEW" as const,
+    version: "1.2.3",
+    tag: "v1.2.3",
+    targetCommitSha: "a".repeat(40),
+    createdAt: "2026-12-16T00:00:00.000Z",
+    publishedAt: null,
+    githubReleaseUrl: null,
+    failureStage: null,
+    failureCode: null,
+  };
+
+  const draftDetail = {
+    id: "draft-1",
+    githubRepoId: "123",
+    status: "REVIEW" as const,
+    releaseBranch: "main",
+    targetCommitSha: "a".repeat(40),
+    version: "1.2.3",
+    tag: "v1.2.3",
+    changelog: "## Changes",
+    readinessSnapshot: {},
+    createdAt: "2026-12-16T00:00:00.000Z",
+    updatedAt: "2026-12-16T00:00:00.000Z",
+    confirmedAt: null,
+    tagCreatedAt: null,
+    publishedAt: null,
+    failureStage: null,
+    failureCode: null,
+  };
+
+  it("deletes one draft only after confirmation", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    vi.mocked(api.getReleaseHistory)
+      .mockResolvedValueOnce({
+        releases: [draftItem],
+        hasMore: false,
+        nextCursor: null,
+      })
+      .mockResolvedValue({ releases: [], hasMore: false, nextCursor: null });
+    vi.mocked(api.deleteReleaseDraft).mockResolvedValue(undefined);
+
+    render(<ReleaseHistory />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Delete draft 1.2.3 v1.2.3" }));
+
+    expect(api.deleteReleaseDraft).toHaveBeenCalledWith("draft-1");
+    expect(await screen.findByText("No releases yet")).toBeInTheDocument();
+  });
+
+  it("offers a separately confirmed delete-all-drafts action", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    vi.mocked(api.getReleaseHistory)
+      .mockResolvedValueOnce({
+        releases: [draftItem],
+        hasMore: false,
+        nextCursor: null,
+      })
+      .mockResolvedValue({ releases: [], hasMore: false, nextCursor: null });
+    vi.mocked(api.deleteAllReleaseDrafts).mockResolvedValue({ deletedCount: 1 });
+
+    render(<ReleaseHistory />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Delete all drafts" }));
+
+    expect(api.deleteAllReleaseDrafts).toHaveBeenCalledOnce();
+    expect(await screen.findByText("No releases yet")).toBeInTheDocument();
+  });
+
+  it("hands a resumed saved review to the dashboard and closes its history detail", async () => {
+    const onResumeReview = vi.fn();
+    const analysis = {
+      repository: { githubRepoId: "123", fullName: "octocat/example", defaultBranch: "main" },
+      latestReleaseTag: null,
+      latestCommitSha: "a".repeat(40),
+      commits: [],
+      summary: {
+        total: 0,
+        conventional: 0,
+        nonConventional: 0,
+        compliancePercent: 100,
+        breaking: 0,
+      },
+      truncated: false,
+      totalAvailable: 0,
+    };
+    vi.mocked(api.getReleaseHistory).mockResolvedValue({
+      releases: [draftItem],
+      hasMore: false,
+      nextCursor: null,
+    });
+    vi.mocked(api.getRelease).mockResolvedValue(draftDetail);
+    vi.mocked(api.getCommitAnalysis).mockResolvedValue(analysis);
+
+    render(<ReleaseHistory onResumeReview={onResumeReview} />);
+
+    const releaseButton = await screen.findByRole("button", { name: /octocat\/example/ });
+    expect(releaseButton).not.toBeNull();
+    fireEvent.click(releaseButton!);
+    fireEvent.click(await screen.findByRole("button", { name: "Resume review" }));
+
+    await waitFor(() => {
+      expect(onResumeReview).toHaveBeenCalledWith({ release: draftDetail, analysis });
+    });
+    expect(
+      await screen.findByText("Select a release to inspect its saved details."),
+    ).toBeInTheDocument();
   });
 
   it("announces a load failure accessibly", async () => {

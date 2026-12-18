@@ -49,6 +49,8 @@ export interface ReleaseRepository {
   }): Promise<ReleaseRecord | null>;
   create(input: CreateReleaseRecordInput): Promise<ReleaseRecord | null>;
   transition(input: TransitionReleaseRecordInput): Promise<ReleaseRecord | null>;
+  deleteReviewOwned(id: string, ownerUserId: string): Promise<boolean>;
+  deleteAllOwnedReviews(ownerUserId: string): Promise<number>;
 }
 
 const releaseInclude = {
@@ -135,6 +137,20 @@ export function createReleaseRepository(prisma: PrismaClient): ReleaseRepository
         },
         include: releaseInclude,
       }) as Promise<ReleaseRecord>;
+    },
+
+    async deleteReviewOwned(id, ownerUserId) {
+      const deleted = await prisma.release.deleteMany({
+        where: { id, ownerUserId, status: "REVIEW" },
+      });
+      return deleted.count === 1;
+    },
+
+    async deleteAllOwnedReviews(ownerUserId) {
+      const deleted = await prisma.release.deleteMany({
+        where: { ownerUserId, status: "REVIEW" },
+      });
+      return deleted.count;
     },
 
     async transition(input) {

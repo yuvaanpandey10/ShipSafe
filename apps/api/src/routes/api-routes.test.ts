@@ -237,6 +237,8 @@ function releaseServiceWith(overrides: Partial<ReleaseService> = {}): ReleaseSer
     get: vi.fn(async () => record),
     list: vi.fn(async () => ({ releases: [], hasMore: false, nextCursor: null })),
     transition: vi.fn(async () => record),
+    deleteDraft: vi.fn(async () => undefined),
+    deleteAllDrafts: vi.fn(async () => 0),
     ...overrides,
   };
 }
@@ -338,6 +340,33 @@ describe("release API", () => {
     });
     expect(body.releases[0]).not.toHaveProperty("ownerUserId");
     expect(body.releases[0]).not.toHaveProperty("idempotencyKey");
+  });
+
+  it("deletes an owned review draft", async () => {
+    const deleteDraft = vi.fn(async () => undefined);
+    const base = await start(goodSessions(), releaseServiceWith({ deleteDraft }));
+
+    const res = await fetch(`${base}/api/releases/release-1`, {
+      method: "DELETE",
+      headers: signedIn,
+    });
+
+    expect(res.status).toBe(204);
+    expect(deleteDraft).toHaveBeenCalledOnce();
+  });
+
+  it("deletes all owned review drafts and returns the deleted count", async () => {
+    const deleteAllDrafts = vi.fn(async () => 3);
+    const base = await start(goodSessions(), releaseServiceWith({ deleteAllDrafts }));
+
+    const res = await fetch(`${base}/api/releases/drafts`, {
+      method: "DELETE",
+      headers: signedIn,
+    });
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ deletedCount: 3 });
+    expect(deleteAllDrafts).toHaveBeenCalledOnce();
   });
 
   it("rejects invalid release history filters before querying", async () => {

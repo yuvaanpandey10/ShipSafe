@@ -110,6 +110,8 @@ function setup(
     createDraft: vi.fn(),
     get: vi.fn(async () => current),
     list: vi.fn(async () => ({ releases: [], hasMore: false, nextCursor: null })),
+    deleteDraft: vi.fn(async () => undefined),
+    deleteAllDrafts: vi.fn(async () => 0),
     transition: vi.fn(async (_profile, _id, nextStatus, failure) => {
       current = {
         ...current,

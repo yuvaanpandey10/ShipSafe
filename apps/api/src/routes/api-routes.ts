@@ -202,6 +202,7 @@ function failReleaseRequest(error: unknown, res: Response, next: NextFunction): 
         return;
       case "idempotency_conflict":
       case "transition_conflict":
+      case "draft_not_deletable":
         sendError(res, 409, error.code, "The release request conflicts with its saved state.");
         return;
     }
@@ -401,6 +402,34 @@ export function createApiRouter(deps: ApiRouterDeps): Router {
           nextCursor: page.nextCursor,
         }),
       );
+    } catch (error) {
+      failReleaseRequest(error, res, next);
+    }
+  });
+
+  router.delete("/releases/drafts", async (_req, res, next) => {
+    if (!deps.releaseService) {
+      sendError(res, 503, "unavailable", "Release management is unavailable.");
+      return;
+    }
+    try {
+      const { user } = getAuth(res);
+      const deletedCount = await deps.releaseService.deleteAllDrafts(user);
+      res.json({ deletedCount });
+    } catch (error) {
+      failReleaseRequest(error, res, next);
+    }
+  });
+
+  router.delete("/releases/:releaseId", async (req, res, next) => {
+    if (!deps.releaseService) {
+      sendError(res, 503, "unavailable", "Release management is unavailable.");
+      return;
+    }
+    try {
+      const { user } = getAuth(res);
+      await deps.releaseService.deleteDraft(user, getRouteParam(req.params.releaseId));
+      res.status(204).end();
     } catch (error) {
       failReleaseRequest(error, res, next);
     }

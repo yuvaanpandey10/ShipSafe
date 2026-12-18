@@ -11,7 +11,8 @@ export type ReleaseServiceErrorCode =
   | "release_not_found"
   | "idempotency_conflict"
   | "transition_conflict"
-  | "invalid_cursor";
+  | "invalid_cursor"
+  | "draft_not_deletable";
 
 export class ReleaseServiceError extends Error {
   readonly code: ReleaseServiceErrorCode;
@@ -50,6 +51,8 @@ export interface ReleaseService {
   createDraft(user: UserProfile, input: CreateReleaseInput): Promise<ReleaseRecord>;
   get(user: UserProfile, releaseId: string): Promise<ReleaseRecord>;
   list(user: UserProfile, input: ReleaseHistoryInput): Promise<ReleaseHistoryPage>;
+  deleteDraft(user: UserProfile, releaseId: string): Promise<void>;
+  deleteAllDrafts(user: UserProfile): Promise<number>;
   transition(
     user: UserProfile,
     releaseId: string,
@@ -167,6 +170,22 @@ export function createReleaseService(deps: {
         hasMore,
         nextCursor: hasMore ? (releases.at(-1)?.id ?? null) : null,
       };
+    },
+
+    async deleteDraft(user, releaseId) {
+      const current = await deps.releases.findOwned(releaseId, user.id);
+      if (current === null) throw new ReleaseServiceError("release_not_found");
+      // Only an unstarted REVIEW draft is safe to delete. Publishing and
+      // checkpointed/failed attempts may already have GitHub-side effects.
+      if (current.status !== "REVIEW") {
+        throw new ReleaseServiceError("draft_not_deletable");
+      }
+      const deleted = await deps.releases.deleteReviewOwned(releaseId, user.id);
+      if (!deleted) throw new ReleaseServiceError("draft_not_deletable");
+    },
+
+    async deleteAllDrafts(user) {
+      return deps.releases.deleteAllOwnedReviews(user.id);
     },
 
     async transition(user, releaseId, nextStatus, failure) {
