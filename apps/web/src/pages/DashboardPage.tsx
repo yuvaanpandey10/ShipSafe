@@ -211,14 +211,15 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   }
 
   const selectedRepository = repositories.find((repository) => repository.selected);
+  const resumedReleaseId = resumedRelease?.id;
 
   useEffect(() => {
-    if (resumedRelease !== null) {
+    if (resumedReleaseId !== undefined) {
       document
         .getElementById("guided-release-review")
         ?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
-  }, [resumedRelease?.id]);
+  }, [resumedReleaseId]);
 
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100">
