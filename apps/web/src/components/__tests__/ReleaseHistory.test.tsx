@@ -47,7 +47,7 @@ describe("ReleaseHistory", () => {
 
     expect(screen.getByRole("status")).toHaveTextContent("Loading release history");
 
-    expect(await screen.findByText("No active releases")).toBeInTheDocument();
+    expect(await screen.findByText("No published releases")).toBeInTheDocument();
   });
 
   const draftItem = {
@@ -103,14 +103,12 @@ describe("ReleaseHistory", () => {
       nextCursor: null,
     });
 
-    render(<ReleaseHistory />);
+    render(<ReleaseHistory view="manage-history" />);
 
     expect(await screen.findByText("1.2.3")).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Delete draft 1.2.3 v1.2.3" }),
     ).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Manage history" }));
-
     expect(screen.getByRole("region", { name: "Release history" })).toBeInTheDocument();
     expect(screen.getByText(/never delete GitHub Releases or tags/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Delete draft 1.2.3 v1.2.3" })).toBeInTheDocument();
@@ -122,10 +120,6 @@ describe("ReleaseHistory", () => {
     expect(screen.getByRole("button", { name: "Clear eligible history" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Delete all drafts" })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Done managing" }));
-    expect(
-      screen.queryByRole("button", { name: "Delete draft 1.2.3 v1.2.3" }),
-    ).not.toBeInTheDocument();
   });
 
   it("deletes one draft only after confirmation", async () => {
@@ -139,9 +133,7 @@ describe("ReleaseHistory", () => {
       .mockResolvedValue({ releases: [], hasMore: false, nextCursor: null });
     vi.mocked(api.deleteReleaseDraft).mockResolvedValue(undefined);
 
-    render(<ReleaseHistory />);
-
-    fireEvent.click(await screen.findByRole("button", { name: "Manage history" }));
+    render(<ReleaseHistory view="manage-history" />);
     fireEvent.click(await screen.findByRole("button", { name: "Delete draft 1.2.3 v1.2.3" }));
 
     expect(api.deleteReleaseDraft).toHaveBeenCalledWith("draft-1");
@@ -190,8 +182,7 @@ describe("ReleaseHistory", () => {
     vi.mocked(api.archivePublishedRelease).mockResolvedValue(undefined);
     vi.mocked(api.restorePublishedRelease).mockResolvedValue(undefined);
 
-    render(<ReleaseHistory />);
-    fireEvent.click(await screen.findByRole("button", { name: "Manage history" }));
+    render(<ReleaseHistory view="manage-history" />);
     fireEvent.click(screen.getByRole("button", { name: "Archive v1.0.0" }));
     expect(api.archivePublishedRelease).toHaveBeenCalledWith("published-1");
     fireEvent.click(await screen.findByRole("button", { name: "View archived history" }));
@@ -265,7 +256,7 @@ describe("ReleaseHistory", () => {
     vi.mocked(api.getRelease).mockResolvedValue(draftDetail);
     vi.mocked(api.getCommitAnalysis).mockResolvedValue(analysis);
 
-    render(<ReleaseHistory onResumeReview={onResumeReview} />);
+    render(<ReleaseHistory view="drafts" onResumeReview={onResumeReview} />);
 
     const releaseButton = await screen.findByRole("button", { name: /octocat\/example/ });
     expect(releaseButton).not.toBeNull();
