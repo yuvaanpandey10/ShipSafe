@@ -130,15 +130,89 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   const [currentPage, setCurrentPage] = useState<DashboardView>(() =>
     readDashboardView(window.location.pathname),
   );
-  function navigateTo(nextPage: DashboardView) {
-    window.history.pushState(null, "", dashboardRoutes[nextPage]);
+  const [navigationProgress, setNavigationProgress] = useState<"idle" | "loading" | "complete">(
+    "idle",
+  );
+
+  function navigateTo(nextPage: DashboardView, replace = false) {
+    if (nextPage === currentPage) return;
+    if (replace) {
+      window.history.replaceState(null, "", dashboardRoutes[nextPage]);
+    } else {
+      window.history.pushState(null, "", dashboardRoutes[nextPage]);
+    }
+    setNavigationProgress("loading");
     setCurrentPage(nextPage);
   }
+
   useEffect(() => {
-    const handlePopState = () => setCurrentPage(readDashboardView(window.location.pathname));
+    if (navigationProgress === "loading") {
+      const completionTimer = window.setTimeout(() => {
+        setNavigationProgress("complete");
+      }, 120);
+      return () => window.clearTimeout(completionTimer);
+    }
+    if (navigationProgress === "complete") {
+      const resetTimer = window.setTimeout(() => {
+        setNavigationProgress("idle");
+      }, 300);
+      return () => window.clearTimeout(resetTimer);
+    }
+  }, [currentPage, navigationProgress]);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setNavigationProgress("loading");
+      setCurrentPage(readDashboardView(window.location.pathname));
+    };
+    const handleInternalLink = (event: MouseEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return;
+      }
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const anchor = target.closest<HTMLAnchorElement>("a[href]");
+      if (
+        !anchor ||
+        anchor.target === "_blank" ||
+        anchor.hasAttribute("download") ||
+        anchor.origin !== window.location.origin
+      ) {
+        return;
+      }
+      const destination = new URL(anchor.href);
+      if (destination.hash && destination.pathname === window.location.pathname) {
+        return;
+      }
+      const nextPage = Object.entries(dashboardRoutes).find(
+        ([, route]) =>
+          route === destination.pathname.replace(/\/+$/, "") || route === destination.pathname,
+      )?.[0] as DashboardView | undefined;
+      if (!nextPage) return;
+      event.preventDefault();
+      if (
+        destination.pathname.replace(/\/+$/, "") !== window.location.pathname.replace(/\/+$/, "")
+      ) {
+        navigateTo(nextPage);
+      }
+      const menu = anchor.closest("details");
+      menu?.removeAttribute("open");
+    };
+
     window.addEventListener("popstate", handlePopState);
-    return () => window.removeEventListener("popstate", handlePopState);
-  }, []);
+    document.addEventListener("click", handleInternalLink);
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+      document.removeEventListener("click", handleInternalLink);
+    };
+  }, [currentPage]);
   useEffect(() => {
     const menus = document.querySelectorAll<HTMLDetailsElement>(
       "[data-more-menu], [data-mobile-menu], [data-profile-menu]",
@@ -522,6 +596,14 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
 
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100">
+      {navigationProgress !== "idle" && (
+        <div
+          aria-hidden="true"
+          className={`navigation-progress${
+            navigationProgress === "complete" ? " navigation-progress-complete" : ""
+          }`}
+        />
+      )}
       <header className="border-b border-slate-800 bg-slate-900/70">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:gap-4 sm:px-6 sm:py-4">
           <a href="/" className="flex shrink-0 items-center gap-3">

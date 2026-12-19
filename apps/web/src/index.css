@@ -1,1 +1,53 @@
 @import "tailwindcss";
+
+.navigation-progress {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 9999;
+  width: 88%;
+  height: 3px;
+  background: #22c55e;
+  box-shadow: 0 0 10px rgb(34 197 94 / 35%);
+  pointer-events: none;
+  transform-origin: left center;
+  animation: shipsafe-navigation-trickle 8s cubic-bezier(0.1, 0.7, 0.3, 1) both;
+}
+
+.navigation-progress-complete {
+  width: 100%;
+  opacity: 0;
+  animation: none;
+  transition:
+    width 180ms ease-out,
+    opacity 180ms ease-out 120ms;
+}
+
+@keyframes shipsafe-navigation-trickle {
+  0% {
+    width: 0;
+    opacity: 0;
+  }
+  8% {
+    width: 24%;
+    opacity: 1;
+  }
+  35% {
+    width: 55%;
+  }
+  70% {
+    width: 76%;
+  }
+  100% {
+    width: 88%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navigation-progress {
+    animation-duration: 1ms;
+  }
+
+  .navigation-progress-complete {
+    transition-duration: 1ms;
+  }
+}
