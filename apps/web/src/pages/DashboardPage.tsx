@@ -103,7 +103,13 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   type DashboardView = "repositories" | "release" | "history";
   const [currentPage, setCurrentPage] = useState<DashboardView>(() => {
     const hashView = window.location.hash.replace(/^#\/?/, "");
-    if (hashView === "release" || hashView === "history" || hashView === "repositories") return hashView;
+    if (
+      hashView === "release" ||
+      hashView === "history" ||
+      hashView === "repositories"
+    ) {
+      return hashView;
+    }
     return window.localStorage.getItem(activeRepositoryStorageKey) ? "release" : "repositories";
   });
   function navigateTo(nextPage: DashboardView) {
@@ -117,12 +123,14 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   useEffect(() => {
     const handlePopState = () => {
       const hashView = window.location.hash.replace(/^#\/?/, "");
-      if (hashView === "release" || hashView === "history" || hashView === "repositories") {
+      if (
+        hashView === "release" ||
+        hashView === "history" ||
+        hashView === "repositories"
+      ) {
         setCurrentPage(hashView);
       } else {
-        setCurrentPage(
-          window.localStorage.getItem(activeRepositoryStorageKey) ? "release" : "repositories",
-        );
+        setCurrentPage("repositories");
       }
     };
     window.addEventListener("popstate", handlePopState);
@@ -853,7 +861,11 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
           </section>
         )}
 
-        {currentPage === "release" && selectedRepository && analysis && versionProposal && versionTag && (
+        {currentPage === "release" &&
+          selectedRepository &&
+          analysis &&
+          versionProposal &&
+          versionTag && (
           <section id="guided-release-review" className="scroll-mt-6">
             <GuidedReleaseReview
               key={`${selectedRepository.githubRepoId}:${analysis.latestCommitSha}:${versionTag}:${analysisRevision}`}
@@ -903,105 +915,105 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
         )}
 
         {currentPage === "repositories" && (
-        <section className="rounded-2xl border border-slate-800 bg-slate-900/50 p-6">
-          <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-            <div>
-              <h2 className="text-lg font-semibold">GitHub repositories</h2>
-              <p className="mt-1 text-sm text-slate-500">Select the repository you want to use.</p>
+          <section className="rounded-2xl border border-slate-800 bg-slate-900/50 p-6">
+            <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+              <div>
+                <h2 className="text-lg font-semibold">GitHub repositories</h2>
+                <p className="mt-1 text-sm text-slate-500">Select the repository you want to use.</p>
+              </div>
+
+              <label className="w-full sm:max-w-xs">
+                <span className="sr-only">Search repositories</span>
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="Search repositories..."
+                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm text-slate-100 outline-none placeholder:text-slate-600 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
+                />
+              </label>
             </div>
 
-            <label className="w-full sm:max-w-xs">
-              <span className="sr-only">Search repositories</span>
-              <input
-                type="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search repositories..."
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm text-slate-100 outline-none placeholder:text-slate-600 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
-              />
-            </label>
-          </div>
-
-          {error && (
-            <div
-              role="alert"
-              className="mb-5 flex flex-col gap-3 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <span>{error}</span>
-              {githubReconnectRequired ? (
-                <a
-                  href="/auth/github"
-                  className="font-medium text-red-100 underline underline-offset-4"
-                >
-                  Reconnect GitHub
-                </a>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setRepositoryRetryKey((value) => value + 1)}
-                  className="font-medium text-red-100 underline underline-offset-4"
-                >
-                  Try again
-                </button>
-              )}
-            </div>
-          )}
-
-          {loading ? (
-            <div className="py-16 text-center" role="status">
-              <div className="mx-auto h-7 w-7 animate-spin rounded-full border-2 border-slate-700 border-t-cyan-400" />
-              <p className="mt-4 text-sm text-slate-400">Loading your repositories...</p>
-            </div>
-          ) : error ? null : repositories.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-slate-800 px-6 py-14 text-center">
-              <div className="text-3xl text-slate-600">⌕</div>
-              <h3 className="mt-3 font-semibold">
-                {query ? "No matching repositories" : "No repositories found"}
-              </h3>
-              <p className="mt-2 text-sm text-slate-500">
-                {query
-                  ? "Try another search term."
-                  : "No repositories are available for this GitHub account."}
-              </p>
-            </div>
-          ) : (
-            <div className="divide-y divide-slate-800">
-              {repositories.map((repository) => (
-                <div
-                  key={repository.githubRepoId}
-                  className="flex flex-col gap-4 py-5 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="truncate font-semibold">{repository.fullName}</h3>
-                      {repository.selected && (
-                        <span className="rounded-full border border-cyan-400/20 bg-cyan-400/10 px-2 py-0.5 text-xs font-medium text-cyan-300">
-                          Selected
-                        </span>
-                      )}
-                    </div>
-                    <p className="mt-1 text-sm text-slate-500">
-                      Default branch: {repository.defaultBranch}
-                    </p>
-                  </div>
-
+            {error && (
+              <div
+                role="alert"
+                className="mb-5 flex flex-col gap-3 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <span>{error}</span>
+                {githubReconnectRequired ? (
+                  <a
+                    href="/auth/github"
+                    className="font-medium text-red-100 underline underline-offset-4"
+                  >
+                    Reconnect GitHub
+                  </a>
+                ) : (
                   <button
                     type="button"
-                    onClick={() => void handleSelect(repository)}
-                    disabled={repository.selected || selectingId !== null || releasePublishing}
-                    className="shrink-0 rounded-lg border border-cyan-400/30 px-4 py-2 text-sm font-medium text-cyan-300 transition hover:bg-cyan-400/10 disabled:cursor-not-allowed disabled:opacity-50"
+                    onClick={() => setRepositoryRetryKey((value) => value + 1)}
+                    className="font-medium text-red-100 underline underline-offset-4"
                   >
-                    {selectingId === repository.githubRepoId
-                      ? "Selecting..."
-                      : repository.selected
-                        ? "Currently selected"
-                        : "Select repository"}
+                    Try again
                   </button>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
+                )}
+              </div>
+            )}
+
+            {loading ? (
+              <div className="py-16 text-center" role="status">
+                <div className="mx-auto h-7 w-7 animate-spin rounded-full border-2 border-slate-700 border-t-cyan-400" />
+                <p className="mt-4 text-sm text-slate-400">Loading your repositories...</p>
+              </div>
+            ) : error ? null : repositories.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-slate-800 px-6 py-14 text-center">
+                <div className="text-3xl text-slate-600">⌕</div>
+                <h3 className="mt-3 font-semibold">
+                  {query ? "No matching repositories" : "No repositories found"}
+                </h3>
+                <p className="mt-2 text-sm text-slate-500">
+                  {query
+                    ? "Try another search term."
+                    : "No repositories are available for this GitHub account."}
+                </p>
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-800">
+                {repositories.map((repository) => (
+                  <div
+                    key={repository.githubRepoId}
+                    className="flex flex-col gap-4 py-5 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="truncate font-semibold">{repository.fullName}</h3>
+                        {repository.selected && (
+                          <span className="rounded-full border border-cyan-400/20 bg-cyan-400/10 px-2 py-0.5 text-xs font-medium text-cyan-300">
+                            Selected
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-1 text-sm text-slate-500">
+                        Default branch: {repository.defaultBranch}
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => void handleSelect(repository)}
+                      disabled={repository.selected || selectingId !== null || releasePublishing}
+                      className="shrink-0 rounded-lg border border-cyan-400/30 px-4 py-2 text-sm font-medium text-cyan-300 transition hover:bg-cyan-400/10 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {selectingId === repository.githubRepoId
+                        ? "Selecting..."
+                        : repository.selected
+                          ? "Currently selected"
+                          : "Select repository"}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
         )}
 
         {currentPage === "release" && !selectedRepository && (
