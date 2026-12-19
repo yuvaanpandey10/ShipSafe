@@ -1,6 +1,6 @@
 # ShipSafe operations runbook
 
-**Status:** Operational procedures for the currently implemented application. The M7.5 demo runs on Render's free web-service plan with a separate Neon demo database. Render service metrics are available, but alert rules and a notification destination have not been configured or tested. The operator could not find backup/restore controls in the current Neon dashboard; no provider-managed backup configuration or restore drill is verified. These are documented demo limitations, not completed operational controls.
+**Status:** Operational procedures for the currently implemented application. The M7.5 demo runs on Render's free web-service plan with a separate Neon demo database. Render workspace email delivery and failure-only service notifications are configured, and a separate temporary Render service's deliberate failed-build test produced a failure email confirmed by the operator. This verifies Render platform failure-email delivery only, not application-level or Neon database alerts. A manual Neon snapshot restore was also verified on a separate branch, including schema and migration-history checks. Scheduled backups, application/database alerts, and production-grade operational controls remain unverified.
 
 ## 1. Operational boundaries
 
@@ -103,7 +103,7 @@ Configure monitoring in the chosen hosting and database providers. At minimum, o
 - Release attempts that remain in `PUBLISHING` or `TAG_CREATED` longer than expected.
 - Backup age and restore-drill results.
 
-Alert thresholds and destinations must be chosen and tested in the hosting environment. ShipSafe does not ship configured thresholds or promise response times.
+For the current Render demo, the workspace notification destination is Email, the workspace default service preference is Only failure notifications, and the ShipSafe service setting is enabled (`notifyOnFail: notify`). On 2026-12-19, a separate temporary Render service (`shipsafe-alert-test`) was deliberately configured to fail its build; the operator confirmed receipt of Render's `build failed` email. The temporary service was suspended after the test. This verifies platform failure-email delivery, not application-level exception alerts, HTTP 5xx threshold alerts, or Neon database alerts. Configure and test those separately if the demo's risk or usage warrants it. ShipSafe does not ship configured application alert thresholds or promise response times.
 
 ### Safe log handling
 
@@ -136,9 +136,7 @@ Do not put the encryption key in the same storage location or access boundary as
 
 ### Current M7.5 demo limitation
 
-As of 2026-12-19, the operator checked the `shipsafe-demo` Neon project and its `production` branch but did not find backup/restore controls in the current dashboard. No provider-managed backup configuration or restore drill has been verified for this demo. Treat this as a known limitation of the zero-cost demo setup; do not infer that backups are enabled. Revisit a database plan with appropriate backup/restore capabilities if usage or data criticality grows and budget permits. Until then, keep demo data non-critical and do not claim production-grade recovery.
-
-The `pg_dump` and `pg_restore` commands below are manual operator procedures only. They are not scheduled backups, do not prove that a backup exists, and have not been validated as a restore path for the live demo. A restore drill remains outstanding.
+As of 2026-12-19, the operator created a manual Neon snapshot of `shipsafe-demo` `production` and used Neon's multi-step restore to create a separate `branch_from_snapshot_...` branch. Neon confirmed the existing `production` branch would remain unchanged. Read-only checks on the restored branch verified the expected five tables (`Release`, `Repository`, `Session`, `User`, `_prisma_migrations`), enum `ReleaseStatus`, four relations, and three Prisma migration records; an aggregate check returned 3 total, 3 successful, and 0 unfinished. This verifies a manual snapshot restore and schema/migration-history recovery into a separate branch. It does not verify every data record, application connectivity, automated/scheduled backups, or production-grade recovery objectives. Keep the restored test branch until evidence is recorded and cleanup is deliberately approved. The free-tier snapshot allowance and lack of a schedule remain limitations.
 
 ## 6. Restore procedure
 
@@ -174,7 +172,7 @@ Record:
 - Application verification results.
 - Any data loss relative to the recovery point.
 
-A restore is not complete merely because `pg_restore` exits successfully. Perform periodic restore drills and record their results.
+A restore is not complete merely because `pg_restore` exits successfully. Perform periodic restore drills and record their results. The Neon manual snapshot drill above is a verified provider-console restore test; the generic `pg_dump`/`pg_restore` procedure remains an additional manual recovery path, not a scheduled backup.
 
 ## 7. Encryption key and OAuth credential lifecycle
 
