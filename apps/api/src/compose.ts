@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import type { Express } from "express";
 import { createApp } from "./app.js";
 import type { Config } from "./config/env.js";
@@ -106,6 +107,11 @@ export function composeRuntime(config: Config): ApiRuntime {
     trustProxyHops: config.trustProxyHops,
     // Plain http://localhost cannot carry Secure cookies in every browser, so only production is Secure.
     secureCookies: config.nodeEnv === "production",
+    // server.js is emitted to apps/api/dist; this resolves to apps/web/dist.
+    webDistPath:
+      config.nodeEnv === "production"
+        ? fileURLToPath(new URL("../../web/dist/", import.meta.url))
+        : undefined,
     drainController,
   });
 
