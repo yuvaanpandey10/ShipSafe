@@ -130,9 +130,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   });
   function navigateTo(nextPage: DashboardView) {
     const nextUrl =
-      nextPage === "home"
-        ? window.location.pathname
-        : `${window.location.pathname}#/${nextPage}`;
+      nextPage === "home" ? window.location.pathname : `${window.location.pathname}#/${nextPage}`;
     window.history.pushState(null, "", nextUrl);
     setCurrentPage(nextPage);
   }
@@ -494,11 +492,13 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
               aria-label="Main navigation"
               className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-800 bg-slate-950/70 p-1"
             >
-              {([
-                ["home", "Home"],
-                ["contact", "Contact"],
-                ["repositories", "Repositories"],
-              ] as const).map(([page, label]) => (
+              {(
+                [
+                  ["home", "Home"],
+                  ["contact", "Contact"],
+                  ["repositories", "Repositories"],
+                ] as const
+              ).map(([page, label]) => (
                 <button
                   key={page}
                   type="button"
@@ -519,13 +519,15 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                   More <span aria-hidden="true">▾</span>
                 </summary>
                 <div className="absolute right-0 z-20 mt-2 min-w-52 rounded-xl border border-slate-700 bg-slate-900 p-2 shadow-xl">
-                  {([
-                    ["release", "Release workspace"],
-                    ["history", "Published history"],
-                    ["manage-history", "Manage history"],
-                    ["drafts", "Drafts"],
-                    ["archived", "Archived"],
-                  ] as const).map(([page, label]) => (
+                  {(
+                    [
+                      ["release", "Release workspace"],
+                      ["history", "Published history"],
+                      ["manage-history", "Manage history"],
+                      ["drafts", "Drafts"],
+                      ["archived", "Archived"],
+                    ] as const
+                  ).map(([page, label]) => (
                     <button
                       key={page}
                       type="button"
@@ -599,13 +601,13 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                   ? "Get help with ShipSafe, report a problem, or suggest an improvement."
                   : currentPage === "release"
                     ? "Analyze commits, prepare your version and changelog, then review every safeguard before publishing."
-                : currentPage === "history"
-                  ? "Browse published releases across your connected repositories."
-                  : currentPage === "manage-history"
-                    ? "Manage saved release records and safely remove eligible history."
-                    : currentPage === "drafts"
-                      ? "Review and resume saved release drafts."
-                      : "Browse archived published releases and restore them when needed."}
+                    : currentPage === "history"
+                      ? "Browse published releases across your connected repositories."
+                      : currentPage === "manage-history"
+                        ? "Manage saved release records and safely remove eligible history."
+                        : currentPage === "drafts"
+                          ? "Review and resume saved release drafts."
+                          : "Browse archived published releases and restore them when needed."}
           </p>
         </div>
 
@@ -674,7 +676,9 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
               >
                 <h2 className="font-semibold text-slate-100">{item.title}</h2>
                 <p className="mt-2 text-sm text-slate-400">{item.description}</p>
-                <span className="mt-5 inline-block text-sm font-medium text-cyan-300">Open page →</span>
+                <span className="mt-5 inline-block text-sm font-medium text-cyan-300">
+                  Open page →
+                </span>
               </button>
             ))}
           </section>
@@ -684,8 +688,8 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
           <section className="max-w-2xl rounded-2xl border border-slate-800 bg-slate-900/60 p-6">
             <h2 className="text-lg font-semibold">Need help?</h2>
             <p className="mt-2 text-sm leading-6 text-slate-400">
-              For support, bug reports, or feature requests, contact the ShipSafe project through its
-              GitHub repository.
+              For support, bug reports, or feature requests, contact the ShipSafe project through
+              its GitHub repository.
             </p>
             <a
               href="https://github.com/yuvaanpandey10/ShipSafe/issues"
