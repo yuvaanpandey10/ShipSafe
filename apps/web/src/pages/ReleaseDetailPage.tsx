@@ -19,11 +19,11 @@ export default function ReleaseDetailPage({ releaseId }: { releaseId: string }) 
 
   useEffect(() => {
     let active = true;
-    void Promise.all([api.getRelease(releaseId), api.getReleaseHistory({ limit: 100 })])
-      .then(([detail, history]) => {
+    void api.getRelease(releaseId)
+      .then((detail) => {
         if (!active) return;
         setRelease(detail);
-        setRepositoryName(history.releases.find((item) => item.id === releaseId)?.repositoryName ?? detail.githubRepoId);
+        setRepositoryName(detail.githubRepoId);
       })
       .catch((cause: unknown) => {
         if (active) setError(cause instanceof Error ? cause.message : "Could not load this release.");
