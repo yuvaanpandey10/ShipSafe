@@ -52,6 +52,15 @@ describe("same-origin web build", () => {
     expect(await response.text()).toContain("ShipSafe demo");
   });
 
+  it("allows trusted GitHub avatar images in the content security policy", async () => {
+    const baseUrl = await startWithWebBuild();
+    const response = await fetch(baseUrl, { headers: { accept: "text/html" } });
+    const policy = response.headers.get("content-security-policy");
+
+    expect(policy).toContain("img-src");
+    expect(policy).toContain("https://avatars.githubusercontent.com");
+  });
+
   it("serves existing static assets without using the SPA fallback", async () => {
     const baseUrl = await startWithWebBuild();
     const response = await fetch(`${baseUrl}/assets/app.js`);
