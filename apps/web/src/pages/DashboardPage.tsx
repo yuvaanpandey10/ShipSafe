@@ -107,16 +107,23 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
     return window.localStorage.getItem(activeRepositoryStorageKey) ? "release" : "repositories";
   });
   function navigateTo(nextPage: DashboardView) {
-    const nextUrl = nextPage === "repositories" ? window.location.pathname : `${window.location.pathname}#/${nextPage}`;
+    const nextUrl =
+      nextPage === "repositories"
+        ? window.location.pathname
+        : `${window.location.pathname}#/${nextPage}`;
     window.history.pushState(null, "", nextUrl);
     setCurrentPage(nextPage);
-    window.scrollTo(0, 0);
   }
   useEffect(() => {
     const handlePopState = () => {
       const hashView = window.location.hash.replace(/^#\/?/, "");
-      if (hashView === "release" || hashView === "history" || hashView === "repositories") setCurrentPage(hashView);
-      else setCurrentPage(window.localStorage.getItem(activeRepositoryStorageKey) ? "release" : "repositories");
+      if (hashView === "release" || hashView === "history" || hashView === "repositories") {
+        setCurrentPage(hashView);
+      } else {
+        setCurrentPage(
+          window.localStorage.getItem(activeRepositoryStorageKey) ? "release" : "repositories",
+        );
+      }
     };
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
@@ -463,15 +470,27 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
           </a>
 
           <div className="flex items-center gap-4">
-            <nav aria-label="Main navigation" className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-800 bg-slate-950/70 p-1">
+            <nav
+              aria-label="Main navigation"
+              className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-800 bg-slate-950/70 p-1"
+            >
               {([
                 ["repositories", "Repositories"],
                 ["release", "Release workspace"],
                 ["history", "Release history"],
               ] as const).map(([page, label]) => (
-                <button key={page} type="button" onClick={() => navigateTo(page)} aria-current={currentPage === page ? "page" : undefined}
-                  className={"rounded-lg px-3 py-2 text-sm font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400 " +
-                    (currentPage === page ? "bg-cyan-400/10 text-cyan-300" : "text-slate-400 hover:bg-slate-800 hover:text-slate-100")}>
+                <button
+                  key={page}
+                  type="button"
+                  onClick={() => navigateTo(page)}
+                  aria-current={currentPage === page ? "page" : undefined}
+                  className={
+                    "rounded-lg px-3 py-2 text-sm font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400 " +
+                    (currentPage === page
+                      ? "bg-cyan-400/10 text-cyan-300"
+                      : "text-slate-400 hover:bg-slate-800 hover:text-slate-100")
+                  }
+                >
                   {label}
                 </button>
               ))}
@@ -499,9 +518,15 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
 
       <div className="mx-auto max-w-6xl px-6 py-12">
         <div className="mb-10">
-          <p className="text-sm font-medium uppercase tracking-wider text-cyan-400">YOUR WORKSPACE</p>
+          <p className="text-sm font-medium uppercase tracking-wider text-cyan-400">
+            YOUR WORKSPACE
+          </p>
           <h1 className="mt-2 text-3xl font-bold tracking-tight">
-            {currentPage === "repositories" ? "Your repositories" : currentPage === "release" ? "Release workspace" : "Release history"}
+            {currentPage === "repositories"
+              ? "Your repositories"
+              : currentPage === "release"
+                ? "Release workspace"
+                : "Release history"}
           </h1>
           <p className="mt-3 max-w-2xl text-slate-400">
             {currentPage === "repositories"
@@ -982,8 +1007,14 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
         {currentPage === "release" && !selectedRepository && (
           <section className="rounded-2xl border border-slate-800 bg-slate-900/50 p-8 text-center">
             <h2 className="text-lg font-semibold">Choose a repository to get started</h2>
-            <p className="mt-2 text-sm text-slate-400">Select a GitHub repository before analyzing commits or preparing a release.</p>
-            <button type="button" onClick={() => navigateTo("repositories")} className="mt-5 rounded-lg bg-cyan-500 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:bg-cyan-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400">
+            <p className="mt-2 text-sm text-slate-400">
+              Select a GitHub repository before analyzing commits or preparing a release.
+            </p>
+            <button
+              type="button"
+              onClick={() => navigateTo("repositories")}
+              className="mt-5 rounded-lg bg-cyan-500 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:bg-cyan-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400"
+            >
               Browse repositories
             </button>
           </section>
