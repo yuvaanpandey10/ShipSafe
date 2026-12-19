@@ -100,8 +100,16 @@ export function createApp(deps: AppDeps): Express {
     // API and missing asset requests continue to the normal 404 handler.
     app.get(
       [
-        "/", "/home", "/contact", "/repositories", "/release", "/history",
-        "/manage-history", "/drafts", "/archived", "/releases/:releaseId",
+        "/",
+        "/home",
+        "/contact",
+        "/repositories",
+        "/release",
+        "/history",
+        "/manage-history",
+        "/drafts",
+        "/archived",
+        "/releases/:releaseId",
       ],
       (_req, res, next) => {
         res.sendFile("index.html", { root: deps.webDistPath }, (error) => {
