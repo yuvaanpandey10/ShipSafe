@@ -141,7 +141,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   }, []);
   useEffect(() => {
     const menus = document.querySelectorAll<HTMLDetailsElement>(
-      "[data-more-menu], [data-mobile-menu]",
+      "[data-more-menu], [data-mobile-menu], [data-profile-menu]",
     );
     const closeOpenMenus = (event: PointerEvent) => {
       menus.forEach((menu) => {
@@ -636,23 +636,53 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                 ))}
               </nav>
             </details>
-            <div className="hidden text-right sm:block">
-              <p className="text-sm font-medium">{user.username}</p>
-              <p className="text-xs text-slate-500">ShipSafe session active</p>
-            </div>
-            <img
-              src={user.avatarUrl}
-              alt={`${user.username}'s GitHub avatar`}
-              className="h-9 w-9 rounded-full border border-slate-700 bg-slate-800"
-            />
-            <button
-              type="button"
-              onClick={handleLogout}
-              disabled={loggingOut || releasePublishing}
-              className="rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 transition hover:border-slate-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {loggingOut ? "Signing out..." : "Sign out"}
-            </button>
+            <details className="relative" data-profile-menu>
+              <summary
+                aria-label="Open account menu"
+                title="Account menu"
+                className="flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-full border border-slate-700 bg-slate-800 text-sm font-semibold text-slate-100 transition hover:border-cyan-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400 [&::-webkit-details-marker]:hidden"
+              >
+                <span aria-hidden="true">{user.username.slice(0, 1).toUpperCase()}</span>
+                <img
+                  src={user.avatarUrl}
+                  alt=""
+                  referrerPolicy="no-referrer"
+                  onError={(event) => {
+                    event.currentTarget.style.display = "none";
+                  }}
+                  className="absolute h-10 w-10 rounded-full border border-slate-700 bg-slate-800 object-cover"
+                />
+              </summary>
+              <div className="absolute right-0 z-40 mt-3 w-64 rounded-xl border border-slate-700 bg-slate-900 p-2 shadow-xl">
+                <div className="border-b border-slate-800 px-3 py-3">
+                  <p className="truncate text-sm font-semibold text-slate-100">{user.username}</p>
+                  <p className="mt-1 text-xs text-slate-400">ShipSafe account</p>
+                </div>
+                <a
+                  href={`https://github.com/${encodeURIComponent(user.username)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-2 block rounded-lg px-3 py-2 text-sm text-slate-300 transition hover:bg-slate-800 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400"
+                >
+                  View GitHub profile
+                </a>
+                <a
+                  href={dashboardRoutes.repositories}
+                  className="block rounded-lg px-3 py-2 text-sm text-slate-300 transition hover:bg-slate-800 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400"
+                >
+                  My repositories
+                </a>
+                <div className="my-2 border-t border-slate-800" />
+                <button
+                  type="button"
+                  onClick={() => void handleLogout()}
+                  disabled={loggingOut || releasePublishing}
+                  className="block w-full rounded-lg px-3 py-2 text-left text-sm text-rose-300 transition hover:bg-rose-500/10 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {loggingOut ? "Signing out..." : "Sign out"}
+                </button>
+              </div>
+            </details>
           </div>
         </div>
       </header>
