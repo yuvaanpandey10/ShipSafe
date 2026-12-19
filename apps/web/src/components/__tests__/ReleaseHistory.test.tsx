@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../../api/client";
 import ReleaseHistory from "../ReleaseHistory";
@@ -62,25 +62,6 @@ describe("ReleaseHistory", () => {
     publishedAt: null,
     archivedAt: null,
     githubReleaseUrl: null,
-    failureStage: null,
-    failureCode: null,
-  };
-
-  const draftDetail = {
-    id: "draft-1",
-    githubRepoId: "123",
-    status: "REVIEW" as const,
-    releaseBranch: "main",
-    targetCommitSha: "a".repeat(40),
-    version: "1.2.3",
-    tag: "v1.2.3",
-    changelog: "## Changes",
-    readinessSnapshot: {},
-    createdAt: "2026-12-16T00:00:00.000Z",
-    updatedAt: "2026-12-16T00:00:00.000Z",
-    confirmedAt: null,
-    tagCreatedAt: null,
-    publishedAt: null,
     failureStage: null,
     failureCode: null,
   };
@@ -226,44 +207,17 @@ describe("ReleaseHistory", () => {
     expect(api.clearEligibleReleaseHistory).toHaveBeenCalledOnce();
     expect(await screen.findByText("No active releases")).toBeInTheDocument();
   });
-  it("hands a resumed saved review to the dashboard and closes its history detail", async () => {
-    const onResumeReview = vi.fn();
-    const analysis = {
-      repository: { githubRepoId: "123", fullName: "octocat/example", defaultBranch: "main" },
-      latestReleaseTag: null,
-      latestCommitSha: "a".repeat(40),
-      commits: [],
-      summary: {
-        total: 0,
-        conventional: 0,
-        nonConventional: 0,
-        compliancePercent: 100,
-        breaking: 0,
-      },
-      truncated: false,
-      totalAvailable: 0,
-    };
+  it("opens saved release details as a dedicated page link", async () => {
     vi.mocked(api.getReleaseHistory).mockResolvedValue({
       releases: [draftItem],
       hasMore: false,
       nextCursor: null,
     });
-    vi.mocked(api.getRelease).mockResolvedValue(draftDetail);
-    vi.mocked(api.getCommitAnalysis).mockResolvedValue(analysis);
 
-    render(<ReleaseHistory view="drafts" onResumeReview={onResumeReview} />);
+    render(<ReleaseHistory view="drafts" />);
 
-    const releaseButton = await screen.findByRole("button", { name: /octocat\/example/ });
-    expect(releaseButton).not.toBeNull();
-    fireEvent.click(releaseButton!);
-    fireEvent.click(await screen.findByRole("button", { name: "Resume review" }));
-
-    await waitFor(() => {
-      expect(onResumeReview).toHaveBeenCalledWith({ release: draftDetail, analysis });
-    });
-    expect(
-      await screen.findByText("Select a release to inspect its saved details."),
-    ).toBeInTheDocument();
+    const releaseLink = await screen.findByRole("link", { name: /octocat\/example/ });
+    expect(releaseLink).toHaveAttribute("href", `/releases/${draftItem.id}`);
   });
 
   it("announces a load failure accessibly", async () => {

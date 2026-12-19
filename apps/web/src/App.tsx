@@ -2,6 +2,7 @@
 import { ApiError, api, type User } from "./api/client";
 import DashboardPage from "./pages/DashboardPage";
 import SignInPage from "./pages/SignInPage";
+import ReleaseDetailPage from "./pages/ReleaseDetailPage";
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -68,6 +69,12 @@ export default function App() {
   if (!user) {
     const signInError = new URLSearchParams(window.location.search).get("error");
     return <SignInPage error={signInError} />;
+  }
+
+  const releaseMatch = window.location.pathname.match(/^\/releases\/([^/]+)\/?$/);
+  const releaseId = releaseMatch?.[1];
+  if (releaseId) {
+    return <ReleaseDetailPage releaseId={decodeURIComponent(releaseId)} />;
   }
 
   return <DashboardPage user={user} onLogout={handleLogout} />;
