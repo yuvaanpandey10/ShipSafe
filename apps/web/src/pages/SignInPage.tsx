@@ -5,14 +5,16 @@ interface SignInPageProps {
 const errorMessages: Record<string, string> = {
   access_denied: "GitHub sign-in was cancelled. You can try again.",
   invalid_request: "The sign-in request was invalid. Please try again.",
-  invalid_state: "The sign-in session expired or could not be verified. Please try again.",
+  invalid_state:
+    "The sign-in session expired or could not be verified. Please try again.",
   github_unavailable: "GitHub is temporarily unavailable. Please try again.",
   server_error: "Something went wrong while signing you in. Please try again.",
 };
 
 export default function SignInPage({ error }: SignInPageProps) {
   const message = error
-    ? (errorMessages[error] ?? "Sign-in could not be completed. Please try again.")
+    ? (errorMessages[error] ??
+      "Sign-in could not be completed. Please try again.")
     : null;
 
   return (
@@ -55,10 +57,12 @@ export default function SignInPage({ error }: SignInPageProps) {
               </p>
               <div className="mt-8 flex flex-wrap gap-x-6 gap-y-3 text-sm text-slate-200/90">
                 <span className="flex items-center gap-2">
-                  <span className="text-cyan-300">✓</span> Clear release checks
+                  <span className="text-cyan-300">✓</span>
+                  Clear release checks
                 </span>
                 <span className="flex items-center gap-2">
-                  <span className="text-cyan-300">✓</span> You approve every publish
+                  <span className="text-cyan-300">✓</span>
+                  You approve every publish
                 </span>
               </div>
             </div>
