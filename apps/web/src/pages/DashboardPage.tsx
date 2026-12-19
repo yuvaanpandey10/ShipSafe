@@ -140,24 +140,29 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
   useEffect(() => {
-    const closeMoreMenu = (event: PointerEvent) => {
-      const menu = document.querySelector<HTMLDetailsElement>("[data-more-menu]");
-      if (menu?.open && event.target instanceof Node && !menu.contains(event.target)) {
-        menu.open = false;
-      }
+    const menus = document.querySelectorAll<HTMLDetailsElement>(
+      "[data-more-menu], [data-mobile-menu]",
+    );
+    const closeOpenMenus = (event: PointerEvent) => {
+      menus.forEach((menu) => {
+        if (menu.open && event.target instanceof Node && !menu.contains(event.target)) {
+          menu.open = false;
+        }
+      });
     };
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      const menu = document.querySelector<HTMLDetailsElement>("[data-more-menu]");
-      if (menu?.open) {
-        menu.open = false;
-        menu.querySelector("summary")?.focus();
-      }
+      menus.forEach((menu) => {
+        if (menu.open) {
+          menu.open = false;
+          menu.querySelector("summary")?.focus();
+        }
+      });
     };
-    document.addEventListener("pointerdown", closeMoreMenu);
+    document.addEventListener("pointerdown", closeOpenMenus);
     document.addEventListener("keydown", closeOnEscape);
     return () => {
-      document.removeEventListener("pointerdown", closeMoreMenu);
+      document.removeEventListener("pointerdown", closeOpenMenus);
       document.removeEventListener("keydown", closeOnEscape);
     };
   }, []);
@@ -518,74 +523,119 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100">
       <header className="border-b border-slate-800 bg-slate-900/70">
-        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-6 sm:py-4">
-          <a href="/" className="flex items-center gap-3">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:gap-4 sm:px-6 sm:py-4">
+          <a href="/" className="flex shrink-0 items-center gap-3">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-cyan-400/10 font-bold text-cyan-300">
               S
             </span>
             <span className="text-lg font-bold tracking-tight">ShipSafe</span>
           </a>
 
-          <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center sm:gap-4">
-            <nav
-              aria-label="Main navigation"
-              className="flex w-full flex-wrap items-center justify-center gap-1 rounded-xl border border-slate-800 bg-slate-950/70 p-1 sm:w-auto"
-            >
-              {(
-                [
-                  ["home", "Home"],
-                  ["contact", "Contact"],
-                  ["repositories", "Repositories"],
-                ] as const
-              ).map(([page, label]) => (
-                <a
-                  key={page}
-                  href={dashboardRoutes[page]}
-                  aria-current={currentPage === page ? "page" : undefined}
-                  className={
-                    "rounded-lg px-2 py-2 text-xs font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400 sm:px-3 sm:text-sm " +
-                    (currentPage === page
-                      ? "bg-cyan-400/10 text-cyan-300"
-                      : "text-slate-400 hover:bg-slate-800 hover:text-slate-100")
-                  }
-                >
-                  {label}
-                </a>
-              ))}
-              <details className="group relative" data-more-menu>
-                <summary className="cursor-pointer list-none rounded-lg px-2 py-2 text-xs font-medium text-slate-300 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400 sm:px-3 sm:text-sm [&::-webkit-details-marker]:hidden">
-                  More <span aria-hidden="true">▾</span>
-                </summary>
-                <div className="absolute right-0 z-20 mt-2 min-w-52 rounded-xl border border-slate-700 bg-slate-900 p-2 shadow-xl">
-                  {(
-                    [
-                      ["release", "Release workspace"],
-                      ["history", "Published history"],
-                      ["manage-history", "Manage history"],
-                      ["drafts", "Drafts"],
-                      ["archived", "Archived"],
-                    ] as const
-                  ).map(([page, label]) => (
-                    <a
-                      key={page}
-                      href={dashboardRoutes[page]}
-                      onClick={(event) => {
-                        event.currentTarget.closest("details")?.removeAttribute("open");
-                      }}
-                      aria-current={currentPage === page ? "page" : undefined}
-                      className={
-                        "block w-full rounded-lg px-3 py-2 text-left text-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400 " +
-                        (currentPage === page
-                          ? "bg-cyan-400/10 text-cyan-300"
-                          : "text-slate-300 hover:bg-slate-800 hover:text-white")
-                      }
-                    >
-                      {label}
-                    </a>
-                  ))}
-                </div>
-              </details>
-            </nav>
+          <nav
+            aria-label="Main navigation"
+            className="hidden w-auto flex-wrap items-center justify-center gap-1 rounded-xl border border-slate-800 bg-slate-950/70 p-1 sm:flex"
+          >
+            {(
+              [
+                ["home", "Home"],
+                ["contact", "Contact"],
+                ["repositories", "Repositories"],
+              ] as const
+            ).map(([page, label]) => (
+              <a
+                key={page}
+                href={dashboardRoutes[page]}
+                aria-current={currentPage === page ? "page" : undefined}
+                className={
+                  "rounded-lg px-3 py-2 text-sm font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400 " +
+                  (currentPage === page
+                    ? "bg-cyan-400/10 text-cyan-300"
+                    : "text-slate-400 hover:bg-slate-800 hover:text-slate-100")
+                }
+              >
+                {label}
+              </a>
+            ))}
+            <details className="group relative" data-more-menu>
+              <summary className="cursor-pointer list-none rounded-lg px-3 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400 [&::-webkit-details-marker]:hidden">
+                More <span aria-hidden="true">▾</span>
+              </summary>
+              <div className="absolute right-0 z-20 mt-2 min-w-52 rounded-xl border border-slate-700 bg-slate-900 p-2 shadow-xl">
+                {(
+                  [
+                    ["release", "Release workspace"],
+                    ["history", "Published history"],
+                    ["manage-history", "Manage history"],
+                    ["drafts", "Drafts"],
+                    ["archived", "Archived"],
+                  ] as const
+                ).map(([page, label]) => (
+                  <a
+                    key={page}
+                    href={dashboardRoutes[page]}
+                    onClick={(event) => {
+                      event.currentTarget.closest("details")?.removeAttribute("open");
+                    }}
+                    aria-current={currentPage === page ? "page" : undefined}
+                    className={
+                      "block w-full rounded-lg px-3 py-2 text-left text-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400 " +
+                      (currentPage === page
+                        ? "bg-cyan-400/10 text-cyan-300"
+                        : "text-slate-300 hover:bg-slate-800 hover:text-white")
+                    }
+                  >
+                    {label}
+                  </a>
+                ))}
+              </div>
+            </details>
+          </nav>
+
+          <div className="flex shrink-0 items-center gap-3">
+            <details className="relative sm:hidden" data-mobile-menu>
+              <summary
+                aria-label="Open navigation menu"
+                className="flex h-10 w-10 cursor-pointer list-none flex-col items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950/70 text-slate-200 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400 [&::-webkit-details-marker]:hidden"
+              >
+                <span className="h-0.5 w-5 rounded-full bg-current" />
+                <span className="h-0.5 w-5 rounded-full bg-current" />
+                <span className="h-0.5 w-5 rounded-full bg-current" />
+              </summary>
+              <nav
+                aria-label="Mobile navigation"
+                className="absolute right-0 z-30 mt-3 flex min-w-56 flex-col rounded-xl border border-slate-700 bg-slate-900 p-2 shadow-xl"
+              >
+                {(
+                  [
+                    ["home", "Home"],
+                    ["contact", "Contact"],
+                    ["repositories", "Repositories"],
+                    ["release", "Release workspace"],
+                    ["history", "Published history"],
+                    ["manage-history", "Manage history"],
+                    ["drafts", "Drafts"],
+                    ["archived", "Archived"],
+                  ] as const
+                ).map(([page, label]) => (
+                  <a
+                    key={page}
+                    href={dashboardRoutes[page]}
+                    onClick={(event) => {
+                      event.currentTarget.closest("details")?.removeAttribute("open");
+                    }}
+                    aria-current={currentPage === page ? "page" : undefined}
+                    className={
+                      "block rounded-lg px-3 py-2.5 text-sm font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400 " +
+                      (currentPage === page
+                        ? "bg-cyan-400/10 text-cyan-300"
+                        : "text-slate-300 hover:bg-slate-800 hover:text-white")
+                    }
+                  >
+                    {label}
+                  </a>
+                ))}
+              </nav>
+            </details>
             <div className="hidden text-right sm:block">
               <p className="text-sm font-medium">{user.username}</p>
               <p className="text-xs text-slate-500">ShipSafe session active</p>
