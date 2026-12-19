@@ -119,7 +119,6 @@ describe("ReleaseHistory", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Clear eligible history" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Delete all drafts" })).toBeInTheDocument();
-
   });
 
   it("deletes one draft only after confirmation", async () => {
