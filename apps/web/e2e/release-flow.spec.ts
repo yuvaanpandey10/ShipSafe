@@ -215,6 +215,7 @@ test(
     await expect(page.getByRole("heading", { level: 1, name: "Drafts" })).toBeVisible();
   },
 );
+
 test(
   "announces repository loading failure without exposing internal details",
   async ({ page }) => {
@@ -225,6 +226,7 @@ test(
     await expect(page.getByRole("heading", { name: "Your repositories" })).toBeVisible();
   },
 );
+
 test(
   "analyzes the selected repository and displays a version proposal",
   async ({ page }) => {
@@ -234,7 +236,9 @@ test(
     await page.getByRole("button", { name: "Select repository" }).click();
     await page.getByRole("button", { name: "Analyze commits" }).click();
 
-    await expect(page.getByRole("link", { name: "feat: add secure release checks" })).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "feat: add secure release checks" }),
+    ).toBeVisible();
 
     await expect(page.getByText("Suggested version")).toBeVisible();
     await expect(page.getByText("0.2.0", { exact: true })).toBeVisible();
