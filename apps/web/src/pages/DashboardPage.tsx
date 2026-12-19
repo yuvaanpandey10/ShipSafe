@@ -647,7 +647,9 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                         key={page}
                         href={dashboardRoutes[page]}
                         onClick={(event) => {
-                          event.currentTarget.closest("[data-mobile-menu]")?.removeAttribute("open");
+                          event.currentTarget
+                            .closest("[data-mobile-menu]")
+                            ?.removeAttribute("open");
                         }}
                         aria-current={currentPage === page ? "page" : undefined}
                         className={
