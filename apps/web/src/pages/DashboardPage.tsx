@@ -1225,7 +1225,6 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
           <ReleaseHistory
             view={currentPage as ReleaseHistoryView}
             refreshKey={historyRefreshKey}
-            onResumeReview={handleResumeReview}
           />
         )}
       </div>
