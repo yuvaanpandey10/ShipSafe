@@ -518,7 +518,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100">
       <header className="border-b border-slate-800 bg-slate-900/70">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-4">
+        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-6 sm:py-4">
           <a href="/" className="flex items-center gap-3">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-cyan-400/10 font-bold text-cyan-300">
               S
@@ -526,10 +526,10 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
             <span className="text-lg font-bold tracking-tight">ShipSafe</span>
           </a>
 
-          <div className="flex items-center gap-4">
+          <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center sm:gap-4">
             <nav
               aria-label="Main navigation"
-              className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-800 bg-slate-950/70 p-1"
+              className="flex w-full flex-wrap items-center justify-center gap-1 rounded-xl border border-slate-800 bg-slate-950/70 p-1 sm:w-auto"
             >
               {(
                 [
@@ -543,7 +543,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                   href={dashboardRoutes[page]}
                   aria-current={currentPage === page ? "page" : undefined}
                   className={
-                    "rounded-lg px-3 py-2 text-sm font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400 " +
+                    "rounded-lg px-2 py-2 text-xs font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400 sm:px-3 sm:text-sm " +
                     (currentPage === page
                       ? "bg-cyan-400/10 text-cyan-300"
                       : "text-slate-400 hover:bg-slate-800 hover:text-slate-100")
@@ -553,7 +553,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                 </a>
               ))}
               <details className="group relative" data-more-menu>
-                <summary className="cursor-pointer list-none rounded-lg px-3 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400 [&::-webkit-details-marker]:hidden">
+                <summary className="cursor-pointer list-none rounded-lg px-2 py-2 text-xs font-medium text-slate-300 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400 sm:px-3 sm:text-sm [&::-webkit-details-marker]:hidden">
                   More <span aria-hidden="true">▾</span>
                 </summary>
                 <div className="absolute right-0 z-20 mt-2 min-w-52 rounded-xl border border-slate-700 bg-slate-900 p-2 shadow-xl">
@@ -607,7 +607,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
         </div>
       </header>
 
-      <div className="mx-auto max-w-6xl px-6 py-12">
+      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
         <div className="mb-10">
           <p className="text-sm font-medium uppercase tracking-wider text-cyan-400">
             YOUR WORKSPACE
@@ -708,13 +708,10 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
               <a
                 key={item.page}
                 href={dashboardRoutes[item.page]}
-                className="block rounded-2xl border border-slate-800 bg-slate-900/60 p-5 text-left transition hover:border-cyan-400/40 hover:bg-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400"
+                className="block rounded-2xl border border-slate-800 bg-slate-900/60 p-4 text-left transition hover:border-cyan-400/40 hover:bg-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400 sm:p-5"
               >
                 <h2 className="font-semibold text-slate-100">{item.title}</h2>
                 <p className="mt-2 text-sm text-slate-400">{item.description}</p>
-                <span className="mt-5 inline-block text-sm font-medium text-cyan-300">
-                  Open page →
-                </span>
               </a>
             ))}
           </section>
