@@ -384,7 +384,7 @@ export default function ReleaseHistory({
                       href={`/releases/${encodeURIComponent(item.id)}`}
                       className={
                         "w-full p-4 text-left transition hover:bg-slate-800/70 focus-visible:outline " +
-                        "focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-cyan-400 " +
+                        "focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-cyan-400"
                       }
                     >
                       <span className="flex flex-wrap items-center justify-between gap-2">
