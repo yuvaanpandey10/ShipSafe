@@ -12,9 +12,18 @@ import ReleaseHistory, { type ReleaseHistoryView } from "../components/ReleaseHi
 import GuidedReleaseReview from "../components/GuidedReleaseReview";
 
 type DashboardView =
-  "repositories" | "release" | "history" | "manage-history" | "drafts" | "archived";
+  | "home"
+  | "contact"
+  | "repositories"
+  | "release"
+  | "history"
+  | "manage-history"
+  | "drafts"
+  | "archived";
 
 const dashboardViews: DashboardView[] = [
+  "home",
+  "contact",
   "repositories",
   "release",
   "history",
@@ -117,13 +126,11 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
     if (dashboardViews.includes(hashView as DashboardView)) {
       return hashView as DashboardView;
     }
-    return window.localStorage.getItem(activeRepositoryStorageKey) ? "release" : "repositories";
+    return "home";
   });
   function navigateTo(nextPage: DashboardView) {
     const nextUrl =
-      nextPage === "repositories"
-        ? window.location.pathname
-        : `${window.location.pathname}#/${nextPage}`;
+      nextPage === "home" ? window.location.pathname : `${window.location.pathname}#/${nextPage}`;
     window.history.pushState(null, "", nextUrl);
     setCurrentPage(nextPage);
   }
@@ -133,7 +140,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
       if (dashboardViews.includes(hashView as DashboardView)) {
         setCurrentPage(hashView as DashboardView);
       } else {
-        setCurrentPage("repositories");
+        setCurrentPage("home");
       }
     };
     window.addEventListener("popstate", handlePopState);
@@ -487,12 +494,9 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
             >
               {(
                 [
+                  ["home", "Home"],
+                  ["contact", "Contact"],
                   ["repositories", "Repositories"],
-                  ["release", "Release workspace"],
-                  ["history", "Published history"],
-                  ["manage-history", "Manage history"],
-                  ["drafts", "Drafts"],
-                  ["archived", "Archived"],
                 ] as const
               ).map(([page, label]) => (
                 <button
@@ -510,6 +514,40 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                   {label}
                 </button>
               ))}
+              <details className="group relative">
+                <summary className="cursor-pointer list-none rounded-lg px-3 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400 [&::-webkit-details-marker]:hidden">
+                  More <span aria-hidden="true">▾</span>
+                </summary>
+                <div className="absolute right-0 z-20 mt-2 min-w-52 rounded-xl border border-slate-700 bg-slate-900 p-2 shadow-xl">
+                  {(
+                    [
+                      ["release", "Release workspace"],
+                      ["history", "Published history"],
+                      ["manage-history", "Manage history"],
+                      ["drafts", "Drafts"],
+                      ["archived", "Archived"],
+                    ] as const
+                  ).map(([page, label]) => (
+                    <button
+                      key={page}
+                      type="button"
+                      onClick={(event) => {
+                        navigateTo(page);
+                        event.currentTarget.closest("details")?.removeAttribute("open");
+                      }}
+                      aria-current={currentPage === page ? "page" : undefined}
+                      className={
+                        "block w-full rounded-lg px-3 py-2 text-left text-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400 " +
+                        (currentPage === page
+                          ? "bg-cyan-400/10 text-cyan-300"
+                          : "text-slate-300 hover:bg-slate-800 hover:text-white")
+                      }
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </details>
             </nav>
             <div className="hidden text-right sm:block">
               <p className="text-sm font-medium">{user.username}</p>
@@ -538,30 +576,38 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
             YOUR WORKSPACE
           </p>
           <h1 className="mt-2 text-3xl font-bold tracking-tight">
-            {currentPage === "repositories"
-              ? "Your repositories"
-              : currentPage === "release"
-                ? "Release workspace"
-                : currentPage === "history"
-                  ? "Published history"
-                  : currentPage === "manage-history"
-                    ? "Manage history"
-                    : currentPage === "drafts"
-                      ? "Drafts"
-                      : "Archived"}
+            {currentPage === "home"
+              ? "Dashboard"
+              : currentPage === "contact"
+                ? "Contact ShipSafe"
+                : currentPage === "repositories"
+                  ? "Your repositories"
+                  : currentPage === "release"
+                    ? "Release workspace"
+                    : currentPage === "history"
+                      ? "Published history"
+                      : currentPage === "manage-history"
+                        ? "Manage history"
+                        : currentPage === "drafts"
+                          ? "Drafts"
+                          : "Archived"}
           </h1>
           <p className="mt-3 max-w-2xl text-slate-400">
             {currentPage === "repositories"
               ? "Choose a GitHub repository to work with. ShipSafe keeps you in control of every release."
-              : currentPage === "release"
-                ? "Analyze commits, prepare your version and changelog, then review every safeguard before publishing."
-                : currentPage === "history"
-                  ? "Browse published releases across your connected repositories."
-                  : currentPage === "manage-history"
-                    ? "Manage saved release records and safely remove eligible history."
-                    : currentPage === "drafts"
-                      ? "Review and resume saved release drafts."
-                      : "Browse archived published releases and restore them when needed."}
+              : currentPage === "home"
+                ? "Your release workspace at a glance. Choose where you want to continue."
+                : currentPage === "contact"
+                  ? "Get help with ShipSafe, report a problem, or suggest an improvement."
+                  : currentPage === "release"
+                    ? "Analyze commits, prepare your version and changelog, then review every safeguard before publishing."
+                    : currentPage === "history"
+                      ? "Browse published releases across your connected repositories."
+                      : currentPage === "manage-history"
+                        ? "Manage saved release records and safely remove eligible history."
+                        : currentPage === "drafts"
+                          ? "Review and resume saved release drafts."
+                          : "Browse archived published releases and restore them when needed."}
           </p>
         </div>
 
@@ -585,6 +631,74 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
             <p className="mt-2 text-sm text-slate-400">
               Choose a repository whenever you are ready for your next task.
             </p>
+          </section>
+        )}
+
+        {currentPage === "home" && (
+          <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {[
+              {
+                title: "Repositories",
+                description: "Browse and select a GitHub repository.",
+                page: "repositories" as const,
+              },
+              {
+                title: "Release workspace",
+                description: "Prepare and review a release safely.",
+                page: "release" as const,
+              },
+              {
+                title: "Published history",
+                description: "View your published releases.",
+                page: "history" as const,
+              },
+              {
+                title: "Manage history",
+                description: "Manage saved release records.",
+                page: "manage-history" as const,
+              },
+              {
+                title: "Drafts",
+                description: "Continue a saved release draft.",
+                page: "drafts" as const,
+              },
+              {
+                title: "Archived",
+                description: "View and restore archived releases.",
+                page: "archived" as const,
+              },
+            ].map((item) => (
+              <button
+                key={item.page}
+                type="button"
+                onClick={() => navigateTo(item.page)}
+                className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 text-left transition hover:border-cyan-400/40 hover:bg-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400"
+              >
+                <h2 className="font-semibold text-slate-100">{item.title}</h2>
+                <p className="mt-2 text-sm text-slate-400">{item.description}</p>
+                <span className="mt-5 inline-block text-sm font-medium text-cyan-300">
+                  Open page →
+                </span>
+              </button>
+            ))}
+          </section>
+        )}
+
+        {currentPage === "contact" && (
+          <section className="max-w-2xl rounded-2xl border border-slate-800 bg-slate-900/60 p-6">
+            <h2 className="text-lg font-semibold">Need help?</h2>
+            <p className="mt-2 text-sm leading-6 text-slate-400">
+              For support, bug reports, or feature requests, contact the ShipSafe project through
+              its GitHub repository.
+            </p>
+            <a
+              href="https://github.com/yuvaanpandey10/ShipSafe/issues"
+              target="_blank"
+              rel="noreferrer"
+              className="mt-5 inline-flex rounded-lg bg-cyan-500 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:bg-cyan-400"
+            >
+              Contact support on GitHub
+            </a>
           </section>
         )}
 
@@ -1073,6 +1187,20 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
           />
         )}
       </div>
+      <footer className="border-t border-slate-800 bg-slate-900/50">
+        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-6 py-6 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+          <span>© {new Date().getFullYear()} ShipSafe</span>
+          <span>Safer releases, with you in control.</span>
+          <a
+            href="https://github.com/yuvaanpandey10/ShipSafe"
+            target="_blank"
+            rel="noreferrer"
+            className="hover:text-cyan-300"
+          >
+            GitHub project
+          </a>
+        </div>
+      </footer>
     </main>
   );
 }
