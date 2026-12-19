@@ -61,13 +61,25 @@ describe("same-origin web build", () => {
     expect(await response.text()).toContain("console.log");
   });
 
-  it("uses the SPA entry point for browser navigation to a client route", async () => {
+  it.each([
+    "/",
+    "/home",
+    "/contact",
+    "/repositories",
+    "/release",
+    "/history",
+    "/manage-history",
+    "/drafts",
+    "/archived",
+    "/releases/release_123",
+  ])("serves the SPA entry point for direct navigation to %s", async (path) => {
     const baseUrl = await startWithWebBuild();
-    const response = await fetch(`${baseUrl}/history`, {
+    const response = await fetch(`${baseUrl}${path}`, {
       headers: { accept: "text/html" },
     });
 
     expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toContain("text/html");
     expect(await response.text()).toContain("ShipSafe demo");
   });
 
