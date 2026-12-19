@@ -35,15 +35,15 @@ Primary users are solo developers and small-team maintainers who release manuall
 ## 4. MVP features
 
 | ID  | Feature              | Requirement                                                      |
-| --- | -------------------- | --------------------------------------------------------------- |
-| F1  | GitHub sign-in       | OAuth sign-in, server-side session, logout                      |
-| F2  | Repository selection | List and select repositories where the user can push            |
-| F3  | Readiness            | Explain pass/fail/warning results and allow a fresh re-check    |
-| F4  | Commit analysis      | Analyze commits since the latest release tag                    |
-| F5  | Version proposal     | Explain a SemVer proposal and validate overrides                |
-| F6  | Changelog            | Generate and allow editing release notes                        |
+| --- | -------------------- | ---------------------------------------------------------------- |
+| F1  | GitHub sign-in       | OAuth sign-in, server-side session, logout                       |
+| F2  | Repository selection | List and select repositories where the user can push             |
+| F3  | Readiness            | Explain pass/fail/warning results and allow a fresh re-check     |
+| F4  | Commit analysis      | Analyze commits since the latest release tag                     |
+| F5  | Version proposal     | Explain a SemVer proposal and validate overrides                 |
+| F6  | Changelog            | Generate and allow editing release notes                         |
 | F7  | Guided publish       | Review, acknowledge warnings, explicitly confirm, publish safely |
-| F8  | Release history      | Owner-scoped history and release details                        |
+| F8  | Release history      | Owner-scoped history and release details                         |
 
 ## 5. Functional requirements
 
@@ -67,11 +67,11 @@ The checks include:
 
 | Check                 | Rule                                               | Severity                         |
 | --------------------- | -------------------------------------------------- | -------------------------------- |
-| CI status             | The exact release commit must have successful CI  | Blocking when failing or pending |
-| No CI                 | No CI result exists for the exact commit          | Warning requiring acknowledgment |
-| Release branch        | Must be the repository default branch             | Blocking                         |
-| Release commit        | Must equal the current default-branch head        | Blocking                         |
-| Tag conflict          | Proposed tag must not already exist               | Blocking                         |
+| CI status             | The exact release commit must have successful CI   | Blocking when failing or pending |
+| No CI                 | No CI result exists for the exact commit           | Warning requiring acknowledgment |
+| Release branch        | Must be the repository default branch              | Blocking                         |
+| Release commit        | Must equal the current default-branch head         | Blocking                         |
+| Tag conflict          | Proposed tag must not already exist                | Blocking                         |
 | Changes since release | A change set must exist since the previous release | Blocking                         |
 
 The API returns check IDs, status, severity, explanation, and acknowledgment requirements. Re-check bypasses the repository read cache. Unknown provider state must fail closed; provider errors must not be converted into a pass.
