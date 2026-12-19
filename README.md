@@ -2,7 +2,7 @@
 
 > A safety-first GitHub release workflow: verify readiness, review a version and changelog, then publish only after explicit human confirmation.
 
-**Project status:** Active development. The guided release review, confirmation flow, release history, and browser-level regression tests are implemented. Production hosting is not configured, and the security review identifies remaining pre-deployment work. ShipSafe is not yet a production-ready hosted service.
+**Project status:** Active development. The guided release review, confirmation flow, release history, and browser-level regression tests are implemented. A public Render free-tier demo is deployed; it is not a production-ready hosted service. Production-grade backup/restore and monitoring controls remain incomplete.
 
 ## What ShipSafe does
 
@@ -29,7 +29,15 @@ ShipSafe helps maintainers avoid common release mistakes by guiding them through
 - OpenAPI reference at `/docs`.
 - Vitest API-client/component coverage and Playwright browser regression coverage.
 
-The repository does not include a production hosting configuration. The documented deployment baseline is one API instance, PostgreSQL, and same-origin HTTPS routing. Multi-instance deployment and automated encryption-key rotation are not supported. See [the deployment guide](docs/deployment.md), [operations runbook](docs/operations-runbook.md), and [implementation security review](docs/security-review.md).
+## Hosted demo and production boundary
+
+The public demonstration deployment is hosted on Render at [shipsafe-demo-96zh.onrender.com](https://shipsafe-demo-96zh.onrender.com). It uses a separate Neon demo database and Render's free web-service plan. Free services may sleep when idle, the API runs as a single instance, and the filesystem is ephemeral.
+
+This demo is not a production-ready hosted service. Provider-managed database backup/restore and restore drills have not been verified, and monitoring alert delivery is only partially verified. Do not store critical data or rely on production-grade recovery or uptime. See [the deployment guide](docs/deployment.md), [operations runbook](docs/operations-runbook.md), and [implementation security review](docs/security-review.md).
+
+## GitHub permissions
+
+The current GitHub OAuth App requests the `public_repo` scope. This permits read/write access to public repository resources; it is not read-only access or a fine-grained per-repository permission grant. ShipSafe needs write access to create tags and GitHub Releases after explicit confirmation. Private repositories are not supported by this MVP. Review the requested permissions before authorizing ShipSafe, and use a dedicated test repository for evaluation.
 
 ## Technology
 

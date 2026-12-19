@@ -158,3 +158,17 @@ Pre-release versions, configurable checks, non-default release branches, notific
 5. User-facing and operational documentation is updated.
 6. Security-sensitive changes are reviewed for authorization, trust boundaries, replay, concurrency, and failure recovery.
 7. The change is merged through a reviewed pull request; the issue and milestone tracking are correct.
+
+## 10. User-facing trust and recovery clarity
+
+The interface and onboarding copy must communicate the following without relying on color alone:
+
+- **GitHub authorization:** explain before OAuth that the current `public_repo` scope grants read/write access to public repository resources, that ShipSafe can create tags and GitHub Releases after explicit confirmation, and that private repositories are not supported by this MVP. Do not describe the scope as read-only or fine-grained.
+- **CI success:** distinguish successful CI from missing CI. Missing CI is a warning that requires explicit acknowledgment; failing or pending CI is blocking. Show which exact commit was checked.
+- **Readiness severity:** label each result as Passed, Warning (acknowledgment required), or Blocked, with a plain-language reason and next step. Never communicate status by color alone.
+- **Publication confirmation:** show repository, default branch, full target commit SHA, version/tag, changelog, readiness results, and the external GitHub write that will occur. The user must explicitly confirm.
+- **Recovery:** explain whether a tag exists, whether a GitHub Release exists, and which operation remains incomplete. A retry must reuse the saved intent and must not imply success before provider state is confirmed.
+- **History management:** use distinct labels for archiving/restoring a ShipSafe history record and permanently deleting a ShipSafe database record. State that these actions do not delete the corresponding GitHub Release or tag. Any GitHub-side deletion must be a separate, explicit operation and is outside the history-management workflow.
+- **Demo boundary:** identify the hosted Render instance as a free-tier demonstration, not a production-reliability promise. Explain cold starts and the current backup/restore and monitoring limitations.
+
+These are acceptance requirements for clarity and documentation; they do not authorize changing OAuth scopes, GitHub write behavior, or release lifecycle semantics in a documentation-only change.
