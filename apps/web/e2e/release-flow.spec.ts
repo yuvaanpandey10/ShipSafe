@@ -238,7 +238,8 @@ test(
 
     await expect(page.getByText("Suggested version")).toBeVisible();
     await expect(page.getByText("0.2.0", { exact: true })).toBeVisible();
-});
+  },
+);
 
 test("opens saved release details with keyboard interaction", async ({ page }) => {
   await mockApi(page, { releases: [releaseHistoryItem] });
