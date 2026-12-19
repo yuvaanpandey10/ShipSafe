@@ -465,6 +465,7 @@ export default function ReleaseHistory({
                 {loadingMore ? "Loading..." : "Load more releases"}
               </button>
             )}
+          </div>
         </div>
       )}
     </section>
