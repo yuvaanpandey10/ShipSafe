@@ -39,19 +39,6 @@ export interface AppDeps {
   readonly drainController?: DrainController;
 }
 
-function isApiOrInfrastructurePath(path: string): boolean {
-  return (
-    path === "/api" ||
-    path.startsWith("/api/") ||
-    path === "/auth" ||
-    path.startsWith("/auth/") ||
-    path === "/health" ||
-    path === "/docs" ||
-    path.startsWith("/docs/") ||
-    path === "/openapi.json"
-  );
-}
-
 export function createApp(deps: AppDeps): Express {
   const app = express();
 
@@ -109,23 +96,19 @@ export function createApp(deps: AppDeps): Express {
   if (deps.webDistPath) {
     app.use(express.static(deps.webDistPath, { index: false, fallthrough: true }));
 
-    // Only browser document navigations receive the SPA entry point. Missing
-    // assets and API/infrastructure paths continue to the normal JSON 404.
-    app.use((req, res, next) => {
-      const accept = req.get("accept") ?? "";
-      if (
-        (req.method !== "GET" && req.method !== "HEAD") ||
-        !accept.toLowerCase().includes("text/html") ||
-        isApiOrInfrastructurePath(req.path)
-      ) {
-        next();
-        return;
-      }
-
-      res.sendFile("index.html", { root: deps.webDistPath }, (error) => {
-        if (error) next(error);
-      });
-    });
+    // Serve each first-class web page on direct requests and refreshes.
+    // API and missing asset requests continue to the normal 404 handler.
+    app.get(
+      [
+        "/", "/home", "/contact", "/repositories", "/release", "/history",
+        "/manage-history", "/drafts", "/archived", "/releases/:releaseId",
+      ],
+      (_req, res, next) => {
+        res.sendFile("index.html", { root: deps.webDistPath }, (error) => {
+          if (error) next(error);
+        });
+      },
+    );
   }
 
   app.use(notFoundHandler);
