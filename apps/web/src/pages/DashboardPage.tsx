@@ -100,6 +100,27 @@ interface DashboardPageProps {
 export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   const [repositories, setRepositories] = useState<Repository[]>([]);
   const activeRepositoryStorageKey = `shipsafe.activeRepositoryId:${user.id}`;
+  type DashboardView = "repositories" | "release" | "history";
+  const [currentPage, setCurrentPage] = useState<DashboardView>(() => {
+    const hashView = window.location.hash.replace(/^#\/?/, "");
+    if (hashView === "release" || hashView === "history" || hashView === "repositories") return hashView;
+    return window.localStorage.getItem(activeRepositoryStorageKey) ? "release" : "repositories";
+  });
+  function navigateTo(nextPage: DashboardView) {
+    const nextUrl = nextPage === "repositories" ? window.location.pathname : `${window.location.pathname}#/${nextPage}`;
+    window.history.pushState(null, "", nextUrl);
+    setCurrentPage(nextPage);
+    window.scrollTo(0, 0);
+  }
+  useEffect(() => {
+    const handlePopState = () => {
+      const hashView = window.location.hash.replace(/^#\/?/, "");
+      if (hashView === "release" || hashView === "history" || hashView === "repositories") setCurrentPage(hashView);
+      else setCurrentPage(window.localStorage.getItem(activeRepositoryStorageKey) ? "release" : "repositories");
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, [activeRepositoryStorageKey]);
   const [activeRepositoryId, setActiveRepositoryId] = useState<string | null>(() =>
     window.localStorage.getItem(activeRepositoryStorageKey),
   );
@@ -218,6 +239,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
           selected: item.githubRepoId === selected.githubRepoId,
         })),
       );
+      navigateTo("release");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not select this repository.");
     } finally {
@@ -242,6 +264,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
     setChangelogEdited(false);
     setChangelogError(null);
     setWorkspaceHydratedFor(null);
+    navigateTo("repositories");
   }
 
   async function handleAnalyze() {
@@ -324,6 +347,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
     setChangelogEdited(true);
     setChangelogError(null);
     setResumedRelease(release);
+    navigateTo("release");
   }
 
   async function handleLogout() {
@@ -439,12 +463,19 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
           </a>
 
           <div className="flex items-center gap-4">
-            <a
-              href="#release-history"
-              className="text-sm text-cyan-300 underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400"
-            >
-              Release history
-            </a>
+            <nav aria-label="Main navigation" className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-800 bg-slate-950/70 p-1">
+              {([
+                ["repositories", "Repositories"],
+                ["release", "Release workspace"],
+                ["history", "Release history"],
+              ] as const).map(([page, label]) => (
+                <button key={page} type="button" onClick={() => navigateTo(page)} aria-current={currentPage === page ? "page" : undefined}
+                  className={"rounded-lg px-3 py-2 text-sm font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400 " +
+                    (currentPage === page ? "bg-cyan-400/10 text-cyan-300" : "text-slate-400 hover:bg-slate-800 hover:text-slate-100")}>
+                  {label}
+                </button>
+              ))}
+            </nav>
             <div className="hidden text-right sm:block">
               <p className="text-sm font-medium">{user.username}</p>
               <p className="text-xs text-slate-500">ShipSafe session active</p>
@@ -468,10 +499,16 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
 
       <div className="mx-auto max-w-6xl px-6 py-12">
         <div className="mb-10">
-          <p className="text-sm font-medium text-cyan-400">YOUR WORKSPACE</p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight">Your repositories</h1>
+          <p className="text-sm font-medium uppercase tracking-wider text-cyan-400">YOUR WORKSPACE</p>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight">
+            {currentPage === "repositories" ? "Your repositories" : currentPage === "release" ? "Release workspace" : "Release history"}
+          </h1>
           <p className="mt-3 max-w-2xl text-slate-400">
-            Choose a GitHub repository to work with. ShipSafe keeps you in control of every release.
+            {currentPage === "repositories"
+              ? "Choose a GitHub repository to work with. ShipSafe keeps you in control of every release."
+              : currentPage === "release"
+                ? "Analyze commits, prepare your version and changelog, then review every safeguard before publishing."
+                : "Review saved drafts and published releases across your connected repositories."}
           </p>
         </div>
 
@@ -498,7 +535,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
           </section>
         )}
 
-        {selectedRepository && (
+        {currentPage === "release" && selectedRepository && (
           <section className="mb-8 rounded-xl border border-cyan-400/20 bg-cyan-400/5 p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
@@ -522,7 +559,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
           </section>
         )}
 
-        {selectedRepository && (
+        {currentPage === "release" && selectedRepository && (
           <section className="mb-8 rounded-2xl border border-slate-800 bg-slate-900/50 p-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
@@ -642,7 +679,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
           </section>
         )}
 
-        {analysis && (
+        {currentPage === "release" && analysis && (
           <section className="mb-8 rounded-2xl border border-slate-800 bg-slate-900/50 p-6">
             <h2 className="text-lg font-semibold">Version proposal</h2>
             {versionLoading ? (
@@ -744,7 +781,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
           </section>
         )}
 
-        {analysis && (
+        {currentPage === "release" && analysis && (
           <section className="mb-8 rounded-2xl border border-slate-800 bg-slate-900/50 p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -791,7 +828,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
           </section>
         )}
 
-        {selectedRepository && analysis && versionProposal && versionTag && (
+        {currentPage === "release" && selectedRepository && analysis && versionProposal && versionTag && (
           <section id="guided-release-review" className="scroll-mt-6">
             <GuidedReleaseReview
               key={`${selectedRepository.githubRepoId}:${analysis.latestCommitSha}:${versionTag}:${analysisRevision}`}
@@ -832,6 +869,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                 setChangelogText("");
                 setChangelogEdited(false);
                 setChangelogError(null);
+                navigateTo("repositories");
               }}
               onDraftSaved={() => setHistoryRefreshKey((value) => value + 1)}
               onPublishingChange={setReleasePublishing}
@@ -839,6 +877,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
           </section>
         )}
 
+        {currentPage === "repositories" && (
         <section className="rounded-2xl border border-slate-800 bg-slate-900/50 p-6">
           <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div>
@@ -938,8 +977,21 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
             </div>
           )}
         </section>
+        )}
 
-        <ReleaseHistory refreshKey={historyRefreshKey} onResumeReview={handleResumeReview} />
+        {currentPage === "release" && !selectedRepository && (
+          <section className="rounded-2xl border border-slate-800 bg-slate-900/50 p-8 text-center">
+            <h2 className="text-lg font-semibold">Choose a repository to get started</h2>
+            <p className="mt-2 text-sm text-slate-400">Select a GitHub repository before analyzing commits or preparing a release.</p>
+            <button type="button" onClick={() => navigateTo("repositories")} className="mt-5 rounded-lg bg-cyan-500 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:bg-cyan-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400">
+              Browse repositories
+            </button>
+          </section>
+        )}
+
+        {currentPage === "history" && (
+          <ReleaseHistory refreshKey={historyRefreshKey} onResumeReview={handleResumeReview} />
+        )}
       </div>
     </main>
   );
