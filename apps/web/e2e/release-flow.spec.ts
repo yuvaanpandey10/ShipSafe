@@ -176,14 +176,14 @@ test("loads the authenticated dashboard and empty release history", async ({ pag
 
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Repositories", exact: true }).click();
+  await page.getByRole("link", { name: "Repositories", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Your repositories" })).toBeVisible();
   await expect(page.getByText(repository.fullName).first()).toBeVisible();
 
   await page.getByText("More").click();
   await page
     .locator('nav[aria-label="Main navigation"]')
-    .getByRole("button", { name: "Published history" })
+    .getByRole("link", { name: "Published history" })
     .click();
   await expect(page.getByRole("heading", { level: 1, name: "Published history" })).toBeVisible();
 
@@ -199,14 +199,14 @@ test("opens published, manage, drafts, and archived history as separate pages", 
   await page.getByText("More").click();
   await page
     .locator('nav[aria-label="Main navigation"]')
-    .getByRole("button", { name: "Published history" })
+    .getByRole("link", { name: "Published history" })
     .click();
   await expect(page.getByRole("heading", { level: 1, name: "Published history" })).toBeVisible();
 
   await page.getByText("More").click();
   await page
     .locator('nav[aria-label="Main navigation"]')
-    .getByRole("button", { name: "Manage history" })
+    .getByRole("link", { name: "Manage history" })
     .click();
   await expect(page.getByRole("heading", { level: 1, name: "Manage history" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Manage saved history" })).toBeVisible();
@@ -214,7 +214,7 @@ test("opens published, manage, drafts, and archived history as separate pages", 
   await page.getByText("More").click();
   await page
     .locator('nav[aria-label="Main navigation"]')
-    .getByRole("button", { name: "Drafts" })
+    .getByRole("link", { name: "Drafts" })
     .click();
   await expect(page.getByRole("heading", { level: 1, name: "Drafts" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "No saved drafts" })).toBeVisible();
@@ -222,7 +222,7 @@ test("opens published, manage, drafts, and archived history as separate pages", 
   await page.getByText("More").click();
   await page
     .locator('nav[aria-label="Main navigation"]')
-    .getByRole("button", { name: "Archived" })
+    .getByRole("link", { name: "Archived" })
     .click();
   await expect(page.getByRole("heading", { level: 1, name: "Archived" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "No archived releases" })).toBeVisible();
@@ -236,7 +236,7 @@ test("announces repository loading failure without exposing internal details", a
   await page.goto("/");
 
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
-  await page.getByRole("button", { name: "Repositories", exact: true }).click();
+  await page.getByRole("link", { name: "Repositories", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("Repository service unavailable.");
   await expect(page.getByRole("heading", { name: "Your repositories" })).toBeVisible();
 });
@@ -245,7 +245,7 @@ test("analyzes the selected repository and displays a version proposal", async (
   await mockApi(page);
   await page.goto("/");
 
-  await page.getByRole("button", { name: "Repositories", exact: true }).click();
+  await page.getByRole("link", { name: "Repositories", exact: true }).click();
   await page.getByRole("button", { name: "Select repository" }).click();
   await page.getByRole("button", { name: "Analyze commits" }).click();
 
@@ -262,7 +262,7 @@ test("opens saved release details with keyboard interaction", async ({ page }) =
   await page.getByText("More").click();
   await page
     .locator('nav[aria-label="Main navigation"]')
-    .getByRole("button", { name: "Published history" })
+    .getByRole("link", { name: "Published history" })
     .click();
   const savedRelease = page.getByRole("link", { name: /1\.2\.3/ });
   await expect(savedRelease).toBeVisible();
@@ -285,6 +285,6 @@ test("closes the More menu when clicking outside it", async ({ page }) => {
   const menu = page.locator("nav details[data-more-menu]");
   await page.getByText("More").click();
   await expect(menu).toHaveAttribute("open", "");
-  await page.getByRole("button", { name: "Home", exact: true }).click();
+  await page.getByRole("link", { name: "Home", exact: true }).click();
   await expect(menu).not.toHaveAttribute("open", "");
 });
