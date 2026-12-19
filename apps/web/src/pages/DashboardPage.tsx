@@ -491,7 +491,18 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                 ["contact", "Contact"],
                 ["repositories", "Repositories"],
               ] as const).map(([page, label]) => (
-                <button key={page} type="button" onClick={() => navigateTo(page)} aria-current={currentPage === page ? "page" : undefined} className={"rounded-lg px-3 py-2 text-sm font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400 " + (currentPage === page ? "bg-cyan-400/10 text-cyan-300" : "text-slate-400 hover:bg-slate-800 hover:text-slate-100")}>
+                <button
+                  key={page}
+                  type="button"
+                  onClick={() => navigateTo(page)}
+                  aria-current={currentPage === page ? "page" : undefined}
+                  className={
+                    "rounded-lg px-3 py-2 text-sm font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400 " +
+                    (currentPage === page
+                      ? "bg-cyan-400/10 text-cyan-300"
+                      : "text-slate-400 hover:bg-slate-800 hover:text-slate-100")
+                  }
+                >
                   {label}
                 </button>
               ))}
@@ -507,12 +518,27 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                     ["drafts", "Drafts"],
                     ["archived", "Archived"],
                   ] as const).map(([page, label]) => (
-                    <button key={page} type="button" onClick={(event) => { navigateTo(page); event.currentTarget.closest("details")?.removeAttribute("open"); }} aria-current={currentPage === page ? "page" : undefined} className={"block w-full rounded-lg px-3 py-2 text-left text-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400 " + (currentPage === page ? "bg-cyan-400/10 text-cyan-300" : "text-slate-300 hover:bg-slate-800 hover:text-white")}>
+                    <button
+                      key={page}
+                      type="button"
+                      onClick={(event) => {
+                        navigateTo(page);
+                        event.currentTarget.closest("details")?.removeAttribute("open");
+                      }}
+                      aria-current={currentPage === page ? "page" : undefined}
+                      className={
+                        "block w-full rounded-lg px-3 py-2 text-left text-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400 " +
+                        (currentPage === page
+                          ? "bg-cyan-400/10 text-cyan-300"
+                          : "text-slate-300 hover:bg-slate-800 hover:text-white")
+                      }
+                    >
                       {label}
                     </button>
                   ))}
                 </div>
-              </details>            </nav>
+              </details>
+            </nav>
             <div className="hidden text-right sm:block">
               <p className="text-sm font-medium">{user.username}</p>
               <p className="text-xs text-slate-500">ShipSafe session active</p>
@@ -546,17 +572,16 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                 ? "Contact ShipSafe"
                 : currentPage === "repositories"
                   ? "Your repositories"
-              : currentPage === "release"
-                ? "Release workspace"
-                : currentPage === "history"
-                  ? "Published history"
-                  : currentPage === "manage-history"
-                    ? "Manage history"
-                    : currentPage === "drafts"
-                      ? "Drafts"
-                      : "Archived"}
-          </h1>
-          <p className="mt-3 max-w-2xl text-slate-400">
+                  : currentPage === "release"
+                    ? "Release workspace"
+                    : currentPage === "history"
+                      ? "Published history"
+                      : currentPage === "manage-history"
+                        ? "Manage history"
+                        : currentPage === "drafts"
+                          ? "Drafts"
+                          : "Archived"}
+          </h1>          <p className="mt-3 max-w-2xl text-slate-400">
             {currentPage === "repositories"
               ? "Choose a GitHub repository to work with. ShipSafe keeps you in control of every release."
               : currentPage === "home"
