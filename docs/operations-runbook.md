@@ -1,6 +1,6 @@
 # ShipSafe operations runbook
 
-**Status:** Operational procedures for the currently implemented application. No production hosting provider, monitoring service, backup schedule, alert destination, or service-level objective is configured by this repository.
+**Status:** Operational procedures for the currently implemented application. The M7.5 demo runs on Render's free web-service plan with a separate Neon demo database. Render service metrics are available, but alert rules and a notification destination have not been configured or tested. The operator could not find backup/restore controls in the current Neon dashboard; no provider-managed backup configuration or restore drill is verified. These are documented demo limitations, not completed operational controls.
 
 ## 1. Operational boundaries
 
@@ -133,6 +133,12 @@ Check the exit code and confirm that the backup file exists and is non-empty. St
 The token-encryption key is required to decrypt the encrypted GitHub credentials contained in a database backup. Backing up the database without preserving the corresponding key securely can make those credentials unrecoverable.
 
 Do not put the encryption key in the same storage location or access boundary as the database dump.
+
+### Current M7.5 demo limitation
+
+As of 2026-12-19, the operator checked the `shipsafe-demo` Neon project and its `production` branch but did not find backup/restore controls in the current dashboard. No provider-managed backup configuration or restore drill has been verified for this demo. Treat this as a known limitation of the zero-cost demo setup; do not infer that backups are enabled. Revisit a database plan with appropriate backup/restore capabilities if usage or data criticality grows and budget permits. Until then, keep demo data non-critical and do not claim production-grade recovery.
+
+The `pg_dump` and `pg_restore` commands below are manual operator procedures only. They are not scheduled backups, do not prove that a backup exists, and have not been validated as a restore path for the live demo. A restore drill remains outstanding.
 
 ## 6. Restore procedure
 
