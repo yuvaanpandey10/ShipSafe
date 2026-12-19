@@ -190,11 +190,16 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
       const destination = new URL(anchor.href);
       if (destination.hash && destination.pathname === window.location.pathname) return;
       const nextPage = Object.entries(dashboardRoutes).find(
-        ([, route]) => route === destination.pathname.replace(/\/+$/, "") || route === destination.pathname,
+        ([, route]) =>
+          route === destination.pathname.replace(/\/+$/, "") ||
+          route === destination.pathname,
       )?.[0] as DashboardView | undefined;
       if (!nextPage) return;
       event.preventDefault();
-      if (destination.pathname.replace(/\/+$/, "") !== window.location.pathname.replace(/\/+$/, "")) {
+      if (
+        destination.pathname.replace(/\/+$/, "") !==
+        window.location.pathname.replace(/\/+$/, "")
+      ) {
         navigateTo(nextPage);
       }
       const menu = anchor.closest("details");
