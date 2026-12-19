@@ -72,8 +72,9 @@ export default function App() {
   }
 
   const releaseMatch = window.location.pathname.match(/^\/releases\/([^/]+)\/?$/);
-  if (releaseMatch) {
-    return <ReleaseDetailPage releaseId={decodeURIComponent(releaseMatch[1])} />;
+  const releaseId = releaseMatch?.[1];
+  if (releaseId) {
+    return <ReleaseDetailPage releaseId={decodeURIComponent(releaseId)} />;
   }
 
   return <DashboardPage user={user} onLogout={handleLogout} />;
