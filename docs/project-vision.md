@@ -66,3 +66,12 @@ The v1 outcome also requires automated tests, a complete OpenAPI reference, repr
 - Feedback from at least three real users or repositories.
 
 These are targets, not claims of current completion.
+
+
+## 8. GitHub authorization and trust disclosure
+
+The current OAuth App requests `public_repo`. This is a public-repository scope with read/write access; it is not read-only and is not a fine-grained per-repository grant. ShipSafe uses the authorized account to inspect repository/release state and, only after explicit user confirmation plus fresh server-side checks, create a Git tag and GitHub Release. Private repositories are outside the current MVP scope. The sign-in experience and README should state these facts before the user authorizes access.
+
+## 9. User feedback and validation status
+
+Personas and simulated reviews are hypotheses used to identify usability risks. They are not interviews, independent user tests, or product-market evidence. The success measure of feedback from at least three real users or repositories remains open until three independent people complete a task and provide their own observations. Record date, task, non-sensitive context, feedback, and resulting action without inventing quotes or outcomes.
