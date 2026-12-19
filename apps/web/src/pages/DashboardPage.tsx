@@ -146,11 +146,18 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   }
 
   useEffect(() => {
-    if (navigationProgress !== "loading") return;
-    const completionTimer = window.setTimeout(() => {
-      setNavigationProgress("complete");
-    }, 120);
-    return () => window.clearTimeout(completionTimer);
+    if (navigationProgress === "loading") {
+      const completionTimer = window.setTimeout(() => {
+        setNavigationProgress("complete");
+      }, 120);
+      return () => window.clearTimeout(completionTimer);
+    }
+    if (navigationProgress === "complete") {
+      const resetTimer = window.setTimeout(() => {
+        setNavigationProgress("idle");
+      }, 300);
+      return () => window.clearTimeout(resetTimer);
+    }
   }, [currentPage, navigationProgress]);
 
   useEffect(() => {
