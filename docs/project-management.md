@@ -64,3 +64,7 @@ Use the repository's linked ShipSafe GitHub Project if it is configured. Recomme
 ## Quality rule
 
 A closed issue means its stated acceptance criteria were met; it does not mean the entire product is production-ready. Keep E2E coverage, security review, deployment, operations, and documentation gaps open until each has evidence of completion.
+
+## M7 closeout status (2026-12-19)
+
+M7.1–M7.4 are complete, including publication of v1.0.0 through ShipSafe. M7.5 (#119) remains open: the hosted demo and manual Neon restore / Render failure-email evidence are documented, but three real-user feedback submissions, full smoke-test coverage, application/database alert verification, and an application rollback drill remain outstanding. M7.6 (#120) remains open and blocked until M7.5 is complete or its remaining criteria are explicitly dispositioned. Never close milestone issues by treating simulated feedback or unverified operational controls as completed evidence.

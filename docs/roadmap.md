@@ -94,8 +94,39 @@ Every milestone ends with a working, tested, reviewed change merged to `main`. W
 - Complete changelog and release notes.
 - Publish v1.0.0 using ShipSafe itself.
 - Verify deployment and collect feedback from at least three real users.
+- Complete a retrospective and verify the M7 parent acceptance criteria.
 
-**Done when:** v1.0.0 is published through ShipSafe and the live demo is verified.
+**Current status (2026-12-19):** M7.1 through M7.4 are complete. ShipSafe v1.0.0 was published through ShipSafe. M7.5 is in progress and M7.6 remains blocked pending M7.5 closeout.
+
+### M7.1–M7.4: release preparation and publication
+
+**Outcome:** complete. Feature freeze/final verification, security and dependency audit, release notes, and publication of v1.0.0 through ShipSafe are recorded in issues #116–#118 and their linked PR/release evidence.
+
+### M7.5: live demo and real-user feedback
+
+**Outcome:** partially complete; issue #119 remains open.
+
+Verified evidence:
+
+- The Render-hosted demo is deployed over HTTPS; GitHub OAuth, repository selection, analysis, readiness, Release History, and review-screen checks have been exercised.
+- The separate Neon `shipsafe-demo` project manual snapshot was restored to a separate branch. Read-only inspection found five expected tables, enum `ReleaseStatus`, four relations, and three successful Prisma migration records with zero unfinished migrations.
+- Render platform failure-email delivery was confirmed using a deliberately failing temporary test service. The test service was suspended afterward.
+- PR #144 merged the corresponding deployment and operations evidence documentation.
+
+Limitations and remaining acceptance work:
+
+- Three real, independent user feedback submissions have not been collected. Simulated personas do not satisfy this requirement.
+- Application-level exception/HTTP-threshold alerts and Neon database alerts have not been verified.
+- Scheduled/automated backup coverage and production-grade recovery objectives have not been verified. The manual snapshot restore drill does not establish these.
+- A complete application rollback drill has not been verified.
+- The live-demo smoke-test checklist is only partially verified; no production publish was performed during the documented smoke checks.
+- Render free-tier hosting has availability/resource limitations and should continue to be described as a demo, not a production-reliability guarantee.
+
+Do not mark M7.5 complete until its acceptance criteria are met or an explicit, documented scope disposition is approved. Do not invent user feedback or operational verification.
+
+### M7.6: retrospective and milestone closeout
+
+**Outcome:** blocked / not complete; issue #120 remains open. M7.6 depends on M7.5 completion, verification of the v1.0.0/live-demo evidence, feedback from at least three real users, and a documented retrospective with follow-up actions. Do not close the M7 parent milestone until these conditions are satisfied.
 
 ## Working rules
 
