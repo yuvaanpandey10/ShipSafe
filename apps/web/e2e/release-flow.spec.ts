@@ -201,15 +201,25 @@ test(
     await expect(
       page.getByRole("heading", { level: 1, name: "Manage history" }),
     ).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Manage saved history" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Manage saved history" }),
+    ).toBeVisible();
 
     await page.getByRole("button", { name: "Drafts" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Drafts" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "No saved drafts" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Drafts" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "No saved drafts" }),
+    ).toBeVisible();
 
     await page.getByRole("button", { name: "Archived" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Archived" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "No archived releases" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Archived" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "No archived releases" }),
+    ).toBeVisible();
 
     await page.goBack();
     await expect(page.getByRole("heading", { level: 1, name: "Drafts" })).toBeVisible();
