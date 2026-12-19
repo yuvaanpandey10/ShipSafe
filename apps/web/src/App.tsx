@@ -73,8 +73,15 @@ export default function App() {
 
   const path = window.location.pathname.replace(/\/+$/, "") || "/";
   const dashboardPaths = new Set([
-    "/", "/home", "/contact", "/repositories", "/release",
-    "/history", "/manage-history", "/drafts", "/archived",
+    "/",
+    "/home",
+    "/contact",
+    "/repositories",
+    "/release",
+    "/history",
+    "/manage-history",
+    "/drafts",
+    "/archived",
   ]);
   const releaseMatch = path.match(/^\/releases\/([^/]+)$/);
   const releaseId = releaseMatch?.[1];
