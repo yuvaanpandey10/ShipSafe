@@ -66,6 +66,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Audit all locked dependencies
         run: pnpm audit --audit-level=low
+      - name: Print canonical DashboardPage formatting for diagnosis
+        if: always()
+        run: pnpm exec prettier apps/web/src/pages/DashboardPage.tsx
       - run: pnpm format:check
       - run: pnpm lint
       - name: Generate Prisma client
