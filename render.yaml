@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: shipsafe-demo
+    runtime: node
+    region: singapore
+    plan: free
+    buildCommand: corepack enable && corepack prepare pnpm@12.29.0 --activate && pnpm install --frozen-lockfile && pnpm --filter @shipsafe/api db:generate && pnpm --filter @shipsafe/web build && pnpm --filter @shipsafe/api build
+    startCommand: pnpm --filter @shipsafe/api start
+    healthCheckPath: /health
+    autoDeploy: false
