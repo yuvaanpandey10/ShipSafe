@@ -598,6 +598,14 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
 
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100">
+      {navigationProgress !== "idle" && (
+        <div
+          aria-hidden="true"
+          className={`navigation-progress${
+            navigationProgress === "complete" ? " navigation-progress-complete" : ""
+          }`}
+        />
+      )}
       <header className="border-b border-slate-800 bg-slate-900/70">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:gap-4 sm:px-6 sm:py-4">
           <a href="/" className="flex shrink-0 items-center gap-3">
