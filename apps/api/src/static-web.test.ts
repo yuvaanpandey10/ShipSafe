@@ -77,10 +77,13 @@ describe("same-origin web build", () => {
       headers: { accept: "text/html" },
     });
 
-    expect(response.status).toBe(404);
+    // The API router authenticates before resolving unknown API paths.
+    // The important same-origin guarantee is that this remains a JSON API
+    // response rather than falling through to the React document.
+    expect(response.status).toBe(401);
     expect(response.headers.get("content-type")).toContain("application/json");
     expect(await response.json()).toMatchObject({
-      error: { code: "not_found", message: "Not found." },
+      error: { code: "unauthenticated", message: "Sign in required." },
     });
   });
 
