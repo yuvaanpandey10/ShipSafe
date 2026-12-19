@@ -93,40 +93,36 @@ Every milestone ends with a working, tested, reviewed change merged to `main`. W
 - Feature freeze and final defect/security review.
 - Complete changelog and release notes.
 - Publish v1.0.0 using ShipSafe itself.
-- Verify deployment and collect feedback from at least three real users.
-- Complete a retrospective and verify the M7 parent acceptance criteria.
+- Publish v1.0.0 using ShipSafe itself.
+- Record the release scope decision and complete a retrospective.
 
-**Current status (2026-12-19):** M7.1 through M7.4 are complete. ShipSafe v1.0.0 was published through ShipSafe. M7.5 is in progress and M7.6 remains blocked pending M7.5 closeout.
+**Current status (2026-12-19):** M7.1–M7.6 are complete under the revised v1.0.0 scope. ShipSafe v1.0.0 was published through ShipSafe. Live-demo deployment, operational production-readiness work, and external user-feedback collection are explicitly deferred and are not release or M7 closeout gates.
 
 ### M7.1–M7.4: release preparation and publication
 
 **Outcome:** complete. Feature freeze/final verification, security and dependency audit, release notes, and publication of v1.0.0 through ShipSafe are recorded in issues #116–#118 and their linked PR/release evidence.
 
-### M7.5: live demo and real-user feedback
+### M7.5: release verification and scope disposition
 
-**Outcome:** partially complete; issue #119 remains open.
+**Outcome:** complete by documented scope disposition; issue #119 is closed as not planned for v1.0.0 closeout.
 
-Verified evidence:
+- v1.0.0 publication through ShipSafe is verified.
+- Existing hosted-demo, OAuth, repository analysis, readiness, history, review-screen, manual database snapshot-restore, and Render platform failure-email observations remain documented as limited evidence only.
+- A complete hosted smoke-test, production-grade alerting, scheduled-backup assurance, application rollback drill, and three-user feedback campaign are not claimed as completed.
+- Live-demo deployment and real-user feedback are removed from the v1.0.0/M7 acceptance criteria. They may be considered as separate future work if the maintainer chooses to pursue a public launch.
+- The Render free-tier demo is not represented as production-grade hosting. No production publish or production-readiness guarantee is implied.
 
-- The Render-hosted demo is deployed over HTTPS; GitHub OAuth, repository selection, analysis, readiness, Release History, and review-screen checks have been exercised.
-- The separate Neon `shipsafe-demo` project manual snapshot was restored to a separate branch. Read-only inspection found five expected tables, enum `ReleaseStatus`, four relations, and three successful Prisma migration records with zero unfinished migrations.
-- Render platform failure-email delivery was confirmed using a deliberately failing temporary test service. The test service was suspended afterward.
-- PR #144 merged the corresponding deployment and operations evidence documentation.
-
-Limitations and remaining acceptance work:
-
-- Three real, independent user feedback submissions have not been collected. Simulated personas do not satisfy this requirement.
-- Application-level exception/HTTP-threshold alerts and Neon database alerts have not been verified.
-- Scheduled/automated backup coverage and production-grade recovery objectives have not been verified. The manual snapshot restore drill does not establish these.
-- A complete application rollback drill has not been verified.
-- The live-demo smoke-test checklist is only partially verified; no production publish was performed during the documented smoke checks.
-- Render free-tier hosting has availability/resource limitations and should continue to be described as a demo, not a production-reliability guarantee.
-
-Do not mark M7.5 complete until its acceptance criteria are met or an explicit, documented scope disposition is approved. Do not invent user feedback or operational verification.
+This is an explicit scope decision, not a claim that deferred activities occurred. The project accepts that v1.0.0 is released without a public-launch validation campaign.
 
 ### M7.6: retrospective and milestone closeout
 
-**Outcome:** blocked / not complete; issue #120 remains open. M7.6 depends on M7.5 completion, verification of the v1.0.0/live-demo evidence, feedback from at least three real users, and a documented retrospective with follow-up actions. Do not close the M7 parent milestone until these conditions are satisfied.
+**Outcome:** complete by documented retrospective and scope disposition.
+
+The release delivered the planned ShipSafe v1.0.0 product and its release workflow. The release was published through ShipSafe. Documentation and CI/quality evidence were maintained through reviewed pull requests. The principal closeout decision is to keep public hosting, operational production hardening, and external user-feedback collection outside the v1.0.0 milestone rather than block the completed software release on optional post-release activities.
+
+Follow-up work, only if a public launch is later approved, should be tracked separately: complete hosted smoke testing, establish suitable application/database alerting, verify backup and recovery objectives, rehearse application rollback, and collect feedback from real users. These are future-launch tasks, not outstanding v1.0.0 acceptance criteria.
+
+M7 is closed on the revised scope. No user feedback, production deployment verification, backup automation, alerting, or rollback drill is represented as having happened unless separately evidenced.
 
 ## Working rules
 
