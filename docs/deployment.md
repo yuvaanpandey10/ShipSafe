@@ -211,7 +211,7 @@ Configure the hosting platform to send `SIGTERM` and provide at least 40 seconds
 
 If the 30-second deadline expires, remaining HTTP connections are closed, Prisma cleanup is attempted, and the process exits non-zero. A publish request interrupted at the deadline has an uncertain external outcome. Inspect the saved ShipSafe release state and the GitHub tag/Release before retrying; do not infer success or failure from the disconnected client.
 
-## 9. Post-deployment verification
+## 10. Post-deployment verification
 
 Verify all of the following:
 
@@ -230,7 +230,7 @@ Verify all of the following:
 
 A successful `/health` response alone is not a complete deployment check.
 
-## 10. Rollback
+## 11. Rollback
 
 For an application-only rollback:
 
