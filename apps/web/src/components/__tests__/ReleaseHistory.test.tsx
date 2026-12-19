@@ -106,9 +106,6 @@ describe("ReleaseHistory", () => {
     render(<ReleaseHistory view="manage-history" />);
 
     expect(await screen.findByText("1.2.3")).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Delete draft 1.2.3 v1.2.3" }),
-    ).not.toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Release history" })).toBeInTheDocument();
     expect(screen.getByText(/never delete GitHub Releases or tags/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Delete draft 1.2.3 v1.2.3" })).toBeInTheDocument();
@@ -206,7 +203,9 @@ describe("ReleaseHistory", () => {
     vi.mocked(api.deleteReleaseHistoryRecord).mockResolvedValue(undefined);
 
     render(<ReleaseHistory view="manage-history" />);
-    fireEvent.click(screen.getByRole("button", { name: "Delete published history 1.0.0 v1.0.0" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Delete published history 1.0.0 v1.0.0" }),
+    );
     expect(api.deleteReleaseHistoryRecord).toHaveBeenCalledWith("published-1");
     expect(await screen.findByText("No active releases")).toBeInTheDocument();
   });
