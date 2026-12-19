@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../../api/client";
 import ReleaseHistory from "../ReleaseHistory";
@@ -62,25 +62,6 @@ describe("ReleaseHistory", () => {
     publishedAt: null,
     archivedAt: null,
     githubReleaseUrl: null,
-    failureStage: null,
-    failureCode: null,
-  };
-
-  const draftDetail = {
-    id: "draft-1",
-    githubRepoId: "123",
-    status: "REVIEW" as const,
-    releaseBranch: "main",
-    targetCommitSha: "a".repeat(40),
-    version: "1.2.3",
-    tag: "v1.2.3",
-    changelog: "## Changes",
-    readinessSnapshot: {},
-    createdAt: "2026-12-16T00:00:00.000Z",
-    updatedAt: "2026-12-16T00:00:00.000Z",
-    confirmedAt: null,
-    tagCreatedAt: null,
-    publishedAt: null,
     failureStage: null,
     failureCode: null,
   };
