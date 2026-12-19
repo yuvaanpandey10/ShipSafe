@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import {
   api,
-  type CommitAnalysis,
   type ReleaseHistoryItem,
 } from "../api/client";
 
@@ -28,17 +27,12 @@ interface ReleaseHistoryProps {
   view?: ReleaseHistoryView;
   repositoryId?: string;
   refreshKey?: number;
-  onResumeReview?: (input: {
-    release: ReleaseDetail;
-    analysis: CommitAnalysis;
-  }) => void | Promise<void>;
 }
 
 export default function ReleaseHistory({
   view = "history",
   repositoryId,
   refreshKey = 0,
-  onResumeReview = () => undefined,
 }: ReleaseHistoryProps) {
   const [items, setItems] = useState<ReleaseHistoryItem[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
@@ -225,7 +219,6 @@ export default function ReleaseHistory({
     }
   }
 
-  const selectedItem = items.find((item) => item.id === selectedId);
   const displayedItems = items.filter((item) => {
     if (view === "drafts") return item.status === "REVIEW";
     if (view === "archived") return item.archivedAt !== null;
@@ -378,7 +371,7 @@ export default function ReleaseHistory({
           </p>
         </div>
       ) : (
-        <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+        <div className="mt-5">
           <div className="min-w-0">
             <ul
               className="divide-y divide-slate-800 rounded-xl border border-slate-800"
@@ -472,9 +465,7 @@ export default function ReleaseHistory({
                 {loadingMore ? "Loading..." : "Load more releases"}
               </button>
             )}
-          </div>
-
-/div>
+        </div>
       )}
     </section>
   );
