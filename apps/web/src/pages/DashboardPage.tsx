@@ -119,11 +119,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   useEffect(() => {
     const handlePopState = () => {
       const hashView = window.location.hash.replace(/^#\/?/, "");
-      if (
-        hashView === "release" ||
-        hashView === "history" ||
-        hashView === "repositories"
-      ) {
+      if (hashView === "release" || hashView === "history" || hashView === "repositories") {
         setCurrentPage(hashView);
       } else {
         setCurrentPage("repositories");
@@ -478,11 +474,13 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
               aria-label="Main navigation"
               className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-800 bg-slate-950/70 p-1"
             >
-              {([
-                ["repositories", "Repositories"],
-                ["release", "Release workspace"],
-                ["history", "Release history"],
-              ] as const).map(([page, label]) => (
+              {(
+                [
+                  ["repositories", "Repositories"],
+                  ["release", "Release workspace"],
+                  ["history", "Release history"],
+                ] as const
+              ).map(([page, label]) => (
                 <button
                   key={page}
                   type="button"
@@ -891,7 +889,9 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                   window.localStorage.removeItem(
                     `shipsafe.releaseWorkspace:${user.id}:${selectedRepository.githubRepoId}`,
                   );
-                  setRepositories((current) => current.map((item) => ({ ...item, selected: false })));
+                  setRepositories((current) =>
+                    current.map((item) => ({ ...item, selected: false })),
+                  );
                   setAnalysis(null);
                   setAnalysisError(null);
                   setVersionProposal(null);
@@ -915,7 +915,9 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
             <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
               <div>
                 <h2 className="text-lg font-semibold">GitHub repositories</h2>
-                <p className="mt-1 text-sm text-slate-500">Select the repository you want to use.</p>
+                <p className="mt-1 text-sm text-slate-500">
+                  Select the repository you want to use.
+                </p>
               </div>
 
               <label className="w-full sm:max-w-xs">
