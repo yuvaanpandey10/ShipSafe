@@ -165,7 +165,45 @@ Preserve the request method, path, query string, and required forwarding headers
 
 The repository does not include a production reverse-proxy configuration. Validate the chosen proxy's routing and TLS configuration in the target environment before opening access to users.
 
-## 8. Graceful shutdown and host termination
+## 8. Render free-tier demo deployment
+
+The repository includes a Render Blueprint in `render.yaml` for a single Node web service. It builds the React application and API, then runs the API as the one public origin. The API serves `apps/web/dist` in production; local development remains on the existing Vite development server.
+
+The Blueprint intentionally disables automatic deploys. Review the selected branch and commit in Render before starting a deployment. The Blueprint selects the Singapore region and the free plan; it does not provision a database or populate secrets.
+
+After creating the service from the Blueprint, configure these environment variables in the Render service's private environment settings:
+
+- `NODE_ENV=production`
+- `DATABASE_URL`: the Neon pooled PostgreSQL connection string for the dedicated demo project.
+- `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`: credentials for a GitHub OAuth App configured for the Render service's exact HTTPS origin.
+- `TOKEN_ENCRYPTION_KEY`: a newly generated 32-byte base64 key, or the documented keyring variables.
+- `API_BASE_URL` and `WEB_BASE_URL`: both set to the exact same Render HTTPS origin.
+- `TRUST_PROXY_HOPS`: set only after confirming the actual trusted proxy chain for the deployed Render service. Do not guess this value.
+
+Do not place populated values in `render.yaml`, source control, build logs, or public issue comments. Render supplies the listening `PORT`; do not hard-code it.
+
+The GitHub OAuth App homepage must be the Render HTTPS origin and its callback must be `/auth/github/callback` on that same origin. Complete OAuth configuration before testing sign-in.
+
+### Demo database migration
+
+Use the dedicated Neon demo database only. Before applying migrations, verify the service's configured database target in the provider console without copying the connection string into chat or source control. Run the committed migration command from a trusted environment using the private connection string, then verify migration status:
+
+```powershell
+pnpm -C apps/api db:generate
+pnpm -C apps/api db:validate
+pnpm -C apps/api db:migrate:deploy
+pnpm -C apps/api db:status
+```
+
+Do not run reset, seed, or development migration commands against the demo database. Do not run migrations automatically as part of every service start.
+
+### Free-tier limitations and verification boundary
+
+This is a public demonstration deployment, not a production reliability claim. Free compute may sleep when idle and cold-start on the next request. The service has one API process, process-local rate limiting/cache/session cleanup, and no horizontal scaling. The filesystem must be treated as ephemeral; do not store user data or release records there.
+
+A successful Render health check proves only that the process responds to `/health`. It does not prove database connectivity, GitHub OAuth, publishing, backups, monitoring, alert delivery, restore capability, or rollback readiness. Verify each item independently and document any provider feature that is unavailable on the selected free plans. Do not claim backup/restore or monitoring acceptance until a real configuration and restore/alert test have been completed.
+
+## 9. Graceful shutdown and host termination
 
 The API handles `SIGTERM` and `SIGINT` with a bounded, idempotent shutdown sequence. The application drain deadline is 30 seconds. On signal, it stops admitting new application requests, reports `503` from `/health`, closes idle HTTP connections, waits for in-flight requests and release-publishing operations, stops and awaits the session-purge scheduler, then disconnects Prisma.
 
