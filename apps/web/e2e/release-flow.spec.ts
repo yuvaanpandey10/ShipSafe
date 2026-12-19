@@ -178,10 +178,35 @@ test("loads the authenticated dashboard and empty release history", async ({ pag
 
   await expect(page.getByText(repository.fullName).first()).toBeVisible();
 
-  await page.getByRole("button", { name: "Release history" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Release history" })).toBeVisible();
+  await page.getByRole("button", { name: "Published history" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Published history" })).toBeVisible();
 
-  await expect(page.getByRole("heading", { name: "No active releases" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No published releases" })).toBeVisible();
+});
+
+test("opens published, manage, drafts, and archived history as separate pages", async ({
+  page,
+}) => {
+  await mockApi(page);
+  await page.goto("/");
+
+  await page.getByRole("button", { name: "Published history" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Published history" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Manage history" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Manage history" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Manage saved history" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Drafts" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Drafts" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No saved drafts" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Archived" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Archived" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No archived releases" })).toBeVisible();
+
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 1, name: "Drafts" })).toBeVisible();
 });
 
 test("announces repository loading failure without exposing internal details", async ({ page }) => {
@@ -209,7 +234,7 @@ test("opens saved release details with keyboard interaction", async ({ page }) =
   await mockApi(page, { releases: [releaseHistoryItem] });
   await page.goto("/");
 
-  await page.getByRole("button", { name: "Release history" }).click();
+  await page.getByRole("button", { name: "Published history" }).click();
   const savedRelease = page.getByRole("button", { name: /1\.2\.3/ });
   await expect(savedRelease).toBeVisible();
 

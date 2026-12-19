@@ -23,7 +23,10 @@ function statusLabel(status: ReleaseHistoryItem["status"]): string {
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
+export type ReleaseHistoryView = "history" | "manage-history" | "drafts" | "archived";
+
 interface ReleaseHistoryProps {
+  view?: ReleaseHistoryView;
   repositoryId?: string;
   refreshKey?: number;
   onResumeReview?: (input: {
@@ -33,6 +36,7 @@ interface ReleaseHistoryProps {
 }
 
 export default function ReleaseHistory({
+  view = "history",
   repositoryId,
   refreshKey = 0,
   onResumeReview = () => undefined,
@@ -53,8 +57,8 @@ export default function ReleaseHistory({
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [deletingAll, setDeletingAll] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
-  const [managingHistory, setManagingHistory] = useState(false);
-  const [showArchived, setShowArchived] = useState(false);
+  const managingHistory = view === "manage-history" || view === "archived";
+  const showArchived = view === "archived";
   const [archivingId, setArchivingId] = useState<string | null>(null);
   const [deletingHistory, setDeletingHistory] = useState(false);
 
@@ -263,9 +267,12 @@ export default function ReleaseHistory({
   }
 
   const selectedItem = items.find((item) => item.id === selectedId);
-  const displayedItems = items.filter((item) =>
-    showArchived ? item.archivedAt !== null : item.archivedAt === null,
-  );
+  const displayedItems = items.filter((item) => {
+    if (view === "drafts") return item.status === "REVIEW";
+    if (view === "archived") return item.archivedAt !== null;
+    if (view === "history") return item.status === "PUBLISHED" && item.archivedAt === null;
+    return item.archivedAt === null;
+  });
 
   async function resumeRelease(savedRelease: ReleaseDetail) {
     if (resumeLoading) return;
@@ -304,24 +311,25 @@ export default function ReleaseHistory({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 id="release-history-title" className="text-lg font-semibold">
-            Release history
+            {view === "history"
+              ? "Published history"
+              : view === "manage-history"
+                ? "Manage history"
+                : view === "drafts"
+                  ? "Drafts"
+                  : "Archived"}
           </h2>
           <p className="mt-1 text-sm text-slate-500">
-            {showArchived
+            {view === "archived"
               ? "Archived published releases, kept separate from your active history."
-              : "Saved release drafts and active published releases."}
+              : view === "drafts"
+                ? "Saved release drafts that you can inspect or resume."
+                : view === "manage-history"
+                  ? "Archive, restore, or permanently remove eligible ShipSafe history records."
+                  : "Published releases across your connected repositories."}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setManagingHistory((value) => !value)}
-            aria-expanded={managingHistory}
-            aria-controls="release-history-management"
-            className="rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 hover:border-slate-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400"
-          >
-            {managingHistory ? "Done managing" : "Manage history"}
-          </button>
           <button
             type="button"
             onClick={() => setReloadKey((value) => value + 1)}
@@ -359,13 +367,6 @@ export default function ReleaseHistory({
               page
             </p>
             <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => setShowArchived((value) => !value)}
-                className="rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300 hover:border-slate-500"
-              >
-                {showArchived ? "Back to published history" : "View archived history"}
-              </button>
               <button
                 type="button"
                 onClick={() => void clearEligibleHistory()}
@@ -426,12 +427,22 @@ export default function ReleaseHistory({
       ) : displayedItems.length === 0 ? (
         <div className="mt-5 rounded-xl border border-dashed border-slate-700 px-5 py-10 text-center">
           <h3 className="font-semibold">
-            {showArchived ? "No archived releases" : "No active releases"}
+            {view === "archived"
+              ? "No archived releases"
+              : view === "drafts"
+                ? "No saved drafts"
+                : view === "history"
+                  ? "No published releases"
+                  : "No active releases"}
           </h3>
           <p className="mt-2 text-sm text-slate-400">
-            {showArchived
+            {view === "archived"
               ? "Published releases you archive will appear here. You can restore them at any time."
-              : "Saved drafts and active published releases will appear here."}
+              : view === "drafts"
+                ? "Saved release drafts will appear here."
+                : view === "history"
+                  ? "Published releases will appear here after a successful publish."
+                  : "Active published releases and saved drafts will appear here."}
           </p>
         </div>
       ) : (

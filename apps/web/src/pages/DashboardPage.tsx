@@ -8,8 +8,20 @@ import {
   type User,
   type VersionProposal,
 } from "../api/client";
-import ReleaseHistory from "../components/ReleaseHistory";
+import ReleaseHistory, { type ReleaseHistoryView } from "../components/ReleaseHistory";
 import GuidedReleaseReview from "../components/GuidedReleaseReview";
+
+type DashboardView =
+  "repositories" | "release" | "history" | "manage-history" | "drafts" | "archived";
+
+const dashboardViews: DashboardView[] = [
+  "repositories",
+  "release",
+  "history",
+  "manage-history",
+  "drafts",
+  "archived",
+];
 
 function readCachedCommitAnalysis(storageKey: string, repositoryId: string): CommitAnalysis | null {
   try {
@@ -100,11 +112,10 @@ interface DashboardPageProps {
 export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   const [repositories, setRepositories] = useState<Repository[]>([]);
   const activeRepositoryStorageKey = `shipsafe.activeRepositoryId:${user.id}`;
-  type DashboardView = "repositories" | "release" | "history";
   const [currentPage, setCurrentPage] = useState<DashboardView>(() => {
     const hashView = window.location.hash.replace(/^#\/?/, "");
-    if (hashView === "release" || hashView === "history" || hashView === "repositories") {
-      return hashView;
+    if (dashboardViews.includes(hashView as DashboardView)) {
+      return hashView as DashboardView;
     }
     return window.localStorage.getItem(activeRepositoryStorageKey) ? "release" : "repositories";
   });
@@ -119,8 +130,8 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   useEffect(() => {
     const handlePopState = () => {
       const hashView = window.location.hash.replace(/^#\/?/, "");
-      if (hashView === "release" || hashView === "history" || hashView === "repositories") {
-        setCurrentPage(hashView);
+      if (dashboardViews.includes(hashView as DashboardView)) {
+        setCurrentPage(hashView as DashboardView);
       } else {
         setCurrentPage("repositories");
       }
@@ -478,7 +489,10 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                 [
                   ["repositories", "Repositories"],
                   ["release", "Release workspace"],
-                  ["history", "Release history"],
+                  ["history", "Published history"],
+                  ["manage-history", "Manage history"],
+                  ["drafts", "Drafts"],
+                  ["archived", "Archived"],
                 ] as const
               ).map(([page, label]) => (
                 <button
@@ -528,14 +542,26 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
               ? "Your repositories"
               : currentPage === "release"
                 ? "Release workspace"
-                : "Release history"}
+                : currentPage === "history"
+                  ? "Published history"
+                  : currentPage === "manage-history"
+                    ? "Manage history"
+                    : currentPage === "drafts"
+                      ? "Drafts"
+                      : "Archived"}
           </h1>
           <p className="mt-3 max-w-2xl text-slate-400">
             {currentPage === "repositories"
               ? "Choose a GitHub repository to work with. ShipSafe keeps you in control of every release."
               : currentPage === "release"
                 ? "Analyze commits, prepare your version and changelog, then review every safeguard before publishing."
-                : "Review saved drafts and published releases across your connected repositories."}
+                : currentPage === "history"
+                  ? "Browse published releases across your connected repositories."
+                  : currentPage === "manage-history"
+                    ? "Manage saved release records and safely remove eligible history."
+                    : currentPage === "drafts"
+                      ? "Review and resume saved release drafts."
+                      : "Browse archived published releases and restore them when needed."}
           </p>
         </div>
 
@@ -1039,8 +1065,12 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
           </section>
         )}
 
-        {currentPage === "history" && (
-          <ReleaseHistory refreshKey={historyRefreshKey} onResumeReview={handleResumeReview} />
+        {["history", "manage-history", "drafts", "archived"].includes(currentPage) && (
+          <ReleaseHistory
+            view={currentPage as ReleaseHistoryView}
+            refreshKey={historyRefreshKey}
+            onResumeReview={handleResumeReview}
+          />
         )}
       </div>
     </main>
