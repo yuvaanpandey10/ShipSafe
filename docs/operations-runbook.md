@@ -1,6 +1,6 @@
 # ShipSafe operations runbook
 
-**Status:** Operational procedures for the currently implemented application. The M7.5 demo runs on Render's free web-service plan with a separate Neon demo database. Render service metrics are available, but alert rules and a notification destination have not been configured or tested. The operator could not find backup/restore controls in the current Neon dashboard; no provider-managed backup configuration or restore drill is verified. These are documented demo limitations, not completed operational controls.
+**Status:** Operational procedures for the currently implemented application. The M7.5 demo runs on Render's free web-service plan with a separate Neon demo database. Render workspace email delivery and failure-only service notifications are configured, and the ShipSafe service reports `notifyOnFail: notify`; end-to-end email receipt has not been tested. These are Render platform service-event notifications, not application-level or database alerts. The operator could not find backup/restore controls in the current Neon dashboard; no provider-managed backup configuration or restore drill is verified. These remain documented demo limitations, not production-grade operational controls.
 
 ## 1. Operational boundaries
 
@@ -103,7 +103,7 @@ Configure monitoring in the chosen hosting and database providers. At minimum, o
 - Release attempts that remain in `PUBLISHING` or `TAG_CREATED` longer than expected.
 - Backup age and restore-drill results.
 
-Alert thresholds and destinations must be chosen and tested in the hosting environment. ShipSafe does not ship configured thresholds or promise response times.
+For the current Render demo, the workspace notification destination is set to Email, the workspace default service preference is Only failure notifications, and the ShipSafe service's failure-notification setting is enabled (`notifyOnFail: notify`). The operator confirmed access to the Render account email inbox. Render service event history and service configuration were inspected on 2026-12-19. No deliberate failure was induced, so end-to-end email receipt is not verified. These notifications cover Render platform service events; they do not provide application-level exception alerts, HTTP 5xx threshold alerts, or Neon database alerts. Configure and test those separately if the demo's risk or usage warrants it. ShipSafe does not ship configured application alert thresholds or promise response times.
 
 ### Safe log handling
 
