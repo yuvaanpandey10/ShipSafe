@@ -1,10 +1,10 @@
 # Production deployment guide
 
-**Status:** Deployment instructions for the currently implemented application. This repository does not provide a hosted production environment, Docker image, Kubernetes manifests, or a provider-specific deployment template. Following this guide does not by itself make a deployment production-ready.
+**Status:** Deployment instructions for the currently implemented application. The repository includes a Render free-tier demo Blueprint, but it does not provide a hosted production environment, Docker image, or Kubernetes manifests. Following this guide does not by itself make a deployment production-ready.
 
 ## 1. Supported topology and limitations
 
-The only topology documented as suitable for an initial deployment is:
+The supported initial topology is one public HTTPS origin backed by a single Node.js API instance. The React build can be served by that API instance, as in the Render demo Blueprint, or by a reverse proxy that routes requests to the same API instance:
 
 ```text
 Browser
@@ -12,7 +12,7 @@ Browser
   | HTTPS, one public origin
   v
 Reverse proxy / ingress
-  |-- /, static assets       -> built React application
+  |-- /, static assets       -> built React application (API or proxy)
   |-- /api/*                 -> ShipSafe API
   |-- /auth/*                -> ShipSafe API
   |-- /health                -> ShipSafe API
