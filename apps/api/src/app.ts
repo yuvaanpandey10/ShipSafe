@@ -30,11 +30,26 @@ export interface AppDeps {
   readonly publishReleaseService?: PublishReleaseService;
   readonly webBaseUrl: string;
   readonly secureCookies: boolean;
+  /** Optional built React directory for a same-origin deployment. */
+  readonly webDistPath?: string;
   /** Number of trusted reverse-proxy hops. Defaults to 0 (no proxy trust). */
   readonly trustProxyHops?: number;
   /** Override for authenticated expensive-operation rate limits (primarily for tests). */
   readonly apiRateLimit?: RateLimitOptions;
   readonly drainController?: DrainController;
+}
+
+function isApiOrInfrastructurePath(path: string): boolean {
+  return (
+    path === "/api" ||
+    path.startsWith("/api/") ||
+    path === "/auth" ||
+    path.startsWith("/auth/") ||
+    path === "/health" ||
+    path === "/docs" ||
+    path.startsWith("/docs/") ||
+    path === "/openapi.json"
+  );
 }
 
 export function createApp(deps: AppDeps): Express {
@@ -89,6 +104,28 @@ export function createApp(deps: AppDeps): Express {
         apiRateLimiter,
       }),
     );
+  }
+
+  if (deps.webDistPath) {
+    app.use(express.static(deps.webDistPath, { index: false, fallthrough: true }));
+
+    // Only browser document navigations receive the SPA entry point. Missing
+    // assets and API/infrastructure paths continue to the normal JSON 404.
+    app.use((req, res, next) => {
+      const accept = req.get("accept") ?? "";
+      if (
+        (req.method !== "GET" && req.method !== "HEAD") ||
+        !accept.toLowerCase().includes("text/html") ||
+        isApiOrInfrastructurePath(req.path)
+      ) {
+        next();
+        return;
+      }
+
+      res.sendFile("index.html", { root: deps.webDistPath }, (error) => {
+        if (error) next(error);
+      });
+    });
   }
 
   app.use(notFoundHandler);
