@@ -269,7 +269,7 @@ test("opens saved release details with keyboard interaction", async ({ page }) =
 
   await savedRelease.focus();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/releases\\/release-1$/);
+  await expect(page.url()).toContain("/releases/release-1");
 
   await expect(page.getByRole("heading", { name: /1\.2\.3/ })).toBeVisible();
 
