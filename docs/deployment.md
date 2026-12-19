@@ -201,7 +201,11 @@ Do not run reset, seed, or development migration commands against the demo datab
 
 This is a public demonstration deployment, not a production reliability claim. Free compute may sleep when idle and cold-start on the next request. The service has one API process, process-local rate limiting/cache/session cleanup, and no horizontal scaling. The filesystem must be treated as ephemeral; do not store user data or release records there.
 
-A successful Render health check proves only that the process responds to `/health`. It does not prove database connectivity, GitHub OAuth, publishing, backups, monitoring, alert delivery, restore capability, or rollback readiness. Verify each item independently and document any provider feature that is unavailable on the selected free plans. Do not claim backup/restore or monitoring acceptance until a real configuration and restore/alert test have been completed.
+A successful Render health check proves only that the process responds to `/health`. It does not prove database connectivity, GitHub OAuth, publishing, backups, monitoring, alert delivery, restore capability, or rollback readiness.
+
+**Current demo backup/restore status (2026-12-19):** The operator checked the `shipsafe-demo` Neon project and its `production` branch but could not find backup or restore controls in the current dashboard. No provider-managed backup configuration or restore drill has been verified for this demo. This is an accepted limitation of the current zero-cost demo setup, not evidence that the database is backed up. Reassess a plan with suitable backup/restore controls if ShipSafe usage, stored data, or recovery requirements grow and the budget allows it. Until then, treat the demo database as non-critical, avoid storing data that cannot be recreated, and do not describe the demo as production-resilient.
+
+Monitoring metrics are visible in Render, but alert thresholds, alert rules, and a notification destination have not been configured or tested. Do not claim backup/restore or monitoring-alert acceptance until the actual controls and a restore/notification test have been completed.
 
 ## 9. Graceful shutdown and host termination
 
