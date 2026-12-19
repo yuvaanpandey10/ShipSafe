@@ -45,7 +45,15 @@ export function createApp(deps: AppDeps): Express {
   // Must be set before the auth rate limiter so Express derives req.ip safely.
   app.set("trust proxy", deps.trustProxyHops ?? 0);
   app.disable("x-powered-by");
-  app.use(helmet());
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          "img-src": ["'self'", "data:", "https://avatars.githubusercontent.com"],
+        },
+      },
+    }),
+  );
   app.use(express.json());
   if (deps.drainController) app.use(deps.drainController.middleware);
 
