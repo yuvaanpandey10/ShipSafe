@@ -630,9 +630,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                   </a>
                 ))}
                 <details className="group">
-                  <summary
-                    className="cursor-pointer list-none rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400 [&::-webkit-details-marker]:hidden"
-                  >
+                  <summary className="cursor-pointer list-none rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400 [&::-webkit-details-marker]:hidden">
                     More <span aria-hidden="true">▾</span>
                   </summary>
                   <div className="mt-1 flex flex-col border-l border-slate-700 pl-2">
@@ -649,9 +647,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                         key={page}
                         href={dashboardRoutes[page]}
                         onClick={(event) => {
-                          event.currentTarget
-                            .closest("[data-mobile-menu]")
-                            ?.removeAttribute("open");
+                          event.currentTarget.closest("[data-mobile-menu]")?.removeAttribute("open");
                         }}
                         aria-current={currentPage === page ? "page" : undefined}
                         className={
