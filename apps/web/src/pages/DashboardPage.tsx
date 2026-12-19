@@ -574,14 +574,23 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                   Default branch: {selectedRepository.defaultBranch}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={handleUnselectRepository}
-                disabled={analysisLoading || releasePublishing}
-                className="rounded-lg border border-slate-600 px-3 py-2 text-sm font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-50"
-              >
-                Unselect repository
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled
+                  className="rounded-lg border border-cyan-400/20 bg-cyan-400/10 px-3 py-2 text-sm font-medium text-cyan-300 disabled:cursor-default disabled:opacity-100"
+                >
+                  Currently selected
+                </button>
+                <button
+                  type="button"
+                  onClick={handleUnselectRepository}
+                  disabled={analysisLoading || releasePublishing}
+                  className="rounded-lg border border-slate-600 px-3 py-2 text-sm font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-50"
+                >
+                  Unselect repository
+                </button>
+              </div>
             </div>
           </section>
         )}
