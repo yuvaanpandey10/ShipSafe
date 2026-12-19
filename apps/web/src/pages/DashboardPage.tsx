@@ -708,7 +708,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
               <a
                 key={item.page}
                 href={dashboardRoutes[item.page]}
-                className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 text-left transition hover:border-cyan-400/40 hover:bg-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400"
+                className="block rounded-2xl border border-slate-800 bg-slate-900/60 p-5 text-left transition hover:border-cyan-400/40 hover:bg-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400"
               >
                 <h2 className="font-semibold text-slate-100">{item.title}</h2>
                 <p className="mt-2 text-sm text-slate-400">{item.description}</p>
