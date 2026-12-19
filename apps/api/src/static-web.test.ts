@@ -63,7 +63,7 @@ describe("same-origin web build", () => {
 
   it("uses the SPA entry point for browser navigation to a client route", async () => {
     const baseUrl = await startWithWebBuild();
-    const response = await fetch(`${baseUrl}/release-history`, {
+    const response = await fetch(`${baseUrl}/history`, {
       headers: { accept: "text/html" },
     });
 

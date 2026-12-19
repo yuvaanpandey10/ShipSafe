@@ -21,16 +21,22 @@ type DashboardView =
   | "drafts"
   | "archived";
 
-const dashboardViews: DashboardView[] = [
-  "home",
-  "contact",
-  "repositories",
-  "release",
-  "history",
-  "manage-history",
-  "drafts",
-  "archived",
-];
+const dashboardRoutes: Record<DashboardView, string> = {
+  home: "/",
+  contact: "/contact",
+  repositories: "/repositories",
+  release: "/release",
+  history: "/history",
+  "manage-history": "/manage-history",
+  drafts: "/drafts",
+  archived: "/archived",
+};
+
+function readDashboardView(pathname: string): DashboardView {
+  const path = pathname.replace(/\/+$/, "") || "/";
+  const entry = Object.entries(dashboardRoutes).find(([, route]) => route === path);
+  return (entry?.[0] as DashboardView | undefined) ?? "home";
+}
 
 function readCachedCommitAnalysis(storageKey: string, repositoryId: string): CommitAnalysis | null {
   try {
@@ -121,31 +127,18 @@ interface DashboardPageProps {
 export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   const [repositories, setRepositories] = useState<Repository[]>([]);
   const activeRepositoryStorageKey = `shipsafe.activeRepositoryId:${user.id}`;
-  const [currentPage, setCurrentPage] = useState<DashboardView>(() => {
-    const hashView = window.location.hash.replace(/^#\/?/, "");
-    if (dashboardViews.includes(hashView as DashboardView)) {
-      return hashView as DashboardView;
-    }
-    return "home";
-  });
+  const [currentPage, setCurrentPage] = useState<DashboardView>(() =>
+    readDashboardView(window.location.pathname),
+  );
   function navigateTo(nextPage: DashboardView) {
-    const nextUrl =
-      nextPage === "home" ? window.location.pathname : `${window.location.pathname}#/${nextPage}`;
-    window.history.pushState(null, "", nextUrl);
+    window.history.pushState(null, "", dashboardRoutes[nextPage]);
     setCurrentPage(nextPage);
   }
   useEffect(() => {
-    const handlePopState = () => {
-      const hashView = window.location.hash.replace(/^#\/?/, "");
-      if (dashboardViews.includes(hashView as DashboardView)) {
-        setCurrentPage(hashView as DashboardView);
-      } else {
-        setCurrentPage("home");
-      }
-    };
+    const handlePopState = () => setCurrentPage(readDashboardView(window.location.pathname));
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
-  }, [activeRepositoryStorageKey]);
+  }, []);
   useEffect(() => {
     const closeMoreMenu = (event: PointerEvent) => {
       const menu = document.querySelector<HTMLDetailsElement>("[data-more-menu]");
@@ -545,10 +538,9 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                   ["repositories", "Repositories"],
                 ] as const
               ).map(([page, label]) => (
-                <button
+                <a
                   key={page}
-                  type="button"
-                  onClick={() => navigateTo(page)}
+                  href={dashboardRoutes[page]}
                   aria-current={currentPage === page ? "page" : undefined}
                   className={
                     "rounded-lg px-3 py-2 text-sm font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400 " +
@@ -558,7 +550,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                   }
                 >
                   {label}
-                </button>
+                </a>
               ))}
               <details className="group relative" data-more-menu>
                 <summary className="cursor-pointer list-none rounded-lg px-3 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400 [&::-webkit-details-marker]:hidden">
@@ -574,11 +566,10 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                       ["archived", "Archived"],
                     ] as const
                   ).map(([page, label]) => (
-                    <button
+                    <a
                       key={page}
-                      type="button"
+                      href={dashboardRoutes[page]}
                       onClick={(event) => {
-                        navigateTo(page);
                         event.currentTarget.closest("details")?.removeAttribute("open");
                       }}
                       aria-current={currentPage === page ? "page" : undefined}
@@ -590,7 +581,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                       }
                     >
                       {label}
-                    </button>
+                    </a>
                   ))}
                 </div>
               </details>
@@ -714,18 +705,17 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                 page: "archived" as const,
               },
             ].map((item) => (
-              <button
+              <a
                 key={item.page}
-                type="button"
-                onClick={() => navigateTo(item.page)}
-                className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 text-left transition hover:border-cyan-400/40 hover:bg-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400"
+                href={dashboardRoutes[item.page]}
+                className="block rounded-2xl border border-slate-800 bg-slate-900/60 p-5 text-left transition hover:border-cyan-400/40 hover:bg-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400"
               >
                 <h2 className="font-semibold text-slate-100">{item.title}</h2>
                 <p className="mt-2 text-sm text-slate-400">{item.description}</p>
                 <span className="mt-5 inline-block text-sm font-medium text-cyan-300">
                   Open page →
                 </span>
-              </button>
+              </a>
             ))}
           </section>
         )}

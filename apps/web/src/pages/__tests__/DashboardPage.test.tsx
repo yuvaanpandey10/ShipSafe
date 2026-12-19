@@ -30,7 +30,7 @@ vi.mock("../../components/GuidedReleaseReview", () => ({
 describe("DashboardPage GitHub repository connection", () => {
   beforeEach(() => {
     window.localStorage.clear();
-    window.location.hash = "#repositories";
+    window.history.replaceState(null, "", "/repositories");
     vi.mocked(api.getRepositories).mockReset();
     vi.mocked(api.getReleaseHistory).mockReset();
     vi.mocked(api.selectRepository).mockReset();
@@ -127,7 +127,7 @@ describe("DashboardPage GitHub repository connection", () => {
     };
     window.localStorage.setItem("shipsafe.activeRepositoryId:user-1", "123");
     vi.mocked(api.getRepositories).mockResolvedValue({ repositories: [repository] });
-    window.location.hash = "#release";
+    window.history.replaceState(null, "", "/release");
 
     render(<DashboardPage user={user} onLogout={vi.fn()} />);
 
@@ -187,7 +187,7 @@ describe("DashboardPage GitHub repository connection", () => {
     window.localStorage.setItem("shipsafe.activeRepositoryId:user-1", "123");
     window.localStorage.setItem("shipsafe.commitAnalysis:user-1:123", JSON.stringify(analysis));
     vi.mocked(api.getRepositories).mockResolvedValue({ repositories: [repository] });
-    window.location.hash = "#release";
+    window.history.replaceState(null, "", "/release");
 
     render(<DashboardPage user={user} onLogout={vi.fn()} />);
 
@@ -246,7 +246,7 @@ describe("DashboardPage GitHub repository connection", () => {
       }),
     );
     vi.mocked(api.getRepositories).mockResolvedValue({ repositories: [repository] });
-    window.location.hash = "#release";
+    window.history.replaceState(null, "", "/release");
 
     render(<DashboardPage user={user} onLogout={vi.fn()} />);
 
