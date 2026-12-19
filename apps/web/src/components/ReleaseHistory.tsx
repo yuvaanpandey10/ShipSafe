@@ -1,8 +1,5 @@
 import { useEffect, useState } from "react";
-import {
-  api,
-  type ReleaseHistoryItem,
-} from "../api/client";
+import { api, type ReleaseHistoryItem } from "../api/client";
 
 function formatDate(value: string | null): string {
   if (value === null) return "Not published";
@@ -225,7 +222,6 @@ export default function ReleaseHistory({
     if (view === "history") return item.status === "PUBLISHED" && item.archivedAt === null;
     return item.archivedAt === null;
   });
-
 
   return (
     <section

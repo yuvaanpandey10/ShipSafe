@@ -404,7 +404,11 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
     if (!releaseId) return;
     params.delete("resumeReleaseId");
     const nextSearch = params.toString();
-    window.history.replaceState(null, "", window.location.pathname + (nextSearch ? `?${nextSearch}` : ""));
+    window.history.replaceState(
+      null,
+      "",
+      window.location.pathname + (nextSearch ? `?${nextSearch}` : ""),
+    );
     void (async () => {
       try {
         const release = await api.getRelease(releaseId);
@@ -1222,10 +1226,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
         )}
 
         {["history", "manage-history", "drafts", "archived"].includes(currentPage) && (
-          <ReleaseHistory
-            view={currentPage as ReleaseHistoryView}
-            refreshKey={historyRefreshKey}
-          />
+          <ReleaseHistory view={currentPage as ReleaseHistoryView} refreshKey={historyRefreshKey} />
         )}
       </div>
       <footer className="border-t border-slate-800 bg-slate-900/50">
