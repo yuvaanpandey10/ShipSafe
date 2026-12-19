@@ -194,6 +194,7 @@ test("opens published, manage, drafts, and archived history as separate pages", 
   await mockApi(page);
   await page.goto("/");
 
+  await page.getByText("More").click();
   await page.getByRole("button", { name: "Published history" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Published history" })).toBeVisible();
 
@@ -244,6 +245,7 @@ test("opens saved release details with keyboard interaction", async ({ page }) =
   await mockApi(page, { releases: [releaseHistoryItem] });
   await page.goto("/");
 
+  await page.getByText("More").click();
   await page.getByRole("button", { name: "Published history" }).click();
   const savedRelease = page.getByRole("button", { name: /1\.2\.3/ });
   await expect(savedRelease).toBeVisible();
