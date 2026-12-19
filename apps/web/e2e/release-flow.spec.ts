@@ -187,7 +187,10 @@ test("shows the green progress bar during internal route navigation", async ({ p
   await mockApi(page);
   await page.goto("/");
 
-  await page.getByRole("link", { name: "Contact", exact: true }).click();
+  await page
+    .locator('nav[aria-label="Main navigation"]')
+    .getByRole("link", { name: "Contact", exact: true })
+    .click();
 
   const progress = page.locator(".navigation-progress");
   await expect(progress).toBeVisible();
