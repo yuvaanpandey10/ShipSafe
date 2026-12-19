@@ -51,7 +51,7 @@ export default function ReleaseDetailPage({ releaseId }: { releaseId: string }) 
           <a href="/" className="text-lg font-bold tracking-tight">
             ShipSafe
           </a>
-          <a href="/#/" className="text-sm text-cyan-300 hover:text-cyan-200">
+          <a href="/" className="text-sm text-cyan-300 hover:text-cyan-200">
             Back to dashboard
           </a>
         </div>
@@ -71,7 +71,7 @@ export default function ReleaseDetailPage({ releaseId }: { releaseId: string }) 
             className="mt-6 rounded-2xl border border-red-500/30 bg-red-500/10 p-5 text-red-200"
           >
             <p>{error}</p>
-            <a className="mt-3 inline-block underline" href="/#/">
+            <a className="mt-3 inline-block underline" href="/">
               Return to dashboard
             </a>
           </section>
