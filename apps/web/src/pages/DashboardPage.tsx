@@ -130,10 +130,10 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
     const handlePopState = () => {
       const hashView = window.location.hash.replace(/^#\/?/, "");
       if (
-      ["release", "history", "manage-history", "drafts", "archived", "repositories"].includes(
-        hashView,
-      )
-    ) {
+        ["release", "history", "manage-history", "drafts", "archived", "repositories"].includes(
+          hashView,
+        )
+      ) {
         setCurrentPage(hashView);
       } else {
         setCurrentPage("repositories");
