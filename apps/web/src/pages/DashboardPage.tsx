@@ -103,11 +103,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   type DashboardView = "repositories" | "release" | "history";
   const [currentPage, setCurrentPage] = useState<DashboardView>(() => {
     const hashView = window.location.hash.replace(/^#\/?/, "");
-    if (
-      hashView === "release" ||
-      hashView === "history" ||
-      hashView === "repositories"
-    ) {
+    if (hashView === "release" || hashView === "history" || hashView === "repositories") {
       return hashView;
     }
     return window.localStorage.getItem(activeRepositoryStorageKey) ? "release" : "repositories";
@@ -866,7 +862,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
           analysis &&
           versionProposal &&
           versionTag && (
-          <section id="guided-release-review" className="scroll-mt-6">
+            <section id="guided-release-review" className="scroll-mt-6">
             <GuidedReleaseReview
               key={`${selectedRepository.githubRepoId}:${analysis.latestCommitSha}:${versionTag}:${analysisRevision}`}
               repository={selectedRepository}
@@ -911,8 +907,8 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
               onDraftSaved={() => setHistoryRefreshKey((value) => value + 1)}
               onPublishingChange={setReleasePublishing}
             />
-          </section>
-        )}
+            </section>
+          )}
 
         {currentPage === "repositories" && (
           <section className="rounded-2xl border border-slate-800 bg-slate-900/50 p-6">
