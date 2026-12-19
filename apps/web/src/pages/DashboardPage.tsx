@@ -12,12 +12,7 @@ import ReleaseHistory from "../components/ReleaseHistory";
 import GuidedReleaseReview from "../components/GuidedReleaseReview";
 
 type DashboardView =
-  | "repositories"
-  | "release"
-  | "history"
-  | "manage-history"
-  | "drafts"
-  | "archived";
+  "repositories" | "release" | "history" | "manage-history" | "drafts" | "archived";
 
 const dashboardViews: DashboardView[] = [
   "repositories",

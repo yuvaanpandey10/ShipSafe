@@ -179,81 +179,56 @@ test("loads the authenticated dashboard and empty release history", async ({ pag
   await expect(page.getByText(repository.fullName).first()).toBeVisible();
 
   await page.getByRole("button", { name: "Published history" }).click();
-  await expect(
-    page.getByRole("heading", { level: 1, name: "Published history" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Published history" })).toBeVisible();
 
   await expect(page.getByRole("heading", { name: "No published releases" })).toBeVisible();
 });
 
-test(
-  "opens published, manage, drafts, and archived history as separate pages",
-  async ({ page }) => {
-    await mockApi(page);
-    await page.goto("/");
+test("opens published, manage, drafts, and archived history as separate pages", async ({
+  page,
+}) => {
+  await mockApi(page);
+  await page.goto("/");
 
-    await page.getByRole("button", { name: "Published history" }).click();
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Published history" }),
-    ).toBeVisible();
+  await page.getByRole("button", { name: "Published history" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Published history" })).toBeVisible();
 
-    await page.getByRole("button", { name: "Manage history" }).click();
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Manage history" }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("heading", { name: "Manage saved history" }),
-    ).toBeVisible();
+  await page.getByRole("button", { name: "Manage history" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Manage history" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Manage saved history" })).toBeVisible();
 
-    await page.getByRole("button", { name: "Drafts" }).click();
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Drafts" }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("heading", { name: "No saved drafts" }),
-    ).toBeVisible();
+  await page.getByRole("button", { name: "Drafts" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Drafts" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No saved drafts" })).toBeVisible();
 
-    await page.getByRole("button", { name: "Archived" }).click();
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Archived" }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("heading", { name: "No archived releases" }),
-    ).toBeVisible();
+  await page.getByRole("button", { name: "Archived" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Archived" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No archived releases" })).toBeVisible();
 
-    await page.goBack();
-    await expect(page.getByRole("heading", { level: 1, name: "Drafts" })).toBeVisible();
-  },
-);
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 1, name: "Drafts" })).toBeVisible();
+});
 
-test(
-  "announces repository loading failure without exposing internal details",
-  async ({ page }) => {
-    await mockApi(page, { repositoryFailure: true });
-    await page.goto("/");
+test("announces repository loading failure without exposing internal details", async ({ page }) => {
+  await mockApi(page, { repositoryFailure: true });
+  await page.goto("/");
 
-    await expect(page.getByRole("alert")).toContainText("Repository service unavailable.");
-    await expect(page.getByRole("heading", { name: "Your repositories" })).toBeVisible();
-  },
-);
+  await expect(page.getByRole("alert")).toContainText("Repository service unavailable.");
+  await expect(page.getByRole("heading", { name: "Your repositories" })).toBeVisible();
+});
 
-test(
-  "analyzes the selected repository and displays a version proposal",
-  async ({ page }) => {
-    await mockApi(page);
-    await page.goto("/");
+test("analyzes the selected repository and displays a version proposal", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/");
 
-    await page.getByRole("button", { name: "Select repository" }).click();
-    await page.getByRole("button", { name: "Analyze commits" }).click();
+  await page.getByRole("button", { name: "Select repository" }).click();
+  await page.getByRole("button", { name: "Analyze commits" }).click();
 
-    await expect(
-      page.getByRole("link", { name: "feat: add secure release checks" }),
-    ).toBeVisible();
+  await expect(page.getByRole("link", { name: "feat: add secure release checks" })).toBeVisible();
 
-    await expect(page.getByText("Suggested version")).toBeVisible();
-    await expect(page.getByText("0.2.0", { exact: true })).toBeVisible();
-  },
-);
+  await expect(page.getByText("Suggested version")).toBeVisible();
+  await expect(page.getByText("0.2.0", { exact: true })).toBeVisible();
+});
 
 test("opens saved release details with keyboard interaction", async ({ page }) => {
   await mockApi(page, { releases: [releaseHistoryItem] });
