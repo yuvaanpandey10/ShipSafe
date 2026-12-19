@@ -107,12 +107,14 @@ Every milestone ends with a working, tested, reviewed change merged to `main`. W
 **Outcome:** partially complete; issue #119 remains open.
 
 Verified evidence:
+
 - The Render-hosted demo is deployed over HTTPS; GitHub OAuth, repository selection, analysis, readiness, Release History, and review-screen checks have been exercised.
 - The separate Neon `shipsafe-demo` project manual snapshot was restored to a separate branch. Read-only inspection found five expected tables, enum `ReleaseStatus`, four relations, and three successful Prisma migration records with zero unfinished migrations.
 - Render platform failure-email delivery was confirmed using a deliberately failing temporary test service. The test service was suspended afterward.
 - PR #144 merged the corresponding deployment and operations evidence documentation.
 
 Limitations and remaining acceptance work:
+
 - Three real, independent user feedback submissions have not been collected. Simulated personas do not satisfy this requirement.
 - Application-level exception/HTTP-threshold alerts and Neon database alerts have not been verified.
 - Scheduled/automated backup coverage and production-grade recovery objectives have not been verified. The manual snapshot restore drill does not establish these.
