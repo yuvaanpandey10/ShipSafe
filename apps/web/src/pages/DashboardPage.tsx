@@ -8,7 +8,7 @@ import {
   type User,
   type VersionProposal,
 } from "../api/client";
-import ReleaseHistory from "../components/ReleaseHistory";
+import ReleaseHistory, { type ReleaseHistoryView } from "../components/ReleaseHistory";
 import GuidedReleaseReview from "../components/GuidedReleaseReview";
 
 type DashboardView =
@@ -131,7 +131,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
     const handlePopState = () => {
       const hashView = window.location.hash.replace(/^#\/?/, "");
       if (dashboardViews.includes(hashView as DashboardView)) {
-        setCurrentPage(hashView);
+        setCurrentPage(hashView as DashboardView);
       } else {
         setCurrentPage("repositories");
       }
@@ -1067,7 +1067,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
 
         {["history", "manage-history", "drafts", "archived"].includes(currentPage) && (
           <ReleaseHistory
-            view={currentPage}
+            view={currentPage as ReleaseHistoryView}
             refreshKey={historyRefreshKey}
             onResumeReview={handleResumeReview}
           />

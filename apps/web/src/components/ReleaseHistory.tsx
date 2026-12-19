@@ -23,7 +23,7 @@ function statusLabel(status: ReleaseHistoryItem["status"]): string {
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
-type ReleaseHistoryView = "history" | "manage-history" | "drafts" | "archived";
+export type ReleaseHistoryView = "history" | "manage-history" | "drafts" | "archived";
 
 interface ReleaseHistoryProps {
   view?: ReleaseHistoryView;
