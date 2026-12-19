@@ -179,7 +179,7 @@ test("loads the authenticated dashboard and empty release history", async ({ pag
   await expect(page.getByText(repository.fullName).first()).toBeVisible();
 
   await page.getByRole("button", { name: "Release history" }).click();
-  await expect(page.getByRole("heading", { name: "Release history" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Release history" })).toBeVisible();
 
   await expect(page.getByRole("heading", { name: "No active releases" })).toBeVisible();
 });
