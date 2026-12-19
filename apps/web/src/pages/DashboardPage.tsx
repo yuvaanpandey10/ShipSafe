@@ -11,6 +11,23 @@ import {
 import ReleaseHistory from "../components/ReleaseHistory";
 import GuidedReleaseReview from "../components/GuidedReleaseReview";
 
+type DashboardView =
+  | "repositories"
+  | "release"
+  | "history"
+  | "manage-history"
+  | "drafts"
+  | "archived";
+
+const dashboardViews: DashboardView[] = [
+  "repositories",
+  "release",
+  "history",
+  "manage-history",
+  "drafts",
+  "archived",
+];
+
 function readCachedCommitAnalysis(storageKey: string, repositoryId: string): CommitAnalysis | null {
   try {
     const raw = window.localStorage.getItem(storageKey);
@@ -100,26 +117,10 @@ interface DashboardPageProps {
 export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   const [repositories, setRepositories] = useState<Repository[]>([]);
   const activeRepositoryStorageKey = `shipsafe.activeRepositoryId:${user.id}`;
-  type DashboardView =
-    | "repositories"
-    | "release"
-    | "history"
-    | "manage-history"
-    | "drafts"
-    | "archived";
   const [currentPage, setCurrentPage] = useState<DashboardView>(() => {
     const hashView = window.location.hash.replace(/^#\/?/, "");
-    if (
-      [
-        "release",
-        "history",
-        "manage-history",
-        "drafts",
-        "archived",
-        "repositories",
-      ].includes(hashView)
-    ) {
-      return hashView;
+    if (dashboardViews.includes(hashView as DashboardView)) {
+      return hashView as DashboardView;
     }
     return window.localStorage.getItem(activeRepositoryStorageKey) ? "release" : "repositories";
   });
