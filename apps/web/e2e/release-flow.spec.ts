@@ -183,6 +183,19 @@ test("serves dashboard and release detail routes on direct requests", async ({ p
   await expect(page.getByText("Saved changelog")).toBeVisible();
 });
 
+test("shows the green progress bar during internal route navigation", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/");
+
+  await page.getByRole("link", { name: "Contact", exact: true }).click();
+
+  const progress = page.locator(".navigation-progress");
+  await expect(progress).toBeVisible();
+  await expect(progress).toHaveCSS("background-color", "rgb(34, 197, 94)");
+  await expect(page.getByRole("heading", { name: "Contact ShipSafe" })).toBeVisible();
+  await expect(progress).toHaveCount(0);
+});
+
 test("loads the authenticated dashboard and empty release history", async ({ page }) => {
   await mockApi(page);
   await page.goto("/");
