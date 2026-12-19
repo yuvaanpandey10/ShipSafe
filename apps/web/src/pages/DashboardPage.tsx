@@ -1220,14 +1220,16 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-6 py-6 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between">
           <span>© {new Date().getFullYear()} ShipSafe</span>
           <span>Safer releases, with you in control.</span>
-          <a
-            href="https://github.com/yuvaanpandey10/ShipSafe"
-            target="_blank"
-            rel="noreferrer"
-            className="hover:text-cyan-300"
-          >
-            GitHub project
-          </a>
+          {currentPage === "contact" && (
+            <a
+              href="https://github.com/yuvaanpandey10/ShipSafe"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-cyan-300"
+            >
+              GitHub project
+            </a>
+          )}
         </div>
       </footer>
     </main>
