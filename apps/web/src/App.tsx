@@ -71,11 +71,27 @@ export default function App() {
     return <SignInPage error={signInError} />;
   }
 
-  const releaseMatch = window.location.pathname.match(/^\/releases\/([^/]+)\/?$/);
+  const path = window.location.pathname.replace(/\/+$/, "") || "/";
+  const dashboardPaths = new Set([
+    "/", "/home", "/contact", "/repositories", "/release",
+    "/history", "/manage-history", "/drafts", "/archived",
+  ]);
+  const releaseMatch = path.match(/^\/releases\/([^/]+)$/);
   const releaseId = releaseMatch?.[1];
   if (releaseId) {
     return <ReleaseDetailPage releaseId={decodeURIComponent(releaseId)} />;
   }
 
-  return <DashboardPage user={user} onLogout={handleLogout} />;
+  if (dashboardPaths.has(path)) {
+    return <DashboardPage user={user} onLogout={handleLogout} />;
+  }
+
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-slate-950 px-6 text-slate-100">
+      <section className="text-center">
+        <h1 className="text-2xl font-bold">Page not found</h1>
+        <a className="mt-4 inline-block text-cyan-300 underline" href="/">Return home</a>
+      </section>
+    </main>
+  );
 }
