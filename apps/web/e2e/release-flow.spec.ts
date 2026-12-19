@@ -264,7 +264,7 @@ test("opens saved release details with keyboard interaction", async ({ page }) =
     .locator('nav[aria-label="Main navigation"]')
     .getByRole("button", { name: "Published history" })
     .click();
-  const savedRelease = page.getByRole("button", { name: /1\.2\.3/ });
+  const savedRelease = page.getByRole("link", { name: /1\.2\.3/ });
   await expect(savedRelease).toBeVisible();
 
   await savedRelease.focus();
