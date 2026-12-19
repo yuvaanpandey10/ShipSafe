@@ -20,11 +20,7 @@ export default function App() {
       if (cause instanceof ApiError && cause.status === 401) {
         setUser(null);
       } else {
-        setError(
-          cause instanceof Error
-            ? cause.message
-            : "Unable to connect to ShipSafe.",
-        );
+        setError(cause instanceof Error ? cause.message : "Unable to connect to ShipSafe.");
       }
     } finally {
       setLoading(false);
@@ -101,10 +97,7 @@ export default function App() {
     <main className="flex min-h-screen items-center justify-center bg-slate-950 px-6 text-slate-100">
       <section className="text-center">
         <h1 className="text-2xl font-bold">Page not found</h1>
-        <a
-          className="mt-4 inline-block text-cyan-300 underline"
-          href="/"
-        >
+        <a className="mt-4 inline-block text-cyan-300 underline" href="/">
           Return home
         </a>
       </section>
