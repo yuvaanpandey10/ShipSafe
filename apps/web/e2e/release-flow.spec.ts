@@ -179,12 +179,16 @@ test("loads the authenticated dashboard and empty release history", async ({ pag
   await expect(page.getByText(repository.fullName).first()).toBeVisible();
 
   await page.getByRole("button", { name: "Published history" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Published history" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Published history" }),
+  ).toBeVisible();
 
   await expect(page.getByRole("heading", { name: "No published releases" })).toBeVisible();
 });
 
-test("opens published, manage, drafts, and archived history as separate pages", async ({ page }) => {
+test(
+  "opens published, manage, drafts, and archived history as separate pages",
+  async ({ page }) => {
   await mockApi(page);
   await page.goto("/");
 
@@ -192,7 +196,9 @@ test("opens published, manage, drafts, and archived history as separate pages", 
   await expect(page.getByRole("heading", { level: 1, name: "Published history" })).toBeVisible();
 
   await page.getByRole("button", { name: "Manage history" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Manage history" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Manage history" }),
+  ).toBeVisible();
   await expect(page.getByRole("heading", { name: "Manage saved history" })).toBeVisible();
 
   await page.getByRole("button", { name: "Drafts" }).click();
