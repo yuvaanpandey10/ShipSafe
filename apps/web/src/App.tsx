@@ -21,7 +21,9 @@ export default function App() {
         setUser(null);
       } else {
         setError(
-          cause instanceof Error ? cause.message : "Unable to connect to ShipSafe.",
+          cause instanceof Error
+            ? cause.message
+            : "Unable to connect to ShipSafe.",
         );
       }
     } finally {
