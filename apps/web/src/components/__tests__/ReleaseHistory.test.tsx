@@ -151,9 +151,8 @@ describe("ReleaseHistory", () => {
       .mockResolvedValue({ releases: [], hasMore: false, nextCursor: null });
     vi.mocked(api.deleteAllReleaseDrafts).mockResolvedValue({ deletedCount: 1 });
 
-    render(<ReleaseHistory />);
+    render(<ReleaseHistory view="manage-history" />);
 
-    fireEvent.click(await screen.findByRole("button", { name: "Manage history" }));
     fireEvent.click(await screen.findByRole("button", { name: "Delete all drafts" }));
 
     expect(api.deleteAllReleaseDrafts).toHaveBeenCalledOnce();
@@ -182,10 +181,10 @@ describe("ReleaseHistory", () => {
     vi.mocked(api.archivePublishedRelease).mockResolvedValue(undefined);
     vi.mocked(api.restorePublishedRelease).mockResolvedValue(undefined);
 
-    render(<ReleaseHistory view="manage-history" />);
-    fireEvent.click(screen.getByRole("button", { name: "Archive v1.0.0" }));
+    const { rerender } = render(<ReleaseHistory view="manage-history" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Archive v1.0.0" }));
     expect(api.archivePublishedRelease).toHaveBeenCalledWith("published-1");
-    fireEvent.click(await screen.findByRole("button", { name: "View archived history" }));
+    rerender(<ReleaseHistory view="archived" />);
     expect(await screen.findByRole("button", { name: "Restore v1.0.0" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Restore v1.0.0" }));
     expect(api.restorePublishedRelease).toHaveBeenCalledWith("published-1");
@@ -207,8 +206,7 @@ describe("ReleaseHistory", () => {
       .mockResolvedValue({ releases: [], hasMore: false, nextCursor: null });
     vi.mocked(api.deleteReleaseHistoryRecord).mockResolvedValue(undefined);
 
-    render(<ReleaseHistory />);
-    fireEvent.click(await screen.findByRole("button", { name: "Manage history" }));
+    render(<ReleaseHistory view="manage-history" />);
     fireEvent.click(screen.getByRole("button", { name: "Delete published history 1.0.0 v1.0.0" }));
     expect(api.deleteReleaseHistoryRecord).toHaveBeenCalledWith("published-1");
     expect(await screen.findByText("No active releases")).toBeInTheDocument();
@@ -225,8 +223,7 @@ describe("ReleaseHistory", () => {
       .mockResolvedValue({ releases: [], hasMore: false, nextCursor: null });
     vi.mocked(api.clearEligibleReleaseHistory).mockResolvedValue({ deletedCount: 1 });
 
-    render(<ReleaseHistory />);
-    fireEvent.click(await screen.findByRole("button", { name: "Manage history" }));
+    render(<ReleaseHistory view="manage-history" />);
     fireEvent.click(screen.getByRole("button", { name: "Clear eligible history" }));
     expect(api.clearEligibleReleaseHistory).toHaveBeenCalledOnce();
     expect(await screen.findByText("No active releases")).toBeInTheDocument();
