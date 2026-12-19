@@ -67,7 +67,6 @@ The v1 outcome also requires automated tests, a complete OpenAPI reference, repr
 
 These are targets, not claims of current completion.
 
-
 ## 8. GitHub authorization and trust disclosure
 
 The current OAuth App requests `public_repo`. This is a public-repository scope with read/write access; it is not read-only and is not a fine-grained per-repository grant. ShipSafe uses the authorized account to inspect repository/release state and, only after explicit user confirmation plus fresh server-side checks, create a Git tag and GitHub Release. Private repositories are outside the current MVP scope. The sign-in experience and README should state these facts before the user authorizes access.
