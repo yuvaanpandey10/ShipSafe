@@ -174,10 +174,14 @@ test("loads the authenticated dashboard and empty release history", async ({ pag
   await mockApi(page);
   await page.goto("/");
 
-  await expect(page.getByRole("heading", { name: "Your repositories" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
 
+  await page.getByRole("button", { name: "Repositories", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Your repositories" })).toBeVisible();
   await expect(page.getByText(repository.fullName).first()).toBeVisible();
 
+  await page.getByText("More").click();
+  await page.getByText("More").click();
   await page.getByRole("button", { name: "Published history" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Published history" })).toBeVisible();
 
@@ -193,14 +197,17 @@ test("opens published, manage, drafts, and archived history as separate pages", 
   await page.getByRole("button", { name: "Published history" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Published history" })).toBeVisible();
 
+  await page.getByText("More").click();
   await page.getByRole("button", { name: "Manage history" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Manage history" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Manage saved history" })).toBeVisible();
 
+  await page.getByText("More").click();
   await page.getByRole("button", { name: "Drafts" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Drafts" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "No saved drafts" })).toBeVisible();
 
+  await page.getByText("More").click();
   await page.getByRole("button", { name: "Archived" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Archived" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "No archived releases" })).toBeVisible();
@@ -213,6 +220,8 @@ test("announces repository loading failure without exposing internal details", a
   await mockApi(page, { repositoryFailure: true });
   await page.goto("/");
 
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  await page.getByRole("button", { name: "Repositories", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("Repository service unavailable.");
   await expect(page.getByRole("heading", { name: "Your repositories" })).toBeVisible();
 });
@@ -221,6 +230,7 @@ test("analyzes the selected repository and displays a version proposal", async (
   await mockApi(page);
   await page.goto("/");
 
+  await page.getByRole("button", { name: "Repositories", exact: true }).click();
   await page.getByRole("button", { name: "Select repository" }).click();
   await page.getByRole("button", { name: "Analyze commits" }).click();
 
