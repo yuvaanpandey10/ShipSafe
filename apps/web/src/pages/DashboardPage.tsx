@@ -146,6 +146,29 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
   }, [activeRepositoryStorageKey]);
+  useEffect(() => {
+    const closeMoreMenu = (event: PointerEvent) => {
+      const menu = document.querySelector<HTMLDetailsElement>("[data-more-menu]");
+      if (menu?.open && event.target instanceof Node && !menu.contains(event.target)) {
+        menu.open = false;
+      }
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      const menu = document.querySelector<HTMLDetailsElement>("[data-more-menu]");
+      if (menu?.open) {
+        menu.open = false;
+        menu.querySelector("summary")?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", closeMoreMenu);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeMoreMenu);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, []);
+
   const [activeRepositoryId, setActiveRepositoryId] = useState<string | null>(() =>
     window.localStorage.getItem(activeRepositoryStorageKey),
   );
@@ -375,6 +398,25 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
     navigateTo("release");
   }
 
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const releaseId = params.get("resumeReleaseId");
+    if (!releaseId) return;
+    params.delete("resumeReleaseId");
+    const nextSearch = params.toString();
+    window.history.replaceState(null, "", window.location.pathname + (nextSearch ? `?${nextSearch}` : ""));
+    void (async () => {
+      try {
+        const release = await api.getRelease(releaseId);
+        const currentAnalysis = await api.getCommitAnalysis(release.githubRepoId);
+        await handleResumeReview({ release, analysis: currentAnalysis });
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : "Could not resume this saved release.");
+        navigateTo("release");
+      }
+    })();
+  }, []);
+
   async function handleLogout() {
     setLoggingOut(true);
     setError(null);
@@ -514,7 +556,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                   {label}
                 </button>
               ))}
-              <details className="group relative">
+              <details className="group relative" data-more-menu>
                 <summary className="cursor-pointer list-none rounded-lg px-3 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400 [&::-webkit-details-marker]:hidden">
                   More <span aria-hidden="true">▾</span>
                 </summary>
