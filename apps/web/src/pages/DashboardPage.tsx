@@ -140,20 +140,19 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
   useEffect(() => {
+    const menus = document.querySelectorAll<HTMLDetailsElement>(
+      "[data-more-menu], [data-mobile-menu]",
+    );
     const closeOpenMenus = (event: PointerEvent) => {
-      document
-        .querySelectorAll<HTMLDetailsElement>("[data-more-menu], [data-mobile-menu]")
-        .forEach((menu) => {
+      menus.forEach((menu) => {
         if (menu.open && event.target instanceof Node && !menu.contains(event.target)) {
           menu.open = false;
         }
-        });
+      });
     };
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      document
-        .querySelectorAll<HTMLDetailsElement>("[data-more-menu], [data-mobile-menu]")
-        .forEach((menu) => {
+      menus.forEach((menu) => {
         if (menu.open) {
           menu.open = false;
           menu.querySelector("summary")?.focus();
