@@ -93,7 +93,6 @@ Every milestone ends with a working, tested, reviewed change merged to `main`. W
 - Feature freeze and final defect/security review.
 - Complete changelog and release notes.
 - Publish v1.0.0 using ShipSafe itself.
-- Publish v1.0.0 using ShipSafe itself.
 - Record the release scope decision and complete a retrospective.
 
 **Current status (2026-12-19):** M7.1–M7.6 are complete under the revised v1.0.0 scope. ShipSafe v1.0.0 was published through ShipSafe. Live-demo deployment, operational production-readiness work, and external user-feedback collection are explicitly deferred and are not release or M7 closeout gates.
