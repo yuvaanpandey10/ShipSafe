@@ -380,9 +380,8 @@ export default function ReleaseHistory({
               {displayedItems.map((item) => (
                 <li key={item.id}>
                   <div className="flex items-stretch">
-                    <button
-                      type="button"
-                      onClick={() => window.location.assign(`/releases/${encodeURIComponent(item.id)}`)}
+                    <a
+                      href={`/releases/${encodeURIComponent(item.id)}`}
                       className={
                         "w-full p-4 text-left transition hover:bg-slate-800/70 focus-visible:outline " +
                         "focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-cyan-400 " +
@@ -402,7 +401,7 @@ export default function ReleaseHistory({
                       <span className="mt-1 block text-xs text-slate-500">
                         {formatDate(item.publishedAt ?? item.createdAt)}
                       </span>
-                    </button>
+                    </a>
                     {managingHistory && item.status === "REVIEW" && (
                       <button
                         type="button"
