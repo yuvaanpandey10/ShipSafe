@@ -100,10 +100,20 @@ interface DashboardPageProps {
 export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   const [repositories, setRepositories] = useState<Repository[]>([]);
   const activeRepositoryStorageKey = `shipsafe.activeRepositoryId:${user.id}`;
-  type DashboardView = "repositories" | "release" | "history" | "manage-history" | "drafts" | "archived";
+  type DashboardView =
+    | "repositories"
+    | "release"
+    | "history"
+    | "manage-history"
+    | "drafts"
+    | "archived";
   const [currentPage, setCurrentPage] = useState<DashboardView>(() => {
     const hashView = window.location.hash.replace(/^#\/?/, "");
-    if (["release", "history", "manage-history", "drafts", "archived", "repositories"].includes(hashView)) {
+    if (
+      ["release", "history", "manage-history", "drafts", "archived", "repositories"].includes(
+        hashView,
+      )
+    ) {
       return hashView;
     }
     return window.localStorage.getItem(activeRepositoryStorageKey) ? "release" : "repositories";
@@ -119,7 +129,11 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   useEffect(() => {
     const handlePopState = () => {
       const hashView = window.location.hash.replace(/^#\/?/, "");
-      if (["release", "history", "manage-history", "drafts", "archived", "repositories"].includes(hashView)) {
+      if (
+      ["release", "history", "manage-history", "drafts", "archived", "repositories"].includes(
+        hashView,
+      )
+    ) {
         setCurrentPage(hashView);
       } else {
         setCurrentPage("repositories");
@@ -1055,7 +1069,11 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
         )}
 
         {["history", "manage-history", "drafts", "archived"].includes(currentPage) && (
-          <ReleaseHistory view={currentPage} refreshKey={historyRefreshKey} onResumeReview={handleResumeReview} />
+          <ReleaseHistory
+            view={currentPage}
+            refreshKey={historyRefreshKey}
+            onResumeReview={handleResumeReview}
+          />
         )}
       </div>
     </main>
