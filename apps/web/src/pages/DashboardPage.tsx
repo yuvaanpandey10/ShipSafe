@@ -538,8 +538,8 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
             {(
               [
                 ["home", "Home"],
-                ["contact", "Contact"],
                 ["repositories", "Repositories"],
+                ["contact", "Contact"],
               ] as const
             ).map(([page, label]) => (
               <a
@@ -608,13 +608,8 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                 {(
                   [
                     ["home", "Home"],
-                    ["contact", "Contact"],
                     ["repositories", "Repositories"],
-                    ["release", "Release workspace"],
-                    ["history", "Published history"],
-                    ["manage-history", "Manage history"],
-                    ["drafts", "Drafts"],
-                    ["archived", "Archived"],
+                    ["contact", "Contact"],
                   ] as const
                 ).map(([page, label]) => (
                   <a
@@ -634,7 +629,39 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                     {label}
                   </a>
                 ))}
-              </nav>
+                <details className="group">
+                  <summary className="cursor-pointer list-none rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400 [&::-webkit-details-marker]:hidden">
+                    More <span aria-hidden="true">▾</span>
+                  </summary>
+                  <div className="mt-1 flex flex-col border-l border-slate-700 pl-2">
+                    {(
+                      [
+                        ["release", "Release workspace"],
+                        ["history", "Published history"],
+                        ["manage-history", "Manage history"],
+                        ["drafts", "Drafts"],
+                        ["archived", "Archived"],
+                      ] as const
+                    ).map(([page, label]) => (
+                      <a
+                        key={page}
+                        href={dashboardRoutes[page]}
+                        onClick={(event) => {
+                          event.currentTarget.closest("[data-mobile-menu]")?.removeAttribute("open");
+                        }}
+                        aria-current={currentPage === page ? "page" : undefined}
+                        className={
+                          "block rounded-lg px-3 py-2.5 text-sm font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400 " +
+                          (currentPage === page
+                            ? "bg-cyan-400/10 text-cyan-300"
+                            : "text-slate-300 hover:bg-slate-800 hover:text-white")
+                        }
+                      >
+                        {label}
+                      </a>
+                    ))}
+                  </div>
+                </details>              </nav>
             </details>
             <details className="relative" data-profile-menu>
               <summary
