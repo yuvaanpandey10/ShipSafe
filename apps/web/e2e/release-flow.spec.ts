@@ -189,7 +189,10 @@ test("loads the authenticated dashboard and empty release history", async ({ pag
 
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
 
-  await page.locator('nav[aria-label="Main navigation"]').getByRole("link", { name: "Repositories", exact: true }).click();
+  await page
+    .locator('nav[aria-label="Main navigation"]')
+    .getByRole("link", { name: "Repositories", exact: true })
+    .click();
   await expect(page.getByRole("heading", { name: "Your repositories" })).toBeVisible();
   await expect(page.getByText(repository.fullName).first()).toBeVisible();
 
@@ -298,6 +301,9 @@ test("closes the More menu when clicking outside it", async ({ page }) => {
   const menu = page.locator("nav details[data-more-menu]");
   await page.locator('nav[aria-label="Main navigation"]').getByText("More").click();
   await expect(menu).toHaveAttribute("open", "");
-  await page.locator('nav[aria-label="Main navigation"]').getByRole("link", { name: "Home", exact: true }).click();
+  await page
+    .locator('nav[aria-label="Main navigation"]')
+    .getByRole("link", { name: "Home", exact: true })
+    .click();
   await expect(menu).not.toHaveAttribute("open", "");
 });
