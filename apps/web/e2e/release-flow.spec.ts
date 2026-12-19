@@ -178,7 +178,8 @@ test("loads the authenticated dashboard and empty release history", async ({ pag
 
   await expect(page.getByText(repository.fullName).first()).toBeVisible();
 
-  await expect(page.getByRole("heading", { name: "Release history" })).toBeVisible();
+  await page.getByRole("button", { name: "Release history" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Release history" })).toBeVisible();
 
   await expect(page.getByRole("heading", { name: "No active releases" })).toBeVisible();
 });
@@ -208,6 +209,7 @@ test("opens saved release details with keyboard interaction", async ({ page }) =
   await mockApi(page, { releases: [releaseHistoryItem] });
   await page.goto("/");
 
+  await page.getByRole("button", { name: "Release history" }).click();
   const savedRelease = page.getByRole("button", { name: /1\.2\.3/ });
   await expect(savedRelease).toBeVisible();
 
