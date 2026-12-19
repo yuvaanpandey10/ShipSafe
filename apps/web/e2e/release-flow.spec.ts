@@ -179,7 +179,7 @@ test("serves dashboard and release detail routes on direct requests", async ({ p
   await expect(page.getByRole("heading", { level: 1, name: "Published history" })).toBeVisible();
 
   await page.goto("/releases/release-1");
-  await expect(page.getByRole("heading", { name: /1\\.2\\.3/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /1\.2\.3/ })).toBeVisible();
   await expect(page.getByText("Saved changelog")).toBeVisible();
 });
 
