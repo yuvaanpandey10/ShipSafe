@@ -130,9 +130,9 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   const [currentPage, setCurrentPage] = useState<DashboardView>(() =>
     readDashboardView(window.location.pathname),
   );
-  const [navigationProgress, setNavigationProgress] = useState<"idle" | "loading" | "complete">(
-    "idle",
-  );
+  const [navigationProgress, setNavigationProgress] = useState<
+    "idle" | "loading" | "complete"
+  >("idle");
 
   function navigateTo(nextPage: DashboardView, replace = false) {
     if (nextPage === currentPage) return;
@@ -188,7 +188,9 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
         return;
       }
       const destination = new URL(anchor.href);
-      if (destination.hash && destination.pathname === window.location.pathname) return;
+      if (destination.hash && destination.pathname === window.location.pathname) {
+        return;
+      }
       const nextPage = Object.entries(dashboardRoutes).find(
         ([, route]) =>
           route === destination.pathname.replace(/\/+$/, "") ||
