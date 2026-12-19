@@ -57,7 +57,7 @@ export default function ReleaseHistory({
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [deletingAll, setDeletingAll] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
-  const managingHistory = view === "manage-history";
+  const managingHistory = view === "manage-history" || view === "archived";
   const showArchived = view === "archived";
   const [archivingId, setArchivingId] = useState<string | null>(null);
   const [deletingHistory, setDeletingHistory] = useState(false);
@@ -311,7 +311,13 @@ export default function ReleaseHistory({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 id="release-history-title" className="text-lg font-semibold">
-            {view === "history" ? "Published history" : view === "manage-history" ? "Manage history" : view === "drafts" ? "Drafts" : "Archived"}
+            {view === "history"
+              ? "Published history"
+              : view === "manage-history"
+                ? "Manage history"
+                : view === "drafts"
+                  ? "Drafts"
+                  : "Archived"}
           </h2>
           <p className="mt-1 text-sm text-slate-500">
             {view === "archived"
@@ -361,7 +367,7 @@ export default function ReleaseHistory({
               page
             </p>
             <div className="flex flex-wrap gap-2">
-<button
+              <button
                 type="button"
                 onClick={() => void clearEligibleHistory()}
                 disabled={deletingHistory || deletingAll}
@@ -421,7 +427,13 @@ export default function ReleaseHistory({
       ) : displayedItems.length === 0 ? (
         <div className="mt-5 rounded-xl border border-dashed border-slate-700 px-5 py-10 text-center">
           <h3 className="font-semibold">
-            {view === "archived" ? "No archived releases" : view === "drafts" ? "No saved drafts" : view === "history" ? "No published releases" : "No active releases"}
+            {view === "archived"
+              ? "No archived releases"
+              : view === "drafts"
+                ? "No saved drafts"
+                : view === "history"
+                  ? "No published releases"
+                  : "No active releases"}
           </h3>
           <p className="mt-2 text-sm text-slate-400">
             {view === "archived"
