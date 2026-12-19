@@ -269,10 +269,22 @@ test("opens saved release details with keyboard interaction", async ({ page }) =
 
   await savedRelease.focus();
   await page.keyboard.press("Enter");
+  await expect(page.url()).toContain("/releases/release-1");
 
   await expect(page.getByRole("heading", { name: /1\.2\.3/ })).toBeVisible();
 
   await expect(page.getByText("Saved changelog")).toBeVisible();
   await expect(page.getByText(/Add secure release checks/).last()).toBeVisible();
   await expect(page.getByText("Readiness snapshot")).toBeVisible();
+});
+
+test("closes the More menu when clicking outside it", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/");
+
+  const menu = page.locator("nav details[data-more-menu]");
+  await page.getByText("More").click();
+  await expect(menu).toHaveAttribute("open", "");
+  await page.getByRole("button", { name: "Home", exact: true }).click();
+  await expect(menu).not.toHaveAttribute("open", "");
 });
