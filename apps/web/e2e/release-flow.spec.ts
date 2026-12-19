@@ -170,6 +170,19 @@ async function mockApi(page: Page, options: MockOptions = {}) {
   );
 }
 
+test("serves dashboard and release detail routes on direct requests", async ({ page }) => {
+  await mockApi(page, { releases: [releaseHistoryItem] });
+
+  await page.goto("/history");
+  await expect(page.getByRole("heading", { level: 1, name: "Published history" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1, name: "Published history" })).toBeVisible();
+
+  await page.goto("/releases/release-1");
+  await expect(page.getByRole("heading", { name: /1\\.2\\.3/ })).toBeVisible();
+  await expect(page.getByText("Saved changelog")).toBeVisible();
+});
+
 test("loads the authenticated dashboard and empty release history", async ({ page }) => {
   await mockApi(page);
   await page.goto("/");
