@@ -11,7 +11,15 @@ import {
 import ReleaseHistory, { type ReleaseHistoryView } from "../components/ReleaseHistory";
 import GuidedReleaseReview from "../components/GuidedReleaseReview";
 
-type DashboardView = "home" | "contact" | "repositories" | "release" | "history" | "manage-history" | "drafts" | "archived";
+type DashboardView =
+  | "home"
+  | "contact"
+  | "repositories"
+  | "release"
+  | "history"
+  | "manage-history"
+  | "drafts"
+  | "archived";
 
 const dashboardViews: DashboardView[] = [
   "home",
@@ -581,7 +589,8 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                         : currentPage === "drafts"
                           ? "Drafts"
                           : "Archived"}
-          </h1>          <p className="mt-3 max-w-2xl text-slate-400">
+          </h1>
+          <p className="mt-3 max-w-2xl text-slate-400">
             {currentPage === "repositories"
               ? "Choose a GitHub repository to work with. ShipSafe keeps you in control of every release."
               : currentPage === "home"
@@ -626,14 +635,43 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
         {currentPage === "home" && (
           <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {[
-              { title: "Repositories", description: "Browse and select a GitHub repository.", page: "repositories" as const },
-              { title: "Release workspace", description: "Prepare and review a release safely.", page: "release" as const },
-              { title: "Published history", description: "View your published releases.", page: "history" as const },
-              { title: "Manage history", description: "Manage saved release records.", page: "manage-history" as const },
-              { title: "Drafts", description: "Continue a saved release draft.", page: "drafts" as const },
-              { title: "Archived", description: "View and restore archived releases.", page: "archived" as const },
+              {
+                title: "Repositories",
+                description: "Browse and select a GitHub repository.",
+                page: "repositories" as const,
+              },
+              {
+                title: "Release workspace",
+                description: "Prepare and review a release safely.",
+                page: "release" as const,
+              },
+              {
+                title: "Published history",
+                description: "View your published releases.",
+                page: "history" as const,
+              },
+              {
+                title: "Manage history",
+                description: "Manage saved release records.",
+                page: "manage-history" as const,
+              },
+              {
+                title: "Drafts",
+                description: "Continue a saved release draft.",
+                page: "drafts" as const,
+              },
+              {
+                title: "Archived",
+                description: "View and restore archived releases.",
+                page: "archived" as const,
+              },
             ].map((item) => (
-              <button key={item.page} type="button" onClick={() => navigateTo(item.page)} className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 text-left transition hover:border-cyan-400/40 hover:bg-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400">
+              <button
+                key={item.page}
+                type="button"
+                onClick={() => navigateTo(item.page)}
+                className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 text-left transition hover:border-cyan-400/40 hover:bg-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400"
+              >
                 <h2 className="font-semibold text-slate-100">{item.title}</h2>
                 <p className="mt-2 text-sm text-slate-400">{item.description}</p>
                 <span className="mt-5 inline-block text-sm font-medium text-cyan-300">Open page →</span>
@@ -645,8 +683,18 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
         {currentPage === "contact" && (
           <section className="max-w-2xl rounded-2xl border border-slate-800 bg-slate-900/60 p-6">
             <h2 className="text-lg font-semibold">Need help?</h2>
-            <p className="mt-2 text-sm leading-6 text-slate-400">For support, bug reports, or feature requests, contact the ShipSafe project through its GitHub repository.</p>
-            <a href="https://github.com/yuvaanpandey10/ShipSafe/issues" target="_blank" rel="noreferrer" className="mt-5 inline-flex rounded-lg bg-cyan-500 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:bg-cyan-400">Contact support on GitHub</a>
+            <p className="mt-2 text-sm leading-6 text-slate-400">
+              For support, bug reports, or feature requests, contact the ShipSafe project through its
+              GitHub repository.
+            </p>
+            <a
+              href="https://github.com/yuvaanpandey10/ShipSafe/issues"
+              target="_blank"
+              rel="noreferrer"
+              className="mt-5 inline-flex rounded-lg bg-cyan-500 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:bg-cyan-400"
+            >
+              Contact support on GitHub
+            </a>
           </section>
         )}
 
@@ -1139,7 +1187,14 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-6 py-6 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between">
           <span>© {new Date().getFullYear()} ShipSafe</span>
           <span>Safer releases, with you in control.</span>
-          <a href="https://github.com/yuvaanpandey10/ShipSafe" target="_blank" rel="noreferrer" className="hover:text-cyan-300">GitHub project</a>
+          <a
+            href="https://github.com/yuvaanpandey10/ShipSafe"
+            target="_blank"
+            rel="noreferrer"
+            className="hover:text-cyan-300"
+          >
+            GitHub project
+          </a>
         </div>
       </footer>
     </main>
