@@ -127,6 +127,7 @@ describe("DashboardPage GitHub repository connection", () => {
     };
     window.localStorage.setItem("shipsafe.activeRepositoryId:user-1", "123");
     vi.mocked(api.getRepositories).mockResolvedValue({ repositories: [repository] });
+    window.location.hash = "#release";
 
     render(<DashboardPage user={user} onLogout={vi.fn()} />);
 
