@@ -863,50 +863,50 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
           versionProposal &&
           versionTag && (
             <section id="guided-release-review" className="scroll-mt-6">
-            <GuidedReleaseReview
-              key={`${selectedRepository.githubRepoId}:${analysis.latestCommitSha}:${versionTag}:${analysisRevision}`}
-              repository={selectedRepository}
-              analysis={analysis}
-              version={versionOverride}
-              tag={versionTag}
-              changelog={changelogText}
-              initialRelease={
-                resumedRelease?.githubRepoId === selectedRepository.githubRepoId
-                  ? resumedRelease
-                  : undefined
-              }
-              onPublished={(release) => {
-                setResumedRelease(null);
-                setHistoryRefreshKey((value) => value + 1);
-                setPublishedRelease({
-                  fullName: selectedRepository.fullName,
-                  tag: release.tag,
-                  url: `https://github.com/${selectedRepository.fullName}/releases/tag/${encodeURIComponent(release.tag)}`,
-                });
-                setActiveRepositoryId(null);
-                window.localStorage.removeItem(activeRepositoryStorageKey);
-                window.localStorage.removeItem(
-                  `shipsafe.commitAnalysis:${user.id}:${selectedRepository.githubRepoId}`,
-                );
-                window.localStorage.removeItem(
-                  `shipsafe.releaseWorkspace:${user.id}:${selectedRepository.githubRepoId}`,
-                );
-                setRepositories((current) => current.map((item) => ({ ...item, selected: false })));
-                setAnalysis(null);
-                setAnalysisError(null);
-                setVersionProposal(null);
-                setVersionOverride("");
-                setVersionTag(null);
-                setVersionError(null);
-                setGeneratedChangelog("");
-                setChangelogText("");
-                setChangelogEdited(false);
-                setChangelogError(null);
-                navigateTo("repositories");
-              }}
-              onDraftSaved={() => setHistoryRefreshKey((value) => value + 1)}
-              onPublishingChange={setReleasePublishing}
-            />
+              <GuidedReleaseReview
+                key={`${selectedRepository.githubRepoId}:${analysis.latestCommitSha}:${versionTag}:${analysisRevision}`}
+                repository={selectedRepository}
+                analysis={analysis}
+                version={versionOverride}
+                tag={versionTag}
+                changelog={changelogText}
+                initialRelease={
+                  resumedRelease?.githubRepoId === selectedRepository.githubRepoId
+                    ? resumedRelease
+                    : undefined
+                }
+                onPublished={(release) => {
+                  setResumedRelease(null);
+                  setHistoryRefreshKey((value) => value + 1);
+                  setPublishedRelease({
+                    fullName: selectedRepository.fullName,
+                    tag: release.tag,
+                    url: `https://github.com/${selectedRepository.fullName}/releases/tag/${encodeURIComponent(release.tag)}`,
+                  });
+                  setActiveRepositoryId(null);
+                  window.localStorage.removeItem(activeRepositoryStorageKey);
+                  window.localStorage.removeItem(
+                    `shipsafe.commitAnalysis:${user.id}:${selectedRepository.githubRepoId}`,
+                  );
+                  window.localStorage.removeItem(
+                    `shipsafe.releaseWorkspace:${user.id}:${selectedRepository.githubRepoId}`,
+                  );
+                  setRepositories((current) => current.map((item) => ({ ...item, selected: false })));
+                  setAnalysis(null);
+                  setAnalysisError(null);
+                  setVersionProposal(null);
+                  setVersionOverride("");
+                  setVersionTag(null);
+                  setVersionError(null);
+                  setGeneratedChangelog("");
+                  setChangelogText("");
+                  setChangelogEdited(false);
+                  setChangelogError(null);
+                  navigateTo("repositories");
+                }}
+                onDraftSaved={() => setHistoryRefreshKey((value) => value + 1)}
+                onPublishingChange={setReleasePublishing}
+              />
             </section>
           )}
 
