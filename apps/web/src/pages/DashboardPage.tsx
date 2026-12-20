@@ -642,7 +642,14 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
         />
       )}
       <header className="border-b border-slate-800 bg-slate-900/70">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:gap-4 sm:px-6 sm:py-4">
+        <div className="mx-auto flex min-w-0 max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:gap-4 sm:px-6 sm:py-4">
+          <a
+            href="/"
+            aria-label="ShipSafe home"
+            className="shrink-0 text-base font-semibold tracking-tight text-slate-100 sm:hidden"
+          >
+            ShipSafe
+          </a>
           <nav
             aria-label="Main navigation"
             className="hidden w-auto flex-wrap items-center justify-center gap-1 rounded-xl border border-slate-800 bg-slate-950/70 p-1 sm:flex"
@@ -705,7 +712,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
             </details>
           </nav>
 
-          <div className="flex shrink-0 items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <ThemeToggle />
             <details className="relative sm:hidden" data-mobile-menu>
               <summary
@@ -718,7 +725,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
               </summary>
               <nav
                 aria-label="Mobile navigation"
-                className="absolute right-0 z-30 mt-3 flex min-w-56 flex-col rounded-xl border border-slate-700 bg-slate-900 p-2 shadow-xl"
+                className="fixed right-4 top-16 z-50 flex max-h-[calc(100dvh-5rem)] w-[min(20rem,calc(100vw-2rem))] flex-col overflow-y-auto rounded-xl border border-slate-700 bg-slate-900 p-2 shadow-xl sm:absolute sm:right-0 sm:top-auto sm:mt-3 sm:max-h-[calc(100vh-6rem)]"
               >
                 {(
                   [
@@ -800,7 +807,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                   className="absolute h-10 w-10 rounded-full border border-slate-700 bg-slate-800 object-cover"
                 />
               </summary>
-              <div className="absolute right-0 z-40 mt-3 w-64 rounded-xl border border-slate-700 bg-slate-900 p-2 shadow-xl">
+              <div className="fixed right-4 top-16 z-50 max-h-[calc(100dvh-5rem)] w-[min(16rem,calc(100vw-2rem))] overflow-y-auto rounded-xl border border-slate-700 bg-slate-900 p-2 shadow-xl sm:absolute sm:right-0 sm:top-auto sm:mt-3 sm:max-h-[calc(100vh-6rem)] sm:w-64">
                 <div className="border-b border-slate-800 px-3 py-3">
                   <p className="truncate text-sm font-semibold text-slate-100">{user.username}</p>
                   <p className="mt-1 text-xs text-slate-400">ShipSafe account</p>
