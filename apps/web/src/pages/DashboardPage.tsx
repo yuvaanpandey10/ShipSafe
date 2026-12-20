@@ -125,14 +125,16 @@ interface DashboardPageProps {
   user: User;
   onLogout: () => Promise<void>;
   initialPathname?: string;
+  initialRepositories?: Repository[];
 }
 
 export default function DashboardPage({
   user,
   onLogout,
   initialPathname = "/",
+  initialRepositories,
 }: DashboardPageProps) {
-  const [repositories, setRepositories] = useState<Repository[]>([]);
+  const [repositories, setRepositories] = useState<Repository[]>(initialRepositories ?? []);
   const activeRepositoryStorageKey = `shipsafe.activeRepositoryId:${user.id}`;
   const [currentPage, setCurrentPage] = useState<DashboardView>(() =>
     readDashboardView(initialPathname),
@@ -279,24 +281,28 @@ export default function DashboardPage({
     };
   }, []);
 
-  const [activeRepositoryId, setActiveRepositoryId] = useState<string | null>(null);
+  const [activeRepositoryId, setActiveRepositoryId] = useState<string | null>(
+    initialRepositories?.find((repository) => repository.selected)?.githubRepoId ?? null,
+  );
 
   // Browser-only preferences are restored after hydration, never during SSR.
   useEffect(() => {
     try {
       const savedRepositoryId = window.localStorage.getItem(activeRepositoryStorageKey);
-      if (savedRepositoryId) setActiveRepositoryId(savedRepositoryId);
+      if (savedRepositoryId && !initialRepositories?.some((repository) => repository.selected)) {
+        setActiveRepositoryId(savedRepositoryId);
+      }
     } catch {
       // Repository preference is optional; the server-rendered workspace remains usable.
     }
-  }, [activeRepositoryStorageKey]);
+  }, [activeRepositoryStorageKey, initialRepositories]);
   const [publishedRelease, setPublishedRelease] = useState<{
     fullName: string;
     tag: string;
     url: string;
   } | null>(null);
   const [query, setQuery] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(initialRepositories === undefined);
   const [error, setError] = useState<string | null>(null);
   const [repositoryRetryKey, setRepositoryRetryKey] = useState(0);
   const [githubReconnectRequired, setGithubReconnectRequired] = useState(false);
