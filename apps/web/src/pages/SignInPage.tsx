@@ -113,7 +113,10 @@ export default function SignInPage({ error }: SignInPageProps) {
           </div>
         </section>
 
-        <section aria-label="How ShipSafe helps" className="mt-12 grid gap-4 sm:grid-cols-3">
+        <section
+          aria-label="How ShipSafe helps"
+          className="mt-12 grid gap-4 sm:grid-cols-3"
+        >
           {benefits.map((benefit) => (
             <article
               key={benefit.number}
