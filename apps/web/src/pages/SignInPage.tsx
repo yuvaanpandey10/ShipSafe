@@ -128,7 +128,10 @@ export default function SignInPage({ error }: SignInPageProps) {
         </section>
 
         <footer className="mt-10 text-center text-xs text-slate-600">
-          © {new Date().getFullYear()} ShipSafe · Safer releases, with you in control.
+          <div>© {new Date().getFullYear()} ShipSafe · Safer releases, with you in control.</div>
+          <a href="/privacy" className="mt-2 inline-block text-cyan-300 hover:text-cyan-200">
+            Privacy policy
+          </a>
         </footer>
       </div>
     </main>
