@@ -126,6 +126,7 @@ export function createApp(deps: AppDeps): Express {
         url: string,
         user: { id: string; githubId: string; username: string; avatarUrl: string } | null,
         error: string | null,
+        repositories?: Array<{ githubRepoId: string; fullName: string; defaultBranch: string; selected: boolean }>,
       ): { html: string; initialData: { user: unknown; pathname: string; error: string | null; repositories?: unknown[] } };
     };
     let rendererPromise: Promise<SsrRenderer> | undefined;
