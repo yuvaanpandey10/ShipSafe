@@ -130,6 +130,32 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   const [currentPage, setCurrentPage] = useState<DashboardView>(() =>
     readDashboardView(window.location.pathname),
   );
+
+  useEffect(() => {
+    const titles: Record<DashboardView, string> = {
+      home: "Dashboard",
+      contact: "Contact",
+      repositories: "Repositories",
+      release: "Release workspace",
+      history: "Published history",
+      "manage-history": "Manage history",
+      drafts: "Release drafts",
+      archived: "Archived releases",
+    };
+    const descriptions: Record<DashboardView, string> = {
+      home: "Manage GitHub repositories and prepare safer software releases with ShipSafe.",
+      contact: "Get help, report an issue, or suggest an improvement for ShipSafe.",
+      repositories: "Search and select GitHub repositories for safe release preparation.",
+      release: "Analyze commits, review release readiness, and publish with human confirmation.",
+      history: "Browse published GitHub releases tracked by ShipSafe.",
+      "manage-history": "Manage saved ShipSafe release records.",
+      drafts: "Resume saved release drafts in ShipSafe.",
+      archived: "Browse and restore archived ShipSafe release records.",
+    };
+    document.title = `${titles[currentPage]} | ShipSafe`;
+    const description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
+    if (description) description.content = descriptions[currentPage];
+  }, [currentPage]);
   function navigateTo(nextPage: DashboardView, replace = false) {
     if (nextPage === currentPage) return;
     if (replace) {
