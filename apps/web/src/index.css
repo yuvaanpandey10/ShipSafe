@@ -227,7 +227,7 @@ html {
 
 
 /* Brief feedback for client-side dashboard navigation. */
-.navigation-progress {
+.dashboard-navigation-progress {
   position: fixed;
   inset: 0 auto auto 0;
   z-index: 10000;
@@ -246,5 +246,5 @@ html {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .navigation-progress { animation: none; }
+  .dashboard-navigation-progress { animation: none; }
 }
