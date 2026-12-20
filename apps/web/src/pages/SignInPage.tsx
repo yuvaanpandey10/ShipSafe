@@ -67,8 +67,8 @@ export default function SignInPage({ error }: SignInPageProps) {
               Welcome to ShipSafe
             </h1>
             <p className="mx-auto mt-4 max-w-sm text-sm leading-6 text-slate-400 sm:text-base">
-              Review your GitHub changes, check release readiness, and publish with confidence.
-              You stay in control at every step.
+              Review your GitHub changes, check release readiness, and publish with confidence. You
+              stay in control at every step.
             </p>
           </div>
 
@@ -119,9 +119,7 @@ export default function SignInPage({ error }: SignInPageProps) {
               key={benefit.number}
               className="rounded-2xl border border-slate-800/80 bg-slate-900/45 p-5"
             >
-              <p
-                className="text-xs font-semibold tracking-widest text-cyan-300"
-              >
+              <p className="text-xs font-semibold tracking-widest text-cyan-300">
                 {benefit.number}
               </p>
               <h2 className="mt-3 text-sm font-semibold text-slate-100">{benefit.title}</h2>
