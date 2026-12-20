@@ -45,6 +45,7 @@ TypeScript, React 19, Vite, Tailwind CSS 4, Node.js, Express, PostgreSQL, Prisma
 
 ## Documentation
 
+- [ShipSafe user guide](docs/user-guide.md) — first-time setup, step-by-step release workflow, and troubleshooting.
 - [Project vision](docs/project-vision.md)
 - [Product requirements](docs/prd.md)
 - [Architecture and security boundaries](docs/architecture.md)

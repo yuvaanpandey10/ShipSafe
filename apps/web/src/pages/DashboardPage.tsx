@@ -915,21 +915,59 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
         )}
 
         {currentPage === "contact" && (
-          <section className="max-w-2xl rounded-2xl border border-slate-800 bg-slate-900/60 p-6">
-            <h2 className="text-lg font-semibold">Need help?</h2>
-            <p className="mt-2 text-sm leading-6 text-slate-400">
-              For support, bug reports, or feature requests, contact the ShipSafe project through
-              its GitHub repository.
-            </p>
-            <a
-              href="https://github.com/yuvaanpandey10/ShipSafe/issues"
-              target="_blank"
-              rel="noreferrer"
-              className="mt-5 inline-flex rounded-lg bg-cyan-500 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:bg-cyan-400"
-            >
-              Contact support on GitHub
-            </a>
-          </section>
+          <div className="grid max-w-4xl gap-5 lg:grid-cols-[1.2fr_0.8fr]">
+            <section className="rounded-2xl border border-cyan-400/30 bg-gradient-to-br from-cyan-400/10 via-slate-900/80 to-slate-900/80 p-7 shadow-xl shadow-cyan-950/10">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-cyan-300/25 bg-cyan-300/10 text-cyan-200">
+                <svg
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  className="h-6 w-6 fill-none stroke-current"
+                  strokeWidth="1.7"
+                >
+                  <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v13a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 18.5v-13Z" />
+                  <path d="M8 8h8M8 12h8M8 16h5" />
+                </svg>
+              </div>
+              <p className="mt-5 text-xs font-semibold uppercase tracking-[0.18em] text-cyan-300">
+                Start here
+              </p>
+              <h2 className="mt-2 text-2xl font-bold text-white">ShipSafe User Guide</h2>
+              <p className="mt-3 max-w-xl text-sm leading-6 text-slate-300">
+                New to ShipSafe? Follow the step-by-step guide to connect GitHub, choose a
+                repository, analyze commits, review readiness, prepare a changelog, and publish
+                safely. It also explains common errors and how to resolve them.
+              </p>
+              <a
+                href="https://github.com/yuvaanpandey10/ShipSafe/blob/main/docs/user-guide.md"
+                target="_blank"
+                rel="noreferrer"
+                className="mt-6 inline-flex items-center gap-2 rounded-xl bg-cyan-500 px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-cyan-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
+              >
+                Read the complete user guide
+                <span aria-hidden="true">↗</span>
+              </a>
+              <p className="mt-3 text-xs text-slate-500">
+                Includes first-time setup, the full release workflow, troubleshooting, and a
+                pre-publish checklist.
+              </p>
+            </section>
+            <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-7">
+              <h2 className="text-lg font-semibold">Need more help?</h2>
+              <p className="mt-2 text-sm leading-6 text-slate-400">
+                Report a bug, ask a question, or suggest an improvement through the ShipSafe GitHub
+                project. Include the page, action, and exact error message when possible. Never
+                share passwords, access tokens, or session cookies.
+              </p>
+              <a
+                href="https://github.com/yuvaanpandey10/ShipSafe/issues"
+                target="_blank"
+                rel="noreferrer"
+                className="mt-5 inline-flex rounded-lg border border-slate-700 px-4 py-2.5 text-sm font-semibold text-slate-200 transition hover:border-cyan-400/50 hover:text-cyan-200"
+              >
+                Contact support on GitHub
+              </a>
+            </section>
+          </div>
         )}
 
         {currentPage === "release" && selectedRepository && (
