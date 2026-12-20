@@ -1,10 +1,10 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { ApiError, api, type User } from "./api/client";
-const DashboardPage = lazy(() => import("./pages/DashboardPage"));
-const SignInPage = lazy(() => import("./pages/SignInPage"));
-const ReleaseDetailPage = lazy(() => import("./pages/ReleaseDetailPage"));
-const PrivacyPolicyPage = lazy(() => import("./pages/PrivacyPolicyPage"));
+import { ApiError, api, type ReleaseDetail, type Repository, type User } from "./api/client";
+import DashboardPage from "./pages/DashboardPage";
+import SignInPage from "./pages/SignInPage";
+import ReleaseDetailPage from "./pages/ReleaseDetailPage";
+import PrivacyPolicyPage from "./pages/PrivacyPolicyPage";
 
 function WorkspaceLoading() {
   return (
@@ -22,9 +22,18 @@ function WorkspaceLoading() {
   );
 }
 
-export default function App() {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+export interface AppInitialData {
+  user: User | null;
+  pathname: string;
+  error: string | null;
+  repositories?: Repository[];
+  release?: ReleaseDetail;
+  releaseError?: string | null;
+}
+
+export default function App({ initialData }: { initialData?: AppInitialData } = {}) {
+  const [user, setUser] = useState<User | null>(initialData?.user ?? null);
+  const [loading, setLoading] = useState(initialData === undefined);
   const [error, setError] = useState<string | null>(null);
 
   const loadUser = useCallback(async () => {
@@ -46,8 +55,8 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    void loadUser();
-  }, [loadUser]);
+    if (initialData === undefined) void loadUser();
+  }, [loadUser, initialData]);
 
   async function handleLogout() {
     await api.logout();
@@ -55,7 +64,7 @@ export default function App() {
     setError(null);
   }
 
-  const path = window.location.pathname.replace(/\/+$/, "") || "/";
+  const path = (initialData?.pathname ?? window.location.pathname).replace(/\/+$/, "") || "/";
   const dashboardPaths = new Set([
     "/",
     "/home",
@@ -67,6 +76,7 @@ export default function App() {
     "/manage-history",
     "/drafts",
     "/archived",
+    "/sign-in",
   ]);
   const releaseMatch = path.match(/^\/releases\/([^/]+)$/);
   const releaseId = releaseMatch?.[1];
@@ -172,7 +182,7 @@ export default function App() {
   }
 
   if (!user) {
-    const signInError = new URLSearchParams(window.location.search).get("error");
+    const signInError = initialData?.error ?? null;
     return (
       <Suspense fallback={<WorkspaceLoading />}>
         <motion.div
@@ -196,7 +206,11 @@ export default function App() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
         >
-          <ReleaseDetailPage releaseId={decodeURIComponent(releaseId)} />
+          <ReleaseDetailPage
+            releaseId={decodeURIComponent(releaseId)}
+            initialRelease={initialData?.release}
+            initialError={initialData?.releaseError}
+          />
         </motion.div>
       </Suspense>
     );
@@ -211,7 +225,12 @@ export default function App() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
         >
-          <DashboardPage user={user} onLogout={handleLogout} />
+          <DashboardPage
+            user={user}
+            onLogout={handleLogout}
+            initialPathname={path}
+            initialRepositories={initialData?.repositories}
+          />
         </motion.div>
       </Suspense>
     );

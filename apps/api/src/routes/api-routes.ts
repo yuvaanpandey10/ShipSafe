@@ -139,7 +139,7 @@ function getRouteParam(value: string | string[] | undefined): string {
   return Array.isArray(value) ? (value[0] ?? "") : (value ?? "");
 }
 
-function toReleaseResponse(release: import("../data/release-repository.js").ReleaseRecord) {
+export function toReleaseResponse(release: import("../data/release-repository.js").ReleaseRecord) {
   return releaseResponseSchema.parse({
     id: release.id,
     githubRepoId: release.repository.githubRepoId.toString(),

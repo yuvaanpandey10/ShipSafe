@@ -124,13 +124,20 @@ function readCachedReleaseWorkspace(
 interface DashboardPageProps {
   user: User;
   onLogout: () => Promise<void>;
+  initialPathname?: string;
+  initialRepositories?: Repository[];
 }
 
-export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
-  const [repositories, setRepositories] = useState<Repository[]>([]);
+export default function DashboardPage({
+  user,
+  onLogout,
+  initialPathname = typeof window === "undefined" ? "/" : window.location.pathname,
+  initialRepositories,
+}: DashboardPageProps) {
+  const [repositories, setRepositories] = useState<Repository[]>(initialRepositories ?? []);
   const activeRepositoryStorageKey = `shipsafe.activeRepositoryId:${user.id}`;
   const [currentPage, setCurrentPage] = useState<DashboardView>(() =>
-    readDashboardView(window.location.pathname),
+    readDashboardView(initialPathname),
   );
   const [navigationProgress, setNavigationProgress] = useState(false);
 
@@ -274,16 +281,28 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
     };
   }, []);
 
-  const [activeRepositoryId, setActiveRepositoryId] = useState<string | null>(() =>
-    window.localStorage.getItem(activeRepositoryStorageKey),
+  const [activeRepositoryId, setActiveRepositoryId] = useState<string | null>(
+    initialRepositories?.find((repository) => repository.selected)?.githubRepoId ?? null,
   );
+
+  // Browser-only preferences are restored after hydration, never during SSR.
+  useEffect(() => {
+    try {
+      const savedRepositoryId = window.localStorage.getItem(activeRepositoryStorageKey);
+      if (savedRepositoryId && !initialRepositories?.some((repository) => repository.selected)) {
+        setActiveRepositoryId(savedRepositoryId);
+      }
+    } catch {
+      // Repository preference is optional; the server-rendered workspace remains usable.
+    }
+  }, [activeRepositoryStorageKey, initialRepositories]);
   const [publishedRelease, setPublishedRelease] = useState<{
     fullName: string;
     tag: string;
     url: string;
   } | null>(null);
   const [query, setQuery] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(initialRepositories === undefined);
   const [error, setError] = useState<string | null>(null);
   const [repositoryRetryKey, setRepositoryRetryKey] = useState(0);
   const [githubReconnectRequired, setGithubReconnectRequired] = useState(false);

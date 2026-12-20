@@ -1,20 +1,30 @@
 import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
-import App from "./App";
+import { createRoot, hydrateRoot } from "react-dom/client";
+import App, { type AppInitialData } from "./App";
 import ExperienceProviders from "./components/ExperienceProviders";
 import RequestProgress from "./components/RequestProgress";
 import "./index.css";
 
 const container = document.getElementById("root");
-if (!container) {
-  throw new Error("Root element not found");
-}
+if (!container) throw new Error("Root element not found");
 
-createRoot(container).render(
+const dataElement = document.getElementById("__SHIPSAFE_DATA__");
+const app = (
   <StrictMode>
     <ExperienceProviders>
       <RequestProgress />
-      <App />
+      {dataElement?.textContent ? (
+        <App initialData={JSON.parse(dataElement.textContent) as AppInitialData} />
+      ) : (
+        <App />
+      )}
     </ExperienceProviders>
-  </StrictMode>,
+  </StrictMode>
 );
+
+if (dataElement?.textContent) {
+  hydrateRoot(container, app);
+} else {
+  // Vite development remains usable without a production SSR server.
+  createRoot(container).render(app);
+}
