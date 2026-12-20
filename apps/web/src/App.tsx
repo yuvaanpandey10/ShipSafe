@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { motion } from "motion/react";
 import { ApiError, api, type User } from "./api/client";
 import DashboardPage from "./pages/DashboardPage";
 import SignInPage from "./pages/SignInPage";
@@ -149,15 +150,27 @@ export default function App() {
 
   if (!user) {
     const signInError = new URLSearchParams(window.location.search).get("error");
-    return <SignInPage error={signInError} />;
+    return (
+      <motion.div key={path} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}>
+        <SignInPage error={signInError} />
+      </motion.div>
+    );
   }
 
   if (releaseId) {
-    return <ReleaseDetailPage releaseId={decodeURIComponent(releaseId)} />;
+    return (
+      <motion.div key={path} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}>
+        <ReleaseDetailPage releaseId={decodeURIComponent(releaseId)} />
+      </motion.div>
+    );
   }
 
   if (dashboardPaths.has(path)) {
-    return <DashboardPage user={user} onLogout={handleLogout} />;
+    return (
+      <motion.div key={path} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}>
+        <DashboardPage user={user} onLogout={handleLogout} />
+      </motion.div>
+    );
   }
 
   return (
