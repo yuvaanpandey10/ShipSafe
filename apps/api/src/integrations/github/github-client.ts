@@ -8,7 +8,7 @@ import { githubUserSchema } from "./user-schema.js";
 const TIMEOUT_MS = 10_000;
 const REPOSITORIES_PER_PAGE = 100;
 const MAX_REPOSITORY_PAGES = 3;
-const MAX_COMMIT_PAGES = 3;
+const MAX_COMMIT_PAGES = 10;
 
 const repositoryCache = new GitHubReadCache<readonly GitHubRepository[]>();
 
