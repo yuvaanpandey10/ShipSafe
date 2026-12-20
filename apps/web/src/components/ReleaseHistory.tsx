@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
+import { useQuery } from "@tanstack/react-query";
 import { api, type ReleaseHistoryItem } from "../api/client";
 
 function formatDate(value: string | null): string {
@@ -35,7 +36,6 @@ export default function ReleaseHistory({
   const [items, setItems] = useState<ReleaseHistoryItem[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
-  const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -47,36 +47,33 @@ export default function ReleaseHistory({
   const [archivingId, setArchivingId] = useState<string | null>(null);
   const [deletingHistory, setDeletingHistory] = useState(false);
 
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError(null);
-
-    api
-      .getReleaseHistory({
+  const historyQuery = useQuery({
+    queryKey: ["release-history", repositoryId ?? null, showArchived, refreshKey, reloadKey],
+    queryFn: () =>
+      api.getReleaseHistory({
         limit: 20,
         ...(repositoryId ? { githubRepoId: repositoryId } : {}),
         ...(showArchived ? { includeArchived: true } : {}),
-      })
-      .then((page) => {
-        if (!active) return;
-        setItems(page.releases);
-        setCursor(page.nextCursor);
-        setHasMore(page.hasMore);
-      })
-      .catch((cause: unknown) => {
-        if (active) {
-          setError(cause instanceof Error ? cause.message : "Could not load release history.");
-        }
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+      }),
+    staleTime: 30_000,
+  });
+  const loading = historyQuery.isLoading;
 
-    return () => {
-      active = false;
-    };
-  }, [repositoryId, refreshKey, reloadKey, showArchived]);
+  useEffect(() => {
+    if (historyQuery.data) {
+      setItems(historyQuery.data.releases);
+      setCursor(historyQuery.data.nextCursor);
+      setHasMore(historyQuery.data.hasMore);
+      setError(null);
+    }
+    if (historyQuery.error) {
+      setError(
+        historyQuery.error instanceof Error
+          ? historyQuery.error.message
+          : "Could not load release history.",
+      );
+    }
+  }, [historyQuery.data, historyQuery.error]);
 
   const loadMore = useCallback(async () => {
     if (!cursor || loadingMore) return;
