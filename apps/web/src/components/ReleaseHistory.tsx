@@ -328,8 +328,7 @@ export default function ReleaseHistory({
                 className="rounded-lg border border-red-500/40 px-3 py-2 text-sm text-red-200 hover:border-red-400 disabled:opacity-50"
               >
                 {deletingAll ? "Deleting drafts..." : "Delete all drafts"}
-                </button>
-              </>
+              </button>
             )}
           </div>
         </div>
