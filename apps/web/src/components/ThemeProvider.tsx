@@ -7,8 +7,7 @@ const STORAGE_KEY = "shipsafe.theme";
 
 export function useTheme() {
   const context = useContext(ThemeContext);
-  if (!context) throw new Error("useTheme must be used within ThemeProvider");
-  return context;
+  return context ?? { theme: "dark", toggleTheme: () => undefined };
 }
 
 export default function ThemeProvider({ children }: { children: ReactNode }) {
