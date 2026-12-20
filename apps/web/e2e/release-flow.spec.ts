@@ -192,7 +192,7 @@ test("shows the green progress bar during internal route navigation", async ({ p
     .getByRole("link", { name: "Contact", exact: true })
     .click();
 
-  const progress = page.locator(".navigation-progress");
+  const progress = page.locator(".dashboard-navigation-progress");
   await expect(progress).toBeVisible();
   await expect(progress).toHaveCSS("background-color", "rgb(34, 197, 94)");
   await expect(page.getByRole("heading", { name: "Contact ShipSafe" })).toBeVisible();
