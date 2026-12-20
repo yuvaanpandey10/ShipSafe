@@ -151,7 +151,12 @@ export default function App() {
   if (!user) {
     const signInError = new URLSearchParams(window.location.search).get("error");
     return (
-      <motion.div key={path} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}>
+      <motion.div
+        key={path}
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+      >
         <SignInPage error={signInError} />
       </motion.div>
     );
@@ -159,7 +164,12 @@ export default function App() {
 
   if (releaseId) {
     return (
-      <motion.div key={path} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}>
+      <motion.div
+        key={path}
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+      >
         <ReleaseDetailPage releaseId={decodeURIComponent(releaseId)} />
       </motion.div>
     );
@@ -167,7 +177,12 @@ export default function App() {
 
   if (dashboardPaths.has(path)) {
     return (
-      <motion.div key={path} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}>
+      <motion.div
+        key={path}
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+      >
         <DashboardPage user={user} onLogout={handleLogout} />
       </motion.div>
     );
