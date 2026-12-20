@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ApiError, api, type User } from "./api/client";
 import DashboardPage from "./pages/DashboardPage";
 import SignInPage from "./pages/SignInPage";
@@ -71,11 +71,6 @@ export default function App() {
     );
   }
 
-  if (!user) {
-    const signInError = new URLSearchParams(window.location.search).get("error");
-    return <SignInPage error={signInError} />;
-  }
-
   const path = window.location.pathname.replace(/\/+$/, "") || "/";
   const dashboardPaths = new Set([
     "/",
@@ -90,6 +85,70 @@ export default function App() {
   ]);
   const releaseMatch = path.match(/^\/releases\/([^/]+)$/);
   const releaseId = releaseMatch?.[1];
+  const isKnownPath = dashboardPaths.has(path) || Boolean(releaseId);
+
+  useEffect(() => {
+    const pageTitles: Record<string, string> = {
+      "/": "Dashboard",
+      "/home": "Dashboard",
+      "/contact": "Contact",
+      "/repositories": "Repositories",
+      "/release": "Release workspace",
+      "/history": "Published history",
+      "/manage-history": "Manage history",
+      "/drafts": "Release drafts",
+      "/archived": "Archived releases",
+    };
+    const pageDescriptions: Record<string, string> = {
+      "/": "Manage GitHub repositories and prepare safer software releases with ShipSafe.",
+      "/home": "Manage GitHub repositories and prepare safer software releases with ShipSafe.",
+      "/contact": "Get help, report an issue, or suggest an improvement for ShipSafe.",
+      "/repositories": "Search and select GitHub repositories for safe release preparation.",
+      "/release": "Analyze commits, review release readiness, and publish with human confirmation.",
+      "/history": "Browse published GitHub releases tracked by ShipSafe.",
+      "/manage-history": "Manage saved ShipSafe release records.",
+      "/drafts": "Resume saved release drafts in ShipSafe.",
+      "/archived": "Browse and restore archived ShipSafe release records.",
+    };
+    const title = isKnownPath
+      ? releaseId
+        ? "Release details"
+        : (pageTitles[path] ?? "ShipSafe")
+      : "Page not found";
+    document.title = `${title} | ShipSafe`;
+    let description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
+    if (!description) {
+      description = document.createElement("meta");
+      description.name = "description";
+      document.head.append(description);
+    }
+    description.content = isKnownPath
+      ? (pageDescriptions[path] ?? "Review and manage a GitHub release with ShipSafe.")
+      : "The page you requested could not be found in ShipSafe.";
+  }, [path, isKnownPath, releaseId]);
+
+  if (!isKnownPath) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-slate-950 px-6 text-slate-100">
+        <section className="max-w-md text-center">
+          <p className="text-sm font-semibold uppercase tracking-wider text-cyan-300">404</p>
+          <h1 className="mt-2 text-2xl font-bold">Page not found</h1>
+          <p className="mt-3 text-sm text-slate-400">
+            This ShipSafe page does not exist. Check the address or return to your workspace.
+          </p>
+          <a className="mt-5 inline-block rounded-lg bg-cyan-500 px-4 py-2.5 font-semibold text-slate-950 hover:bg-cyan-400" href="/">
+            Return to ShipSafe
+          </a>
+        </section>
+      </main>
+    );
+  }
+
+  if (!user) {
+    const signInError = new URLSearchParams(window.location.search).get("error");
+    return <SignInPage error={signInError} />;
+  }
+
   if (releaseId) {
     return <ReleaseDetailPage releaseId={decodeURIComponent(releaseId)} />;
   }
