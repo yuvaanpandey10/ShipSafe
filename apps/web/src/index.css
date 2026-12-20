@@ -113,3 +113,39 @@ body,
 html {
   overflow-x: clip;
 }
+
+/* Small, compositor-friendly interaction feedback. */
+@media (prefers-reduced-motion: no-preference) {
+  button:not(:disabled),
+  a[href],
+  [role="button"]:not([aria-disabled="true"]) {
+    transition:
+      transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      border-color 160ms ease,
+      background-color 160ms ease,
+      color 160ms ease,
+      box-shadow 160ms ease;
+  }
+
+  button:not(:disabled):active,
+  [role="button"]:not([aria-disabled="true"]):active {
+    transform: scale(0.985);
+  }
+
+  a[href]:active {
+    opacity: 0.86;
+  }
+}
+
+:focus-visible {
+  scroll-margin-block: 6rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button,
+  a[href],
+  [role="button"] {
+    transition: none !important;
+    animation: none !important;
+  }
+}

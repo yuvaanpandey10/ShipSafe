@@ -1,7 +1,22 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../../api/client";
 import ReleaseHistory from "../ReleaseHistory";
+
+function renderWithQueryClient(ui: ReactNode) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const result = render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>);
+
+  return {
+    ...result,
+    rerender: (nextUi: ReactNode) =>
+      result.rerender(<QueryClientProvider client={queryClient}>{nextUi}</QueryClientProvider>),
+  };
+}
 
 vi.mock("../../api/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../api/client")>();
@@ -43,7 +58,7 @@ describe("ReleaseHistory", () => {
       nextCursor: null,
     });
 
-    render(<ReleaseHistory />);
+    renderWithQueryClient(<ReleaseHistory />);
 
     expect(screen.getByRole("status")).toHaveTextContent("Loading release history");
 
@@ -84,7 +99,7 @@ describe("ReleaseHistory", () => {
       nextCursor: null,
     });
 
-    render(<ReleaseHistory view="manage-history" />);
+    renderWithQueryClient(<ReleaseHistory view="manage-history" />);
 
     expect(await screen.findByText("1.2.3")).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Manage history" })).toBeInTheDocument();
@@ -110,7 +125,7 @@ describe("ReleaseHistory", () => {
       .mockResolvedValue({ releases: [], hasMore: false, nextCursor: null });
     vi.mocked(api.deleteReleaseDraft).mockResolvedValue(undefined);
 
-    render(<ReleaseHistory view="manage-history" />);
+    renderWithQueryClient(<ReleaseHistory view="manage-history" />);
     fireEvent.click(await screen.findByRole("button", { name: "Delete draft 1.2.3 v1.2.3" }));
 
     expect(api.deleteReleaseDraft).toHaveBeenCalledWith("draft-1");
@@ -128,7 +143,7 @@ describe("ReleaseHistory", () => {
       .mockResolvedValue({ releases: [], hasMore: false, nextCursor: null });
     vi.mocked(api.deleteAllReleaseDrafts).mockResolvedValue({ deletedCount: 1 });
 
-    render(<ReleaseHistory view="manage-history" />);
+    renderWithQueryClient(<ReleaseHistory view="manage-history" />);
 
     fireEvent.click(await screen.findByRole("button", { name: "Delete all drafts" }));
 
@@ -158,7 +173,7 @@ describe("ReleaseHistory", () => {
     vi.mocked(api.archivePublishedRelease).mockResolvedValue(undefined);
     vi.mocked(api.restorePublishedRelease).mockResolvedValue(undefined);
 
-    const { rerender } = render(<ReleaseHistory view="manage-history" />);
+    const { rerender } = renderWithQueryClient(<ReleaseHistory view="manage-history" />);
     fireEvent.click(await screen.findByRole("button", { name: "Archive v1.0.0" }));
     expect(api.archivePublishedRelease).toHaveBeenCalledWith("published-1");
     rerender(<ReleaseHistory view="archived" />);
@@ -183,7 +198,7 @@ describe("ReleaseHistory", () => {
       .mockResolvedValue({ releases: [], hasMore: false, nextCursor: null });
     vi.mocked(api.deleteReleaseHistoryRecord).mockResolvedValue(undefined);
 
-    render(<ReleaseHistory view="manage-history" />);
+    renderWithQueryClient(<ReleaseHistory view="manage-history" />);
     fireEvent.click(
       await screen.findByRole("button", { name: "Delete published history 1.0.0 v1.0.0" }),
     );
@@ -202,7 +217,7 @@ describe("ReleaseHistory", () => {
       .mockResolvedValue({ releases: [], hasMore: false, nextCursor: null });
     vi.mocked(api.clearEligibleReleaseHistory).mockResolvedValue({ deletedCount: 1 });
 
-    render(<ReleaseHistory view="manage-history" />);
+    renderWithQueryClient(<ReleaseHistory view="manage-history" />);
     fireEvent.click(screen.getByRole("button", { name: "Clear eligible history" }));
     expect(api.clearEligibleReleaseHistory).toHaveBeenCalledOnce();
     expect(await screen.findByText("No active releases")).toBeInTheDocument();
@@ -214,7 +229,7 @@ describe("ReleaseHistory", () => {
       nextCursor: null,
     });
 
-    render(<ReleaseHistory view="drafts" />);
+    renderWithQueryClient(<ReleaseHistory view="drafts" />);
 
     const releaseLink = await screen.findByRole("link", { name: /octocat\/example/ });
     expect(releaseLink).toHaveAttribute("href", `/releases/${draftItem.id}`);
@@ -223,7 +238,7 @@ describe("ReleaseHistory", () => {
   it("announces a load failure accessibly", async () => {
     vi.mocked(api.getReleaseHistory).mockRejectedValue(new Error("Service unavailable"));
 
-    render(<ReleaseHistory />);
+    renderWithQueryClient(<ReleaseHistory />);
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Release history could not be loaded",
