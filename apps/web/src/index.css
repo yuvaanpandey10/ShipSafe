@@ -1,57 +1,5 @@
 @import "tailwindcss";
 
-.navigation-progress {
-  position: fixed;
-  inset: 0 auto auto 0;
-  z-index: 9999;
-  width: 88%;
-  height: 3px;
-  background: #22c55e;
-  box-shadow: 0 0 10px rgb(34 197 94 / 35%);
-  pointer-events: none;
-  transform-origin: left center;
-  animation: shipsafe-navigation-trickle 8s cubic-bezier(0.1, 0.7, 0.3, 1) both;
-}
-
-.navigation-progress-complete {
-  width: 100%;
-  opacity: 0;
-  animation: none;
-  transition:
-    width 180ms ease-out,
-    opacity 180ms ease-out 120ms;
-}
-
-@keyframes shipsafe-navigation-trickle {
-  0% {
-    width: 0;
-    opacity: 0;
-  }
-  8% {
-    width: 24%;
-    opacity: 1;
-  }
-  35% {
-    width: 55%;
-  }
-  70% {
-    width: 76%;
-  }
-  100% {
-    width: 88%;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .navigation-progress {
-    animation-duration: 1ms;
-  }
-
-  .navigation-progress-complete {
-    transition-duration: 1ms;
-  }
-}
-
 .request-progress {
   position: fixed;
   inset: 0 auto auto 0;
@@ -98,12 +46,57 @@
   }
 }
 
+
+/* Shared motion and loading primitives. */
+.loading-spinner {
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  flex: 0 0 auto;
+  border: 2px solid rgb(148 163 184 / 35%);
+  border-top-color: currentColor;
+  border-radius: 9999px;
+  animation: shipsafe-spin 700ms linear infinite;
+}
+
+@keyframes shipsafe-spin {
+  to { transform: rotate(360deg); }
+}
+
+.loading-skeleton {
+  position: relative;
+  overflow: hidden;
+  background: rgb(51 65 85 / 45%);
+  border-radius: 0.5rem;
+}
+
+.loading-skeleton::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(148 163 184 / 12%), transparent);
+  animation: shipsafe-shimmer 1.6s ease-in-out infinite;
+}
+
+@keyframes shipsafe-shimmer {
+  100% { transform: translateX(100%); }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .request-progress {
-    animation-duration: 1ms;
+  .request-progress,
+  .loading-spinner,
+  .loading-skeleton::after {
+    animation: none !important;
   }
 
   .request-progress-complete {
-    transition-duration: 1ms;
+    transition: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
   }
 }
