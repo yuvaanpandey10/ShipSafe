@@ -5,7 +5,7 @@ import ThemeToggle from "../components/ThemeToggle";
 function formatDate(value: string | null): string {
   if (value === null) return "Not recorded";
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "Unknown date" : date.toLocaleString();
+  return Number.isNaN(date.getTime()) ? "Unknown date" : date.toLocaleString("en-US", { timeZone: "UTC" });
 }
 
 function statusLabel(status: ReleaseHistoryItem["status"]): string {
@@ -15,12 +15,21 @@ function statusLabel(status: ReleaseHistoryItem["status"]): string {
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
-export default function ReleaseDetailPage({ releaseId }: { releaseId: string }) {
-  const [release, setRelease] = useState<ReleaseDetail | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+export default function ReleaseDetailPage({
+  releaseId,
+  initialRelease,
+  initialError,
+}: {
+  releaseId: string;
+  initialRelease?: ReleaseDetail;
+  initialError?: string | null;
+}) {
+  const [release, setRelease] = useState<ReleaseDetail | null>(initialRelease ?? null);
+  const [error, setError] = useState<string | null>(initialError ?? null);
+  const [loading, setLoading] = useState(initialRelease === undefined && initialError === undefined);
 
   useEffect(() => {
+    if (initialRelease !== undefined || initialError !== undefined) return;
     let active = true;
 
     void api
@@ -40,7 +49,7 @@ export default function ReleaseDetailPage({ releaseId }: { releaseId: string }) 
     return () => {
       active = false;
     };
-  }, [releaseId]);
+  }, [releaseId, initialRelease, initialError]);
 
   const resumable =
     release !== null && ["REVIEW", "PUBLISHING", "TAG_CREATED", "FAILED"].includes(release.status);
