@@ -126,7 +126,7 @@ export function createApp(deps: AppDeps): Express {
         url: string,
         user: { id: string; githubId: string; username: string; avatarUrl: string } | null,
         error: string | null,
-      ): { html: string; initialData: { user: unknown; pathname: string; error: string | null } };
+      ): { html: string; initialData: { user: unknown; pathname: string; error: string | null; repositories?: unknown[] } };
     };
     let rendererPromise: Promise<SsrRenderer> | undefined;
     const getRenderer = () => {
@@ -157,9 +157,22 @@ export function createApp(deps: AppDeps): Express {
               avatarUrl: session.user.avatarUrl,
             }
           : null;
+        let repositories: Array<{ githubRepoId: string; fullName: string; defaultBranch: string; selected: boolean }> | undefined;
+        if (session && /^\/(?:|home|contact|repositories|release|history|manage-history|drafts|archived)\/?$/.test(req.path)) {
+          try {
+            repositories = (await deps.repositoryService.list(session.user, undefined)).map((item) => ({
+              githubRepoId: item.githubRepoId.toString(),
+              fullName: item.fullName,
+              defaultBranch: item.defaultBranch,
+              selected: item.selected,
+            }));
+          } catch {
+            // The workspace shell still renders; the browser retries through the API.
+          }
+        }
         const rawError = typeof req.query.error === "string" ? req.query.error : null;
         const signInError = rawError && /^[a-z_]{1,64}$/.test(rawError) ? rawError : null;
-        const rendered = (await getRenderer()).render(req.originalUrl, user, signInError);
+        const rendered = (await getRenderer()).render(req.originalUrl, user, signInError, repositories);
         const template = await readFile(join(deps.webDistPath!, "index.html"), "utf8");
         const serialized = JSON.stringify(rendered.initialData)
           .replace(/</g, "\\u003c")
