@@ -133,7 +133,6 @@ describe("DashboardPage GitHub repository connection", () => {
     window.history.replaceState(null, "", "/repositories");
 
     render(<DashboardPage user={user} onLogout={vi.fn()} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Select repository" }));
     fireEvent.click(screen.getAllByRole("link", { name: "Repositories" })[0]!);
     fireEvent.click(await screen.findByRole("button", { name: "Unselect repository" }));
 
@@ -193,8 +192,7 @@ describe("DashboardPage GitHub repository connection", () => {
     vi.mocked(api.selectRepository).mockResolvedValue(repository);
     window.history.replaceState(null, "", "/repositories");
 
-    render(<DashboardPage user={user} onLogout={vi.fn()} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Select repository" }));
+    render(<DashboardPage user={user} onLogout={vi.fn()} initialPathname="/release" />);
     expect(await screen.findByText("feat: keep history after reload")).toBeInTheDocument();
     expect(screen.getByText("Commits")).toBeInTheDocument();
     expect(api.getCommitAnalysis).not.toHaveBeenCalled();
@@ -253,8 +251,7 @@ describe("DashboardPage GitHub repository connection", () => {
     vi.mocked(api.selectRepository).mockResolvedValue(repository);
     window.history.replaceState(null, "", "/repositories");
 
-    render(<DashboardPage user={user} onLogout={vi.fn()} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Select repository" }));
+    render(<DashboardPage user={user} onLogout={vi.fn()} initialPathname="/release" />);
     expect(await screen.findByText("Suggested version")).toBeInTheDocument();
     expect(screen.getByText("1.0.0", { selector: "p" })).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Editable changelog Markdown" })).toHaveValue(
