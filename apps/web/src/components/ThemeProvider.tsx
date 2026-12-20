@@ -1,13 +1,18 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
 export type Theme = "dark" | "light";
-interface ThemeContextValue { theme: Theme; toggleTheme: () => void; }
+
+interface ThemeContextValue {
+  theme: Theme;
+  toggleTheme: () => void;
+}
+
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 const STORAGE_KEY = "shipsafe.theme";
 
 export function useTheme() {
   const context = useContext(ThemeContext);
-  return context ?? { theme: "dark", toggleTheme: () => undefined };
+  return context ?? { theme: "dark" as Theme, toggleTheme: () => undefined };
 }
 
 export default function ThemeProvider({ children }: { children: ReactNode }) {
@@ -15,16 +20,32 @@ export default function ThemeProvider({ children }: { children: ReactNode }) {
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY);
       if (saved === "light" || saved === "dark") return saved;
-    } catch { /* Use system preference when storage is unavailable. */ }
+    } catch {
+      // Use the system preference when storage is unavailable.
+    }
+
     return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
   });
+
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.documentElement.style.colorScheme = theme;
-    try { window.localStorage.setItem(STORAGE_KEY, theme); } catch { /* Session-only preference. */ }
+
+    try {
+      window.localStorage.setItem(STORAGE_KEY, theme);
+    } catch {
+      // Keep the preference for this session when storage is unavailable.
+    }
   }, [theme]);
+
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme: () => setTheme(current => current === "dark" ? "light" : "dark") }}>
+    <ThemeContext.Provider
+      value={{
+        theme,
+        toggleTheme: () =>
+          setTheme((current) => (current === "dark" ? "light" : "dark")),
+      }}
+    >
       {children}
     </ThemeContext.Provider>
   );
