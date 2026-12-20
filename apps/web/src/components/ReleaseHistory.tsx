@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useAutoAnimate } from "@formkit/auto-animate/react";
 import { api, type ReleaseHistoryItem } from "../api/client";
 
 function formatDate(value: string | null): string {
@@ -217,6 +218,7 @@ export default function ReleaseHistory({
   }
 
   const loadMoreSentinel = useRef<HTMLDivElement | null>(null);
+  const [historyListRef] = useAutoAnimate<HTMLUListElement>({ duration: 180, easing: "ease-out" });
 
   useEffect(() => {
     const sentinel = loadMoreSentinel.current;
@@ -398,6 +400,7 @@ export default function ReleaseHistory({
         <div className="mt-5">
           <div className="min-w-0">
             <ul
+              ref={historyListRef}
               className="divide-y divide-slate-800 rounded-xl border border-slate-800"
               aria-label="Release history list"
             >
