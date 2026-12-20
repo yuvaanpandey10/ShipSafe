@@ -124,13 +124,18 @@ function readCachedReleaseWorkspace(
 interface DashboardPageProps {
   user: User;
   onLogout: () => Promise<void>;
+  initialPathname?: string;
 }
 
-export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
+export default function DashboardPage({
+  user,
+  onLogout,
+  initialPathname = "/",
+}: DashboardPageProps) {
   const [repositories, setRepositories] = useState<Repository[]>([]);
   const activeRepositoryStorageKey = `shipsafe.activeRepositoryId:${user.id}`;
   const [currentPage, setCurrentPage] = useState<DashboardView>(() =>
-    readDashboardView(window.location.pathname),
+    readDashboardView(initialPathname),
   );
   const [navigationProgress, setNavigationProgress] = useState(false);
 
@@ -274,9 +279,17 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
     };
   }, []);
 
-  const [activeRepositoryId, setActiveRepositoryId] = useState<string | null>(() =>
-    window.localStorage.getItem(activeRepositoryStorageKey),
-  );
+  const [activeRepositoryId, setActiveRepositoryId] = useState<string | null>(null);
+
+  // Browser-only preferences are restored after hydration, never during SSR.
+  useEffect(() => {
+    try {
+      const savedRepositoryId = window.localStorage.getItem(activeRepositoryStorageKey);
+      if (savedRepositoryId) setActiveRepositoryId(savedRepositoryId);
+    } catch {
+      // Repository preference is optional; the server-rendered workspace remains usable.
+    }
+  }, [activeRepositoryStorageKey]);
   const [publishedRelease, setPublishedRelease] = useState<{
     fullName: string;
     tag: string;
