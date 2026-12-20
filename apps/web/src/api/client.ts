@@ -149,37 +149,53 @@ export class ApiError extends Error {
   }
 }
 
+let activeApiRequests = 0;
+
+function publishApiRequestCount() {
+  window.dispatchEvent(
+    new CustomEvent("shipsafe:api-request-count", { detail: activeApiRequests }),
+  );
+}
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const response = await fetch(path, {
-    ...options,
-    credentials: "same-origin",
-    headers: {
-      ...(options.body ? { "Content-Type": "application/json" } : {}),
-      ...options.headers,
-    },
-  });
+  activeApiRequests += 1;
+  publishApiRequestCount();
 
-  if (!response.ok) {
-    let error: ApiErrorResponse = {};
+  try {
+    const response = await fetch(path, {
+      ...options,
+      credentials: "same-origin",
+      headers: {
+        ...(options.body ? { "Content-Type": "application/json" } : {}),
+        ...options.headers,
+      },
+    });
 
-    try {
-      error = (await response.json()) as ApiErrorResponse;
-    } catch {
-      // The server did not return a JSON error body.
+    if (!response.ok) {
+      let error: ApiErrorResponse = {};
+
+      try {
+        error = (await response.json()) as ApiErrorResponse;
+      } catch {
+        // The server did not return a JSON error body.
+      }
+
+      throw new ApiError(
+        error.error?.message ?? "Something went wrong. Please try again.",
+        response.status,
+        error.error?.code,
+      );
     }
 
-    throw new ApiError(
-      error.error?.message ?? "Something went wrong. Please try again.",
-      response.status,
-      error.error?.code,
-    );
-  }
+    if (response.status === 204) {
+      return undefined as T;
+    }
 
-  if (response.status === 204) {
-    return undefined as T;
+    return (await response.json()) as T;
+  } finally {
+    activeApiRequests = Math.max(0, activeApiRequests - 1);
+    publishApiRequestCount();
   }
-
-  return (await response.json()) as T;
 }
 
 export const api = {

@@ -368,8 +368,13 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   }
 
   function handleUnselectRepository() {
+    const repositoryId = activeRepositoryId;
     setActiveRepositoryId(null);
     window.localStorage.removeItem(activeRepositoryStorageKey);
+    if (repositoryId) {
+      window.localStorage.removeItem(`shipsafe.commitAnalysis:${user.id}:${repositoryId}`);
+      window.localStorage.removeItem(`shipsafe.releaseWorkspace:${user.id}:${repositoryId}`);
+    }
     setRepositories((current) => current.map((item) => ({ ...item, selected: false })));
     setResumedRelease(null);
     setPublishedRelease(null);
