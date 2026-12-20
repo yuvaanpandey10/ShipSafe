@@ -989,10 +989,16 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                 type="button"
                 onClick={() => void handleAnalyze()}
                 disabled={analysisLoading || releasePublishing}
-                className="rounded-lg bg-cyan-500 px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50"
+                aria-busy={analysisLoading}
+                className="inline-flex items-center gap-2 rounded-lg bg-cyan-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-60"
               >
+                {analysisLoading && <span className="loading-spinner h-4 w-4 text-slate-950" aria-hidden="true" />}
                 {analysisLoading
-                  ? "Analyzing..."
+                  ? versionLoading
+                    ? "Preparing version..."
+                    : changelogLoading
+                      ? "Generating changelog..."
+                      : "Analyzing commits..."
                   : analysis
                     ? "Re-analyze commits"
                     : "Analyze commits"}
