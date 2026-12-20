@@ -37,40 +37,6 @@ export default function App() {
     setError(null);
   }
 
-  if (loading) {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-300">
-        <div className="text-center">
-          <span
-            className="loading-spinner mx-auto h-8 w-8 border-2 border-slate-700 border-t-cyan-400 text-cyan-400"
-            aria-hidden="true"
-          />
-          <p className="mt-4 text-sm" role="status" aria-live="polite">
-            Preparing your ShipSafe workspace...
-          </p>
-        </div>
-      </main>
-    );
-  }
-
-  if (error) {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-950 px-6 text-slate-100">
-        <section className="max-w-md text-center">
-          <h1 className="text-2xl font-bold">Unable to connect</h1>
-          <p className="mt-3 text-sm text-slate-400">{error}</p>
-          <button
-            type="button"
-            onClick={() => void loadUser()}
-            className="mt-6 rounded-lg bg-cyan-400 px-5 py-2.5 font-semibold text-slate-950 hover:bg-cyan-300"
-          >
-            Try again
-          </button>
-        </section>
-      </main>
-    );
-  }
-
   const path = window.location.pathname.replace(/\/+$/, "") || "/";
   const dashboardPaths = new Set([
     "/",
@@ -126,6 +92,40 @@ export default function App() {
       ? (pageDescriptions[path] ?? "Review and manage a GitHub release with ShipSafe.")
       : "The page you requested could not be found in ShipSafe.";
   }, [path, isKnownPath, releaseId]);
+
+  if (loading) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-300">
+        <div className="text-center">
+          <span
+            className="loading-spinner mx-auto h-8 w-8 border-2 border-slate-700 border-t-cyan-400 text-cyan-400"
+            aria-hidden="true"
+          />
+          <p className="mt-4 text-sm" role="status" aria-live="polite">
+            Preparing your ShipSafe workspace...
+          </p>
+        </div>
+      </main>
+    );
+  }
+
+  if (error) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-slate-950 px-6 text-slate-100">
+        <section className="max-w-md text-center">
+          <h1 className="text-2xl font-bold">Unable to connect</h1>
+          <p className="mt-3 text-sm text-slate-400">{error}</p>
+          <button
+            type="button"
+            onClick={() => void loadUser()}
+            className="mt-6 rounded-lg bg-cyan-400 px-5 py-2.5 font-semibold text-slate-950 hover:bg-cyan-300"
+          >
+            Try again
+          </button>
+        </section>
+      </main>
+    );
+  }
 
   if (!isKnownPath) {
     return (
