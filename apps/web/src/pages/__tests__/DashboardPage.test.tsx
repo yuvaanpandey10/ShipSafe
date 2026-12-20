@@ -88,7 +88,7 @@ describe("DashboardPage GitHub repository connection", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("does not restore the active repository after an ordinary page reload", async () => {
+  it("restores a manually selected repository after an ordinary page reload", async () => {
     const repository = {
       githubRepoId: "123",
       fullName: "octocat/app",
@@ -106,10 +106,12 @@ describe("DashboardPage GitHub repository connection", () => {
     const firstRender = render(<DashboardPage user={user} onLogout={vi.fn()} />);
     fireEvent.click(await screen.findByRole("button", { name: "Select repository" }));
     expect(await screen.findByText("Selected repository")).toBeInTheDocument();
+    expect(window.localStorage.getItem("shipsafe.activeRepositoryId:user-1")).toBe("123");
     firstRender.unmount();
+
     render(<DashboardPage user={user} onLogout={vi.fn()} />);
-    expect(await screen.findByRole("button", { name: "Browse repositories" })).toBeInTheDocument();
-    expect(screen.queryByText("Selected repository")).not.toBeInTheDocument();
+    expect(await screen.findByText("Selected repository")).toBeInTheDocument();
+    expect(screen.getByText("octocat/app")).toBeInTheDocument();
   });
 
   it("allows the user to unselect a mistakenly selected repository", async () => {
@@ -131,7 +133,6 @@ describe("DashboardPage GitHub repository connection", () => {
     window.history.replaceState(null, "", "/repositories");
 
     render(<DashboardPage user={user} onLogout={vi.fn()} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Select repository" }));
     fireEvent.click(screen.getAllByRole("link", { name: "Repositories" })[0]!);
     fireEvent.click(await screen.findByRole("button", { name: "Unselect repository" }));
 
@@ -191,8 +192,7 @@ describe("DashboardPage GitHub repository connection", () => {
     vi.mocked(api.selectRepository).mockResolvedValue(repository);
     window.history.replaceState(null, "", "/repositories");
 
-    render(<DashboardPage user={user} onLogout={vi.fn()} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Select repository" }));
+    render(<DashboardPage user={user} onLogout={vi.fn()} initialPathname="/release" />);
     expect(await screen.findByText("feat: keep history after reload")).toBeInTheDocument();
     expect(screen.getByText("Commits")).toBeInTheDocument();
     expect(api.getCommitAnalysis).not.toHaveBeenCalled();
@@ -251,8 +251,7 @@ describe("DashboardPage GitHub repository connection", () => {
     vi.mocked(api.selectRepository).mockResolvedValue(repository);
     window.history.replaceState(null, "", "/repositories");
 
-    render(<DashboardPage user={user} onLogout={vi.fn()} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Select repository" }));
+    render(<DashboardPage user={user} onLogout={vi.fn()} initialPathname="/release" />);
     expect(await screen.findByText("Suggested version")).toBeInTheDocument();
     expect(screen.getByText("1.0.0", { selector: "p" })).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Editable changelog Markdown" })).toHaveValue(
