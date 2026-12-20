@@ -126,10 +126,23 @@ export function createApp(deps: AppDeps): Express {
         url: string,
         user: { id: string; githubId: string; username: string; avatarUrl: string } | null,
         error: string | null,
-        repositories?: Array<{ githubRepoId: string; fullName: string; defaultBranch: string; selected: boolean }>,
+        repositories?: Array<{
+          githubRepoId: string;
+          fullName: string;
+          defaultBranch: string;
+          selected: boolean;
+        }>,
         release?: unknown,
         releaseError?: string | null,
-      ): { html: string; initialData: { user: unknown; pathname: string; error: string | null; repositories?: unknown[] } };
+      ): {
+        html: string;
+        initialData: {
+          user: unknown;
+          pathname: string;
+          error: string | null;
+          repositories?: unknown[];
+        };
+      };
     };
     let rendererPromise: Promise<SsrRenderer> | undefined;
     const getRenderer = () => {
@@ -175,14 +188,14 @@ export function createApp(deps: AppDeps): Express {
           )
         ) {
           try {
-            repositories = (
-              await deps.repositoryService.list(session.user, undefined)
-            ).map((item) => ({
-              githubRepoId: item.githubRepoId.toString(),
-              fullName: item.fullName,
-              defaultBranch: item.defaultBranch,
-              selected: item.selected,
-            }));
+            repositories = (await deps.repositoryService.list(session.user, undefined)).map(
+              (item) => ({
+                githubRepoId: item.githubRepoId.toString(),
+                fullName: item.fullName,
+                defaultBranch: item.defaultBranch,
+                selected: item.selected,
+              }),
+            );
           } catch {
             // The workspace shell still renders; the browser retries through the API.
           }
