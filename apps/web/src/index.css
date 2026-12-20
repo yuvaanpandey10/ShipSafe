@@ -515,30 +515,52 @@ h6 {
   }
 }
 
-/* Primer functional foreground tokens: semantic contrast stays correct in both modes. */
+/* GitHub Primer semantic color tokens. Keep these independent from component classes. */
 :root {
+  color-scheme: dark;
   --fgColor-default: #e6edf3;
-  --fgColor-muted: #8b949e;
+  --fgColor-muted: #9198a1;
   --fgColor-subtle: #6e7681;
-  --fgColor-disabled: #484f58;
-  --fgColor-link: #58a6ff;
+  --fgColor-disabled: #656d76;
+  --fgColor-link: #4493f8;
+  --fgColor-success: #3fb950;
+  --fgColor-danger: #ff7b72;
+  --fgColor-attention: #d29922;
   --bgColor-default: #0d1117;
-  --bgColor-muted: #161b22;
-  --borderColor-default: #30363d;
+  --bgColor-muted: #151b23;
+  --bgColor-inset: #010409;
+  --borderColor-default: #3d444d;
+  --borderColor-muted: #30363d;
+  --control-bgColor-rest: #212830;
+  --control-borderColor-rest: #3d444d;
+  --control-fgColor-rest: #e6edf3;
 }
 
 :root[data-theme="light"] {
+  color-scheme: light;
   --fgColor-default: #1f2328;
   --fgColor-muted: #59636e;
-  --fgColor-subtle: #59636e;
-  --fgColor-disabled: #818b98;
+  --fgColor-subtle: #6e7781;
+  --fgColor-disabled: #8c959f;
   --fgColor-link: #0969da;
+  --fgColor-success: #1a7f37;
+  --fgColor-danger: #d1242f;
+  --fgColor-attention: #9a6700;
   --bgColor-default: #ffffff;
   --bgColor-muted: #f6f8fa;
+  --bgColor-inset: #eff2f5;
   --borderColor-default: #d1d9e0;
+  --borderColor-muted: #d8dee4;
+  --control-bgColor-rest: #f6f8fa;
+  --control-borderColor-rest: #d1d9e0;
+  --control-fgColor-rest: #1f2328;
 
-  /* Primer's neutral text scale: muted text remains legible, not washed out. */
-  --color-slate-600: #818b98;
+  /* Map the app's existing Tailwind palette to Primer's light surfaces. */
+  --color-slate-950: #ffffff;
+  --color-slate-900: #f6f8fa;
+  --color-slate-800: #eaeef2;
+  --color-slate-700: #d1d9e0;
+  --color-slate-600: #6e7781;
   --color-slate-500: #59636e;
   --color-slate-400: #59636e;
   --color-slate-300: #424a53;
@@ -547,16 +569,71 @@ h6 {
   --color-cyan-300: #0969da;
   --color-cyan-400: #0969da;
   --color-cyan-500: #0969da;
+  --color-cyan-600: #0550ae;
+  --color-cyan-700: #033d8b;
+  --color-green-400: #1a7f37;
+  --color-green-500: #1f883d;
+  --color-green-600: #116329;
+  --color-emerald-300: #1a7f37;
+  --color-emerald-400: #1a7f37;
+  --color-emerald-500: #1f883d;
+  --color-rose-300: #cf222e;
+  --color-rose-500: #cf222e;
+  --color-red-200: #a40e26;
+  --color-red-500: #cf222e;
+  --color-amber-100: #7d4e00;
+  --color-amber-500: #9a6700;
 }
 
-/* Keep text color semantic; never globally recolor white text on emphasized controls. */
+/* Correct contrast for existing utility classes in both themes. */
 .text-slate-100 {
   color: var(--fgColor-default);
 }
-.text-slate-400,
-.text-slate-500 {
+
+.text-slate-200 {
+  color: var(--fgColor-default);
+}
+
+.text-slate-300 {
   color: var(--fgColor-muted);
 }
+
+.text-slate-400 {
+  color: var(--fgColor-muted);
+}
+
+.text-slate-500 {
+  color: var(--fgColor-subtle);
+}
+
 .text-slate-600 {
   color: var(--fgColor-disabled);
+}
+
+:root[data-theme="light"] body {
+  background: var(--bgColor-default);
+  color: var(--fgColor-default);
+}
+
+:root[data-theme="light"] .dashboard-navigation-progress,
+:root[data-theme="light"] .request-progress {
+  background: #1f883d;
+  box-shadow: 0 0 12px rgb(31 136 61 / 25%);
+}
+
+/* Native controls inherit theme colors instead of browser-dependent defaults. */
+input,
+select,
+textarea {
+  color: var(--control-fgColor-rest);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--fgColor-subtle);
+  opacity: 1;
+}
+
+:focus-visible {
+  outline-color: var(--fgColor-link);
 }
