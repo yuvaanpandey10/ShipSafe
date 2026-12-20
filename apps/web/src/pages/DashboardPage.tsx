@@ -646,13 +646,13 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
           <a
             href="/"
             aria-label="ShipSafe home"
-            className="shrink-0 text-base font-semibold tracking-tight text-slate-100 sm:hidden"
+            className="shrink-0 text-base font-semibold tracking-tight text-slate-100"
           >
             ShipSafe
           </a>
           <nav
             aria-label="Main navigation"
-            className="hidden w-auto flex-wrap items-center justify-center gap-1 rounded-xl border border-slate-800 bg-slate-950/70 p-1 sm:flex"
+            className="hidden min-w-0 flex-1 flex-wrap items-center justify-center gap-1 rounded-xl border border-slate-800 bg-slate-950/70 p-1 sm:flex"
           >
             {(
               [
