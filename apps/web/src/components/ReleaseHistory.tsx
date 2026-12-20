@@ -220,13 +220,8 @@ export default function ReleaseHistory({
 
   useEffect(() => {
     const sentinel = loadMoreSentinel.current;
-    if (
-      !sentinel ||
-      !hasMore ||
-      loading ||
-      loadingMore ||
-      typeof IntersectionObserver === "undefined"
-    ) return;
+    if (!sentinel || !hasMore || loading || loadingMore) return;
+    if (typeof IntersectionObserver === "undefined") return;
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {
