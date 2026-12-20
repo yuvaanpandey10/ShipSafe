@@ -354,7 +354,6 @@ body {
   box-shadow: 0 0 12px rgb(31 136 61 / 25%);
 }
 
-
 /*
  * Primer typography foundation.
  * Source: GitHub Primer typography scale and system font stack.
@@ -516,7 +515,6 @@ h6 {
   }
 }
 
-
 /* Primer functional foreground tokens: semantic contrast stays correct in both modes. */
 :root {
   --fgColor-default: #e6edf3;
@@ -552,6 +550,13 @@ h6 {
 }
 
 /* Keep text color semantic; never globally recolor white text on emphasized controls. */
-.text-slate-100 { color: var(--fgColor-default); }
-.text-slate-400, .text-slate-500 { color: var(--fgColor-muted); }
-.text-slate-600 { color: var(--fgColor-disabled); }
+.text-slate-100 {
+  color: var(--fgColor-default);
+}
+.text-slate-400,
+.text-slate-500 {
+  color: var(--fgColor-muted);
+}
+.text-slate-600 {
+  color: var(--fgColor-disabled);
+}
