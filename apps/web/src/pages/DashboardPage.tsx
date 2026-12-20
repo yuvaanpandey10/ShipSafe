@@ -130,10 +130,6 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   const [currentPage, setCurrentPage] = useState<DashboardView>(() =>
     readDashboardView(window.location.pathname),
   );
-  const [navigationProgress, setNavigationProgress] = useState<"idle" | "loading" | "complete">(
-    "idle",
-  );
-
   function navigateTo(nextPage: DashboardView, replace = false) {
     if (nextPage === currentPage) return;
     if (replace) {
@@ -141,28 +137,13 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
     } else {
       window.history.pushState(null, "", dashboardRoutes[nextPage]);
     }
-    setNavigationProgress("loading");
+    window.dispatchEvent(new Event("shipsafe:navigation-start"));
     setCurrentPage(nextPage);
   }
 
   useEffect(() => {
-    if (navigationProgress === "loading") {
-      const completionTimer = window.setTimeout(() => {
-        setNavigationProgress("complete");
-      }, 120);
-      return () => window.clearTimeout(completionTimer);
-    }
-    if (navigationProgress === "complete") {
-      const resetTimer = window.setTimeout(() => {
-        setNavigationProgress("idle");
-      }, 300);
-      return () => window.clearTimeout(resetTimer);
-    }
-  }, [currentPage, navigationProgress]);
-
-  useEffect(() => {
     const handlePopState = () => {
-      setNavigationProgress("loading");
+      window.dispatchEvent(new Event("shipsafe:navigation-start"));
       setCurrentPage(readDashboardView(window.location.pathname));
     };
     const handleInternalLink = (event: MouseEvent) => {
@@ -601,14 +582,6 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
 
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100">
-      {navigationProgress !== "idle" && (
-        <div
-          aria-hidden="true"
-          className={`navigation-progress${
-            navigationProgress === "complete" ? " navigation-progress-complete" : ""
-          }`}
-        />
-      )}
       <header className="border-b border-slate-800 bg-slate-900/70">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:gap-4 sm:px-6 sm:py-4">
           <a href="/" className="flex shrink-0 items-center gap-3">
@@ -1376,7 +1349,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
 
             {loading ? (
               <div className="py-16 text-center" role="status">
-                <div className="mx-auto h-7 w-7 animate-spin rounded-full border-2 border-slate-700 border-t-cyan-400" />
+                <span className="loading-spinner h-7 w-7 border-2 border-slate-700 border-t-cyan-400 text-cyan-400" aria-hidden="true" />
                 <p className="mt-4 text-sm text-slate-400">Loading your repositories...</p>
               </div>
             ) : error ? null : repositories.length === 0 ? (
