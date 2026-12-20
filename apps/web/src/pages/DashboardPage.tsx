@@ -945,7 +945,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
               <p className="mt-5 text-xs font-semibold uppercase tracking-[0.18em] text-cyan-300">
                 Start here
               </p>
-              <h2 className="mt-2 text-2xl font-bold text-white">ShipSafe User Guide</h2>
+              <h2 className="mt-2 text-2xl font-bold text-slate-100">ShipSafe User Guide</h2>
               <p className="mt-3 max-w-xl text-sm leading-6 text-slate-300">
                 New to ShipSafe? Follow the step-by-step guide to connect GitHub, choose a
                 repository, analyze commits, review readiness, prepare a changelog, and publish
