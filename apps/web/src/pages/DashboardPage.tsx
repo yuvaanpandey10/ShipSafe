@@ -292,7 +292,15 @@ export default function DashboardPage({
     tag: string;
     url: string;
   } | null>(null);
-  const [query, setQuery] = useState("");
+  const repositorySearchStorageKey = `shipsafe.repositorySearch:${user.id}`;
+  const [query, setQuery] = useState(() => {
+    if (typeof window === "undefined") return "";
+    return window.localStorage.getItem(repositorySearchStorageKey) ?? "";
+  });
+
+  useEffect(() => {
+    window.localStorage.setItem(repositorySearchStorageKey, query);
+  }, [repositorySearchStorageKey, query]);
   const [loading, setLoading] = useState(initialRepositories === undefined);
   const [error, setError] = useState<string | null>(null);
   const [repositoryRetryKey, setRepositoryRetryKey] = useState(0);
