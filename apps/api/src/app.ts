@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import helmet from "helmet";
-import { createApiRouter } from "./routes/api-routes.js";
+import { createApiRouter, toReleaseResponse } from "./routes/api-routes.js";
 import { createAuthRouter } from "./routes/auth-routes.js";
 import { createDocsRouter } from "./routes/docs-routes.js";
 import { errorHandler, notFoundHandler } from "./routes/error-handlers.js";
@@ -127,6 +127,8 @@ export function createApp(deps: AppDeps): Express {
         user: { id: string; githubId: string; username: string; avatarUrl: string } | null,
         error: string | null,
         repositories?: Array<{ githubRepoId: string; fullName: string; defaultBranch: string; selected: boolean }>,
+        release?: unknown,
+        releaseError?: string | null,
       ): { html: string; initialData: { user: unknown; pathname: string; error: string | null; repositories?: unknown[] } };
     };
     let rendererPromise: Promise<SsrRenderer> | undefined;
@@ -171,9 +173,23 @@ export function createApp(deps: AppDeps): Express {
             // The workspace shell still renders; the browser retries through the API.
           }
         }
+        let release: unknown;
+        let releaseError: string | null | undefined;
+        const releaseMatch = req.path.match(/^\\/releases\\/([^/]+)\\/?$/);
+        if (session && releaseMatch && deps.releaseService) {
+          try {
+            const releaseRecord = await deps.releaseService.get(
+              session.user,
+              decodeURIComponent(releaseMatch[1]!),
+            );
+            release = toReleaseResponse(releaseRecord);
+          } catch {
+            releaseError = "This release could not be found or is no longer available.";
+          }
+        }
         const rawError = typeof req.query.error === "string" ? req.query.error : null;
         const signInError = rawError && /^[a-z_]{1,64}$/.test(rawError) ? rawError : null;
-        const rendered = (await getRenderer()).render(req.originalUrl, user, signInError, repositories);
+        const rendered = (await getRenderer()).render(req.originalUrl, user, signInError, repositories, release, releaseError);
         const template = await readFile(join(deps.webDistPath!, "index.html"), "utf8");
         const serialized = JSON.stringify(rendered.initialData)
           .replace(/</g, "\\u003c")
