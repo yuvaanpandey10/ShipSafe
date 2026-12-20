@@ -1,6 +1,6 @@
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { ApiError, api, type User } from "./api/client";
+import { ApiError, api, type Repository, type User } from "./api/client";
 import DashboardPage from "./pages/DashboardPage";
 import SignInPage from "./pages/SignInPage";
 import ReleaseDetailPage from "./pages/ReleaseDetailPage";
@@ -26,6 +26,7 @@ export interface AppInitialData {
   user: User | null;
   pathname: string;
   error: string | null;
+  repositories?: Repository[];
 }
 
 export default function App({ initialData }: { initialData?: AppInitialData } = {}) {
@@ -218,7 +219,12 @@ export default function App({ initialData }: { initialData?: AppInitialData } = 
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
         >
-          <DashboardPage user={user} onLogout={handleLogout} />
+          <DashboardPage
+            user={user}
+            onLogout={handleLogout}
+            initialPathname={path}
+            initialRepositories={initialData?.repositories}
+          />
         </motion.div>
       </Suspense>
     );
