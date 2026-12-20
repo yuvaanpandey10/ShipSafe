@@ -26,7 +26,6 @@ export default function RequestProgress() {
     };
 
     const handleNavigationStart = () => {
-      navigationActive = true;
       if (navigationTimer !== undefined) window.clearTimeout(navigationTimer);
       navigationActive = true;
       sync();
