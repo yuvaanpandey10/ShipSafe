@@ -4,6 +4,7 @@ import { ApiError, api, type User } from "./api/client";
 import DashboardPage from "./pages/DashboardPage";
 import SignInPage from "./pages/SignInPage";
 import ReleaseDetailPage from "./pages/ReleaseDetailPage";
+import PrivacyPolicyPage from "./pages/PrivacyPolicyPage";
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -43,6 +44,7 @@ export default function App() {
     "/",
     "/home",
     "/contact",
+    "/privacy",
     "/repositories",
     "/release",
     "/history",
@@ -59,6 +61,7 @@ export default function App() {
       "/": "Dashboard",
       "/home": "Dashboard",
       "/contact": "Contact",
+      "/privacy": "Privacy policy",
       "/repositories": "Repositories",
       "/release": "Release workspace",
       "/history": "Published history",
@@ -70,6 +73,7 @@ export default function App() {
       "/": "Manage GitHub repositories and prepare safer software releases with ShipSafe.",
       "/home": "Manage GitHub repositories and prepare safer software releases with ShipSafe.",
       "/contact": "Get help, report an issue, or suggest an improvement for ShipSafe.",
+      "/privacy": "Learn how ShipSafe collects, uses, stores, and protects information.",
       "/repositories": "Search and select GitHub repositories for safe release preparation.",
       "/release": "Analyze commits, review release readiness, and publish with human confirmation.",
       "/history": "Browse published GitHub releases tracked by ShipSafe.",
@@ -145,6 +149,19 @@ export default function App() {
           </a>
         </section>
       </main>
+    );
+  }
+
+  if (path === "/privacy") {
+    return (
+      <motion.div
+        key={path}
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+      >
+        <PrivacyPolicyPage />
+      </motion.div>
     );
   }
 
