@@ -283,7 +283,10 @@ export default function DashboardPage({
     };
   }, []);
 
-  const [activeRepositoryId, setActiveRepositoryId] = useState<string | null>(null);
+  const [activeRepositoryId, setActiveRepositoryId] = useState<string | null>(() => {
+    if (typeof window === "undefined") return null;
+    return window.localStorage.getItem(activeRepositoryStorageKey);
+  });
   const [publishedRelease, setPublishedRelease] = useState<{
     fullName: string;
     tag: string;
@@ -379,6 +382,7 @@ export default function DashboardPage({
       setResumedRelease(null);
       setPublishedRelease(null);
       setActiveRepositoryId(selected.githubRepoId);
+      window.localStorage.setItem(activeRepositoryStorageKey, selected.githubRepoId);
       setWorkspaceHydratedFor(null);
 
       if (previouslySelectedId !== selected.githubRepoId) {
@@ -484,6 +488,7 @@ export default function DashboardPage({
     const { release, analysis: currentAnalysis } = input;
     const selected = await api.selectRepository(release.githubRepoId);
     setActiveRepositoryId(selected.githubRepoId);
+    window.localStorage.setItem(activeRepositoryStorageKey, selected.githubRepoId);
     setPublishedRelease(null);
     setRepositories((current) => {
       const alreadyListed = current.some((item) => item.githubRepoId === selected.githubRepoId);
