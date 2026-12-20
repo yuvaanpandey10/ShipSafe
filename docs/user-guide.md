@@ -159,6 +159,7 @@ After a successful publish, use the GitHub release link to inspect the published
 **What it means:** The GitHub authorization flow was declined or closed.
 
 **What to do:**
+
 1. Return to the ShipSafe sign-in page.
 2. Select **Continue with GitHub** again.
 3. Review the requested permissions and approve if you agree.
@@ -168,6 +169,7 @@ After a successful publish, use the GitHub release link to inspect the published
 **What it means:** The OAuth state could not be validated, often because the flow was interrupted or an old callback was reused.
 
 **What to do:**
+
 1. Close the stale callback page.
 2. Start a fresh sign-in from ShipSafe.
 3. Allow the redirect back to ShipSafe to complete in the same browser.
@@ -177,6 +179,7 @@ After a successful publish, use the GitHub release link to inspect the published
 **What it means:** ShipSafe could not complete a request to GitHub.
 
 **What to do:**
+
 1. Check GitHub's service status.
 2. Wait briefly and retry.
 3. If the issue continues, note the time, repository, and action that failed, then report it through the Contact page.
@@ -186,6 +189,7 @@ After a successful publish, use the GitHub release link to inspect the published
 **What it means:** The session exists, but GitHub no longer accepts the stored authorization (for example, it was revoked or expired).
 
 **What to do:**
+
 1. Use **Reconnect GitHub** when shown.
 2. Complete the GitHub authorization flow again.
 3. Return to the repository and retry the action.
@@ -193,6 +197,7 @@ After a successful publish, use the GitHub release link to inspect the published
 ### Repository list is empty or a repository is missing
 
 **What to check:**
+
 1. Confirm you signed in to the intended GitHub account.
 2. Confirm the repository is public and visible to that account.
 3. Refresh the repository list or sign out and sign in again.
@@ -203,6 +208,7 @@ The current MVP's OAuth scope is `public_repo`; private repositories are not sup
 ### Commit analysis fails or takes a long time
 
 **What to do:**
+
 1. Confirm the correct repository is selected.
 2. Check GitHub availability and the repository's default branch.
 3. Wait for any current analysis request to finish.
@@ -214,6 +220,7 @@ Large repositories can take longer because more commit history must be read. Do 
 ### Changelog is empty or says “No changes to include”
 
 **What to check:**
+
 1. Confirm the selected repository is the one you expect.
 2. Check the latest release tag shown by ShipSafe.
 3. Confirm the repository has commits after that tag (or has commit history for its first release).
@@ -225,6 +232,7 @@ An empty changelog can be correct when there are no commits since the previous r
 ### Readiness check is blocked
 
 **What to do:**
+
 1. Read the exact failed check.
 2. If CI failed, open the failing GitHub Actions job and inspect its logs.
 3. Fix the underlying code, test, branch, or tag issue.
@@ -236,6 +244,7 @@ Do not bypass a blocking check just to publish.
 ### Version override is invalid or tag already exists
 
 **What to do:**
+
 1. Check the version format and current latest release.
 2. Use a version that follows your project's semantic-versioning policy.
 3. Choose **Validate override** again.
@@ -244,6 +253,7 @@ Do not bypass a blocking check just to publish.
 ### Publish request is taking a long time or reports an error
 
 **What to do:**
+
 1. Do not repeatedly click the publish button.
 2. Wait for the current request to finish.
 3. Check the release attempt status and any displayed error.
@@ -253,6 +263,7 @@ Do not bypass a blocking check just to publish.
 ### The page does not load or an action keeps failing
 
 **What to do:**
+
 1. Refresh the page once.
 2. Check your internet connection and GitHub availability.
 3. Sign out and sign in again if the session appears stale.
