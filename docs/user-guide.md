@@ -141,6 +141,19 @@ A saved draft does not publish anything. If a publish attempt reports an uncerta
 
 After a successful publish, use the GitHub release link to inspect the published release. You can also find it in **Published history**.
 
+### Find and inspect a published release
+
+1. Open **Published history** from the workspace navigation.
+2. The page lists published releases across your connected repositories. Each entry shows the release version and tag, the repository name, the publication date and time, and its **Published** status.
+3. Select a release entry to open its saved ShipSafe release details.
+4. Choose **View GitHub release** beneath an entry to open that release on GitHub in a separate browser tab.
+5. Choose **Refresh history** to request the latest history from ShipSafe. This is useful after publishing a release or when you want to check for a recently completed publication.
+6. If more entries are available, use **Load more releases** at the bottom of the list to fetch additional history.
+
+If no releases have been published yet, the page displays **No published releases** and explains that releases appear there after a successful publish. If the history cannot be loaded, use **Try again** or **Refresh history** after checking your connection.
+
+Published history is a view of ShipSafe's saved publication records; the **View GitHub release** link takes you to the corresponding GitHub Release. Refreshing the list does not publish, modify, or delete a release.
+
 ## 11. Other workspace pages
 
 - **Dashboard**: workspace entry point and shortcuts to common tasks.
