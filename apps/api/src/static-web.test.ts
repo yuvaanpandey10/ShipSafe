@@ -21,6 +21,11 @@ async function startWithWebBuild(databaseReadinessCheck?: () => Promise<void>): 
   const webDistPath = await mkdtemp(join(tmpdir(), "shipsafe-web-"));
   directories.push(webDistPath);
   await mkdir(join(webDistPath, "assets"));
+  await mkdir(join(webDistPath, "server"));
+  await writeFile(
+    join(webDistPath, "server", "entry-server.js"),
+    "export function render(url) { return { html: ``, initialData: { user: null, pathname: new URL(url, `http://shipsafe.internal`).pathname, error: null } }; }",
+  );
   await writeFile(join(webDistPath, "index.html"), "<!doctype html><title>ShipSafe demo</title>");
   await writeFile(join(webDistPath, "assets", "app.js"), "console.log('ShipSafe');");
 

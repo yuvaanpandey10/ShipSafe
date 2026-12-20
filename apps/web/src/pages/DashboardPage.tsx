@@ -131,7 +131,7 @@ interface DashboardPageProps {
 export default function DashboardPage({
   user,
   onLogout,
-  initialPathname = "/",
+  initialPathname = typeof window === "undefined" ? "/" : window.location.pathname,
   initialRepositories,
 }: DashboardPageProps) {
   const [repositories, setRepositories] = useState<Repository[]>(initialRepositories ?? []);
