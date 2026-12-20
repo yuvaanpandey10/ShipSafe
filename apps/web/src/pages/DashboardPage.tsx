@@ -916,9 +916,16 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
 
         {currentPage === "contact" && (
           <div className="grid max-w-4xl gap-5 lg:grid-cols-[1.2fr_0.8fr]">
-            <section className="rounded-2xl border border-cyan-400/30 bg-gradient-to-br from-cyan-400/10 via-slate-900/80 to-slate-900/80 p-7 shadow-xl shadow-cyan-950/10">
+            <section
+              className="rounded-2xl border border-cyan-400/30 bg-gradient-to-br from-cyan-400/10 via-slate-900/80 to-slate-900/80 p-7 shadow-xl shadow-cyan-950/10"
+            >
               <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-cyan-300/25 bg-cyan-300/10 text-cyan-200">
-                <svg viewBox="0 0 24 24" aria-hidden="true" className="h-6 w-6 fill-none stroke-current" strokeWidth="1.7">
+                <svg
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  className="h-6 w-6 fill-none stroke-current"
+                  strokeWidth="1.7"
+                >
                   <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v13a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 18.5v-13Z" />
                   <path d="M8 8h8M8 12h8M8 16h5" />
                 </svg>
