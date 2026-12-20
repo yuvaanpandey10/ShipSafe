@@ -176,7 +176,7 @@ describe("ReleaseHistory", () => {
     const { rerender } = renderWithQueryClient(<ReleaseHistory view="manage-history" />);
     fireEvent.click(await screen.findByRole("button", { name: "Archive v1.0.0" }));
     expect(api.archivePublishedRelease).toHaveBeenCalledWith("published-1");
-    rerenderWithQueryClient(<ReleaseHistory view="archived" />);
+    rerender(<ReleaseHistory view="archived" />);
     expect(await screen.findByRole("button", { name: "Restore v1.0.0" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Restore v1.0.0" }));
     expect(api.restorePublishedRelease).toHaveBeenCalledWith("published-1");
