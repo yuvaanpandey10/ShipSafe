@@ -136,7 +136,10 @@ export default function App() {
           <p className="mt-3 text-sm text-slate-400">
             This ShipSafe page does not exist. Check the address or return to your workspace.
           </p>
-          <a className="mt-5 inline-block rounded-lg bg-cyan-500 px-4 py-2.5 font-semibold text-slate-950 hover:bg-cyan-400" href="/">
+          <a
+            className="mt-5 inline-block rounded-lg bg-cyan-500 px-4 py-2.5 font-semibold text-slate-950 hover:bg-cyan-400"
+            href="/"
+          >
             Return to ShipSafe
           </a>
         </section>
