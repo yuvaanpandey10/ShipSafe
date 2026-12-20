@@ -1,4 +1,7 @@
 import express, { type Express } from "express";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import helmet from "helmet";
 import { createApiRouter } from "./routes/api-routes.js";
 import { createAuthRouter } from "./routes/auth-routes.js";
@@ -18,6 +21,7 @@ import type { RepositoryService } from "./services/repository-service.js";
 import type { SessionService } from "./services/session-service.js";
 import type { ReleaseService } from "./services/release-service.js";
 import type { PublishReleaseService } from "./services/publish-release-service.js";
+import { SESSION_COOKIE, readCookie } from "./routes/cookies.js";
 import type { DrainController } from "./lifecycle/drain-controller.js";
 
 export interface AppDeps {
@@ -117,45 +121,75 @@ export function createApp(deps: AppDeps): Express {
   if (deps.webDistPath) {
     app.use(express.static(deps.webDistPath, { index: false, fallthrough: true }));
 
-    // Serve each first-class web page on direct requests and refreshes.
-    // API and missing asset requests continue to the normal 404 handler.
-    app.get(
-      [
-        "/",
-        "/home",
-        "/contact",
-        "/repositories",
-        "/release",
-        "/history",
-        "/manage-history",
-        "/drafts",
-        "/archived",
-        "/releases/:releaseId",
-      ],
-      (_req, res, next) => {
-        res.sendFile("index.html", { root: deps.webDistPath }, (error) => {
-          if (error) next(error);
-        });
-      },
-    );
-  }
+    type SsrRenderer = {
+      render(
+        url: string,
+        user: { id: string; githubId: string; username: string; avatarUrl: string } | null,
+        error: string | null,
+      ): { html: string; initialData: { user: unknown; pathname: string; error: string | null } };
+    };
+    let rendererPromise: Promise<SsrRenderer> | undefined;
+    const getRenderer = () => {
+      rendererPromise ??= import(
+        pathToFileURL(join(deps.webDistPath!, "server", "entry-server.js")).href
+      ) as Promise<SsrRenderer>;
+      return rendererPromise;
+    };
 
-  if (deps.webDistPath) {
-    // Unknown browser routes should reach the React 404 page, not Express's
-    // JSON API not-found response. Keep API/auth/health/docs and asset misses
-    // on the normal server-side 404 path.
-    app.get(/.*/, (req, res, next) => {
+    app.get(/.*/, async (req, res, next) => {
       if (
-        /^\/(?:api|auth|health|docs)(?:\/|$)/.test(req.path) ||
+        /^\/(?:api|auth|health|ready|docs)(?:\/|$)/.test(req.path) ||
         /\.[^/]+$/.test(req.path) ||
         !req.accepts("html")
       ) {
         next();
         return;
       }
-      res.sendFile("index.html", { root: deps.webDistPath }, (error) => {
-        if (error) next(error);
-      });
+
+      try {
+        const token = readCookie(req, SESSION_COOKIE);
+        const session = token ? await deps.sessionService.validate(token) : null;
+        const user = session
+          ? {
+              id: session.user.id,
+              githubId: session.user.githubId.toString(),
+              username: session.user.username,
+              avatarUrl: session.user.avatarUrl,
+            }
+          : null;
+        const rawError = typeof req.query.error === "string" ? req.query.error : null;
+        const signInError = rawError && /^[a-z_]{1,64}$/.test(rawError) ? rawError : null;
+        const rendered = (await getRenderer()).render(req.originalUrl, user, signInError);
+        const template = await readFile(join(deps.webDistPath!, "index.html"), "utf8");
+        const serialized = JSON.stringify(rendered.initialData)
+          .replace(/</g, "\\u003c")
+          .replace(/>/g, "\\u003e")
+          .replace(/&/g, "\\u0026")
+          .replace(/\u2028/g, "\\u2028")
+          .replace(/\u2029/g, "\\u2029");
+        const document = template
+          .replace('<div id="root"></div>', '<div id="root">' + rendered.html + "</div>")
+          .replace(
+            "</body>",
+            '<script id="__SHIPSAFE_DATA__" type="application/json">' +
+              serialized +
+              "</script></body>",
+          );
+
+        const knownRoute =
+          /^(?:\/|\/home|\/contact|\/privacy|\/repositories|\/release|\/history|\/manage-history|\/drafts|\/archived|\/sign-in|\/releases\/[^/]+)\/?$/.test(
+            req.path,
+          );
+        res.status(knownRoute ? 200 : 404);
+        res.set({
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "private, no-store",
+          Vary: "Cookie",
+        });
+        res.send(document);
+      } catch (error) {
+        next(error);
+      }
     });
   }
 
