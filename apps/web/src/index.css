@@ -585,88 +585,30 @@ h6 {
   --color-amber-500: #9a6700;
 }
 
-/* Use the same Primer type scale for app chrome and content in both themes. */
-html,
-body,
-button,
-input,
-select,
-textarea {
-  font-family: var(--fontStack-sansSerif);
-}
-
-body {
-  background: var(--bgColor-default);
-  color: var(--fgColor-default);
-  font-size: 0.875rem;
-  line-height: 1.5;
-}
-
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-  color: var(--fgColor-default);
-  font-weight: 600;
-  line-height: 1.25;
-  letter-spacing: -0.01em;
-}
-
-h1 {
-  font-size: 1.625rem;
-}
-
-h2 {
-  font-size: 1.375rem;
-}
-
-h3 {
-  font-size: 1.125rem;
-}
-
-h4 {
-  font-size: 1rem;
-}
-
-h5 {
-  font-size: 0.875rem;
-}
-
-h6 {
-  font-size: 0.75rem;
-}
-
-@media (min-width: 768px) {
-  h1 {
-    font-size: 2rem;
-  }
-
-  h2 {
-    font-size: 1.5rem;
-  }
-
-  h3 {
-    font-size: 1.25rem;
-  }
-}
-
-code,
-pre,
-kbd,
-samp,
-.font-mono {
-  font-family: var(--fontStack-monospace);
-}
-
 /* Correct contrast for existing utility classes in both themes. */
-.text-slate-100 { color: var(--fgColor-default); }
-.text-slate-200 { color: var(--fgColor-default); }
-.text-slate-300 { color: var(--fgColor-muted); }
-.text-slate-400 { color: var(--fgColor-muted); }
-.text-slate-500 { color: var(--fgColor-subtle); }
-.text-slate-600 { color: var(--fgColor-disabled); }
+.text-slate-100 {
+  color: var(--fgColor-default);
+}
+
+.text-slate-200 {
+  color: var(--fgColor-default);
+}
+
+.text-slate-300 {
+  color: var(--fgColor-muted);
+}
+
+.text-slate-400 {
+  color: var(--fgColor-muted);
+}
+
+.text-slate-500 {
+  color: var(--fgColor-subtle);
+}
+
+.text-slate-600 {
+  color: var(--fgColor-disabled);
+}
 
 :root[data-theme="light"] body {
   background: var(--bgColor-default);
