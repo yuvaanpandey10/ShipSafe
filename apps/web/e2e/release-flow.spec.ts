@@ -187,16 +187,42 @@ test("shows the green progress bar during internal route navigation", async ({ p
   await mockApi(page);
   await page.goto("/");
 
+  const progressSignal = page.evaluate(
+    () =>
+      new Promise<{ seen: boolean; backgroundColor: string }>((resolve) => {
+        const finish = () => {
+          const progress = document.querySelector<HTMLElement>(".dashboard-navigation-progress");
+          if (!progress) return false;
+          resolve({
+            seen: true,
+            backgroundColor: window.getComputedStyle(progress).backgroundColor,
+          });
+          observer.disconnect();
+          return true;
+        };
+        const observer = new MutationObserver(() => {
+          finish();
+        });
+        observer.observe(document.documentElement, { childList: true, subtree: true });
+        if (!finish()) {
+          window.setTimeout(() => {
+            observer.disconnect();
+            resolve({ seen: false, backgroundColor: "" });
+          }, 1500);
+        }
+      }),
+  );
+
   await page
     .locator('nav[aria-label="Main navigation"]')
     .getByRole("link", { name: "Contact", exact: true })
     .click();
 
-  const progress = page.locator(".dashboard-navigation-progress");
-  await expect(progress).toBeVisible();
-  await expect(progress).toHaveCSS("background-color", "rgb(31, 136, 61)");
+  const signal = await progressSignal;
+  expect(signal.seen).toBe(true);
+  expect(signal.backgroundColor).toBe("rgb(31, 136, 61)");
   await expect(page.getByRole("heading", { name: "Contact ShipSafe" })).toBeVisible();
-  await expect(progress).toHaveCount(0);
+  await expect(page.locator(".dashboard-navigation-progress")).toHaveCount(0);
 });
 
 test("loads the authenticated dashboard and empty release history", async ({ page }) => {

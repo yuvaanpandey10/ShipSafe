@@ -37,6 +37,7 @@ export interface AppDeps {
   /** Override for authenticated expensive-operation rate limits (primarily for tests). */
   readonly apiRateLimit?: RateLimitOptions;
   readonly drainController?: DrainController;
+  readonly databaseReadinessCheck?: () => Promise<void>;
 }
 
 export function createApp(deps: AppDeps): Express {
@@ -63,6 +64,18 @@ export function createApp(deps: AppDeps): Express {
       return;
     }
     res.json({ status: "ok" });
+  });
+  app.get("/ready", async (_req, res) => {
+    if (!deps.databaseReadinessCheck) {
+      res.status(503).json({ status: "not_ready", reason: "database_check_unconfigured" });
+      return;
+    }
+    try {
+      await deps.databaseReadinessCheck();
+      res.json({ status: "ready" });
+    } catch {
+      res.status(503).json({ status: "not_ready", reason: "database_unavailable" });
+    }
   });
 
   app.use(createDocsRouter());

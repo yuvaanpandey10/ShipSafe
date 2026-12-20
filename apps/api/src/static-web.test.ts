@@ -17,7 +17,7 @@ function serviceStub<T>(): T {
 const servers: RunningServer[] = [];
 const directories: string[] = [];
 
-async function startWithWebBuild(): Promise<string> {
+async function startWithWebBuild(databaseReadinessCheck?: () => Promise<void>): Promise<string> {
   const webDistPath = await mkdtemp(join(tmpdir(), "shipsafe-web-"));
   directories.push(webDistPath);
   await mkdir(join(webDistPath, "assets"));
@@ -31,6 +31,7 @@ async function startWithWebBuild(): Promise<string> {
     webBaseUrl: "http://localhost:5173",
     secureCookies: false,
     webDistPath,
+    databaseReadinessCheck,
   };
   const server = await startServer(createApp(deps));
   servers.push(server);
@@ -43,6 +44,38 @@ afterEach(async () => {
 });
 
 describe("same-origin web build", () => {
+  it("returns ready when the database check succeeds", async () => {
+    const baseUrl = await startWithWebBuild(async () => {});
+    const response = await fetch(`${baseUrl}/ready`);
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ status: "ready" });
+  });
+
+  it("returns not ready when the database check fails", async () => {
+    const baseUrl = await startWithWebBuild(async () => {
+      throw new Error("database unavailable");
+    });
+    const response = await fetch(`${baseUrl}/ready`);
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({
+      status: "not_ready",
+      reason: "database_unavailable",
+    });
+  });
+
+  it("reports readiness only when the database check is configured", async () => {
+    const baseUrl = await startWithWebBuild();
+    const response = await fetch(`${baseUrl}/ready`);
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({
+      status: "not_ready",
+      reason: "database_check_unconfigured",
+    });
+  });
+
   it("serves the built index document at the root", async () => {
     const baseUrl = await startWithWebBuild();
     const response = await fetch(baseUrl, { headers: { accept: "text/html" } });

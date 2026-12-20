@@ -95,6 +95,41 @@ export function buildOpenApiDocument(): OpenApiDocument {
                   },
                 },
               },
+              "/ready": {
+                get: {
+                  tags: ["System"],
+                  summary: "Database readiness check",
+                  responses: {
+                    "200": {
+                      description: "The API process can query PostgreSQL.",
+                      content: {
+                        "application/json": {
+                          schema: {
+                            type: "object",
+                            properties: { status: { const: "ready" } },
+                            required: ["status"],
+                          },
+                        },
+                      },
+                    },
+                    "503": {
+                      description: "The database is unavailable or readiness is unconfigured.",
+                      content: {
+                        "application/json": {
+                          schema: {
+                            type: "object",
+                            properties: {
+                              status: { const: "not_ready" },
+                              reason: { type: "string" },
+                            },
+                            required: ["status", "reason"],
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
             },
           },
         },

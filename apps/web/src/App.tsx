@@ -1,10 +1,26 @@
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { ApiError, api, type User } from "./api/client";
-import DashboardPage from "./pages/DashboardPage";
-import SignInPage from "./pages/SignInPage";
-import ReleaseDetailPage from "./pages/ReleaseDetailPage";
-import PrivacyPolicyPage from "./pages/PrivacyPolicyPage";
+const DashboardPage = lazy(() => import("./pages/DashboardPage"));
+const SignInPage = lazy(() => import("./pages/SignInPage"));
+const ReleaseDetailPage = lazy(() => import("./pages/ReleaseDetailPage"));
+const PrivacyPolicyPage = lazy(() => import("./pages/PrivacyPolicyPage"));
+
+function WorkspaceLoading() {
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-300">
+      <div className="text-center">
+        <span
+          className="loading-spinner mx-auto h-8 w-8 border-2 border-slate-700 border-t-cyan-400 text-cyan-400"
+          aria-hidden="true"
+        />
+        <p className="mt-4 text-sm" role="status" aria-live="polite">
+          Preparing your ShipSafe workspace...
+        </p>
+      </div>
+    </main>
+  );
+}
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -99,19 +115,7 @@ export default function App() {
   }, [path, isKnownPath, releaseId]);
 
   if (loading) {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-300">
-        <div className="text-center">
-          <span
-            className="loading-spinner mx-auto h-8 w-8 border-2 border-slate-700 border-t-cyan-400 text-cyan-400"
-            aria-hidden="true"
-          />
-          <p className="mt-4 text-sm" role="status" aria-live="polite">
-            Preparing your ShipSafe workspace...
-          </p>
-        </div>
-      </main>
-    );
+    return <WorkspaceLoading />;
   }
 
   if (error) {
@@ -154,54 +158,62 @@ export default function App() {
 
   if (path === "/privacy") {
     return (
-      <motion.div
-        key={path}
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-      >
-        <PrivacyPolicyPage />
-      </motion.div>
+      <Suspense fallback={<WorkspaceLoading />}>
+        <motion.div
+          key={path}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <PrivacyPolicyPage />
+        </motion.div>
+      </Suspense>
     );
   }
 
   if (!user) {
     const signInError = new URLSearchParams(window.location.search).get("error");
     return (
-      <motion.div
-        key={path}
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-      >
-        <SignInPage error={signInError} />
-      </motion.div>
+      <Suspense fallback={<WorkspaceLoading />}>
+        <motion.div
+          key={path}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <SignInPage error={signInError} />
+        </motion.div>
+      </Suspense>
     );
   }
 
   if (releaseId) {
     return (
-      <motion.div
-        key={path}
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-      >
-        <ReleaseDetailPage releaseId={decodeURIComponent(releaseId)} />
-      </motion.div>
+      <Suspense fallback={<WorkspaceLoading />}>
+        <motion.div
+          key={path}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <ReleaseDetailPage releaseId={decodeURIComponent(releaseId)} />
+        </motion.div>
+      </Suspense>
     );
   }
 
   if (dashboardPaths.has(path)) {
     return (
-      <motion.div
-        key={path}
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-      >
-        <DashboardPage user={user} onLogout={handleLogout} />
-      </motion.div>
+      <Suspense fallback={<WorkspaceLoading />}>
+        <motion.div
+          key={path}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <DashboardPage user={user} onLogout={handleLogout} />
+        </motion.div>
+      </Suspense>
     );
   }
 

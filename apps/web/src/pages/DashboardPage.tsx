@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { MouseEvent as ReactMouseEvent } from "react";
 import {
   ApiError,
   api,
@@ -141,7 +142,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
 
   useEffect(() => {
     if (!navigationProgress) return;
-    const timeout = window.setTimeout(() => setNavigationProgress(false), 240);
+    const timeout = window.setTimeout(() => setNavigationProgress(false), 600);
     return () => window.clearTimeout(timeout);
   }, [currentPage, navigationProgress]);
 
@@ -172,6 +173,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   }, [currentPage]);
   function navigateTo(nextPage: DashboardView, replace = false) {
     if (nextPage === currentPage) return;
+    setNavigationProgress(true);
     if (replace) {
       window.history.replaceState(null, "", dashboardRoutes[nextPage]);
     } else {
@@ -179,6 +181,16 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
     }
     window.dispatchEvent(new Event("shipsafe:navigation-start"));
     setCurrentPage(nextPage);
+  }
+  function handleDashboardNavigation(
+    event: ReactMouseEvent<HTMLAnchorElement>,
+    nextPage: DashboardView,
+  ) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+      return;
+    }
+    event.preventDefault();
+    navigateTo(nextPage);
   }
 
   useEffect(() => {
@@ -645,6 +657,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
               <a
                 key={page}
                 href={dashboardRoutes[page]}
+                onClick={(event) => handleDashboardNavigation(event, page)}
                 aria-current={currentPage === page ? "page" : undefined}
                 className={
                   "rounded-lg px-3 py-2 text-sm font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400 " +
@@ -674,6 +687,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                     key={page}
                     href={dashboardRoutes[page]}
                     onClick={(event) => {
+                      handleDashboardNavigation(event, page);
                       event.currentTarget.closest("details")?.removeAttribute("open");
                     }}
                     aria-current={currentPage === page ? "page" : undefined}
@@ -717,6 +731,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                     key={page}
                     href={dashboardRoutes[page]}
                     onClick={(event) => {
+                      handleDashboardNavigation(event, page);
                       event.currentTarget.closest("details")?.removeAttribute("open");
                     }}
                     aria-current={currentPage === page ? "page" : undefined}
@@ -748,6 +763,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                         key={page}
                         href={dashboardRoutes[page]}
                         onClick={(event) => {
+                          handleDashboardNavigation(event, page);
                           event.currentTarget
                             .closest("[data-mobile-menu]")
                             ?.removeAttribute("open");

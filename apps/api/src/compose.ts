@@ -113,6 +113,9 @@ export function composeRuntime(config: Config): ApiRuntime {
         ? fileURLToPath(new URL("../../web/dist/", import.meta.url))
         : undefined,
     drainController,
+    databaseReadinessCheck: async () => {
+      await prisma.$queryRaw`SELECT 1`;
+    },
   });
 
   sessionPurgeScheduler.start();
