@@ -643,7 +643,11 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
       )}
       <header className="border-b border-slate-800 bg-slate-900/70">
         <div className="mx-auto flex min-w-0 max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:gap-4 sm:px-6 sm:py-4">
-          <a href="/" aria-label="ShipSafe home" className="shrink-0 text-base font-semibold tracking-tight text-slate-100 sm:hidden">
+          <a
+            href="/"
+            aria-label="ShipSafe home"
+            className="shrink-0 text-base font-semibold tracking-tight text-slate-100 sm:hidden"
+          >
             ShipSafe
           </a>
           <nav
@@ -803,7 +807,9 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                   className="absolute h-10 w-10 rounded-full border border-slate-700 bg-slate-800 object-cover"
                 />
               </summary>
-              <div className="fixed right-4 top-16 z-50 max-h-[calc(100dvh-5rem)] w-[min(16rem,calc(100vw-2rem))] overflow-y-auto rounded-xl border border-slate-700 bg-slate-900 p-2 shadow-xl sm:absolute sm:right-0 sm:top-auto sm:mt-3 sm:max-h-[calc(100vh-6rem)] sm:w-64">
+              <div
+                className="fixed right-4 top-16 z-50 max-h-[calc(100dvh-5rem)] w-[min(16rem,calc(100vw-2rem))] overflow-y-auto rounded-xl border border-slate-700 bg-slate-900 p-2 shadow-xl sm:absolute sm:right-0 sm:top-auto sm:mt-3 sm:max-h-[calc(100vh-6rem)] sm:w-64"
+              >
                 <div className="border-b border-slate-800 px-3 py-3">
                   <p className="truncate text-sm font-semibold text-slate-100">{user.username}</p>
                   <p className="mt-1 text-xs text-slate-400">ShipSafe account</p>
