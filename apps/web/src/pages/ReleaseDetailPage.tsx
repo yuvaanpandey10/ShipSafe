@@ -5,7 +5,9 @@ import ThemeToggle from "../components/ThemeToggle";
 function formatDate(value: string | null): string {
   if (value === null) return "Not recorded";
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "Unknown date" : date.toLocaleString("en-US", { timeZone: "UTC" });
+  return Number.isNaN(date.getTime())
+    ? "Unknown date"
+    : date.toLocaleString("en-US", { timeZone: "UTC" });
 }
 
 function statusLabel(status: ReleaseHistoryItem["status"]): string {
