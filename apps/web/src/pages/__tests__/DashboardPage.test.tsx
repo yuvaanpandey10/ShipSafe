@@ -322,4 +322,3 @@ describe("DashboardPage GitHub repository connection", () => {
     );
   });
 });
-
