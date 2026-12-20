@@ -354,6 +354,209 @@ body {
   box-shadow: 0 0 12px rgb(31 136 61 / 25%);
 }
 
-:root[data-theme="light"] .text-white {
-  color: #1f2328;
+/*
+ * Primer typography foundation.
+ * Source: GitHub Primer typography scale and system font stack.
+ * These tokens are theme-independent; dark/light modes only change color tokens.
+ */
+:root {
+  --fontStack-sansSerif:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif,
+    "Apple Color Emoji", "Segoe UI Emoji";
+  --fontStack-monospace:
+    ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+  --base-text-weight-light: 300;
+  --base-text-weight-normal: 400;
+  --base-text-weight-medium: 500;
+  --base-text-weight-semibold: 600;
+
+  --base-text-size-xs: 0.75rem;
+  --base-text-size-sm: 0.875rem;
+  --base-text-size-md: 1rem;
+  --base-text-size-lg: 1.25rem;
+  --base-text-size-xl: 2rem;
+  --base-text-size-2xl: 2.5rem;
+
+  --base-text-lineHeight-tight: 1.25;
+  --base-text-lineHeight-snug: 1.375;
+  --base-text-lineHeight-normal: 1.5;
+  --base-text-lineHeight-relaxed: 1.625;
+  --base-text-lineHeight-loose: 1.75;
+
+  --primer-heading-00: 2.5rem;
+  --primer-heading-0: 2rem;
+  --primer-heading-1: 2rem;
+  --primer-heading-2: 1.5rem;
+  --primer-heading-3: 1.25rem;
+  --primer-heading-4: 1rem;
+  --primer-heading-5: 0.875rem;
+  --primer-heading-6: 0.75rem;
+
+  font-family: var(--fontStack-sansSerif);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html,
+body,
+button,
+input,
+select,
+textarea {
+  font-family: var(--fontStack-sansSerif);
+}
+
+body {
+  font-size: 0.875rem;
+  font-weight: var(--base-text-weight-normal);
+  line-height: var(--base-text-lineHeight-normal);
+}
+
+code,
+pre,
+kbd,
+samp,
+.font-mono {
+  font-family: var(--fontStack-monospace);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  color: inherit;
+  font-weight: var(--base-text-weight-semibold);
+  line-height: var(--base-text-lineHeight-tight);
+}
+
+h1 {
+  font-size: 1.625rem;
+}
+
+h2 {
+  font-size: 1.375rem;
+}
+
+h3 {
+  font-size: 1.125rem;
+}
+
+h4 {
+  font-size: 1rem;
+}
+
+h5 {
+  font-size: 0.875rem;
+}
+
+h6 {
+  font-size: 0.75rem;
+}
+
+@media (min-width: 768px) {
+  h1 {
+    font-size: 2rem;
+  }
+
+  h2 {
+    font-size: 1.5rem;
+  }
+
+  h3 {
+    font-size: 1.25rem;
+  }
+}
+
+/* Primer's compact type scale for consistent UI labels and supporting copy. */
+.primer-text-xs {
+  font-size: var(--base-text-size-xs);
+  line-height: var(--base-text-lineHeight-normal);
+}
+
+.primer-text-sm {
+  font-size: var(--base-text-size-sm);
+  line-height: var(--base-text-lineHeight-normal);
+}
+
+.primer-text-md {
+  font-size: var(--base-text-size-md);
+  line-height: var(--base-text-lineHeight-normal);
+}
+
+.primer-text-lg {
+  font-size: var(--base-text-size-lg);
+  line-height: var(--base-text-lineHeight-snug);
+}
+
+.primer-text-title {
+  font-size: var(--primer-heading-2);
+  font-weight: var(--base-text-weight-semibold);
+  line-height: var(--base-text-lineHeight-tight);
+}
+
+.primer-text-display {
+  font-size: var(--primer-heading-1);
+  font-weight: var(--base-text-weight-semibold);
+  line-height: var(--base-text-lineHeight-tight);
+}
+
+@media (min-width: 768px) {
+  .primer-text-title {
+    font-size: 2rem;
+  }
+
+  .primer-text-display {
+    font-size: 2.5rem;
+  }
+}
+
+/* Primer functional foreground tokens: semantic contrast stays correct in both modes. */
+:root {
+  --fgColor-default: #e6edf3;
+  --fgColor-muted: #8b949e;
+  --fgColor-subtle: #6e7681;
+  --fgColor-disabled: #484f58;
+  --fgColor-link: #58a6ff;
+  --bgColor-default: #0d1117;
+  --bgColor-muted: #161b22;
+  --borderColor-default: #30363d;
+}
+
+:root[data-theme="light"] {
+  --fgColor-default: #1f2328;
+  --fgColor-muted: #59636e;
+  --fgColor-subtle: #59636e;
+  --fgColor-disabled: #818b98;
+  --fgColor-link: #0969da;
+  --bgColor-default: #ffffff;
+  --bgColor-muted: #f6f8fa;
+  --borderColor-default: #d1d9e0;
+
+  /* Primer's neutral text scale: muted text remains legible, not washed out. */
+  --color-slate-600: #818b98;
+  --color-slate-500: #59636e;
+  --color-slate-400: #59636e;
+  --color-slate-300: #424a53;
+  --color-slate-200: #32383f;
+  --color-slate-100: #1f2328;
+  --color-cyan-300: #0969da;
+  --color-cyan-400: #0969da;
+  --color-cyan-500: #0969da;
+}
+
+/* Keep text color semantic; never globally recolor white text on emphasized controls. */
+.text-slate-100 {
+  color: var(--fgColor-default);
+}
+.text-slate-400,
+.text-slate-500 {
+  color: var(--fgColor-muted);
+}
+.text-slate-600 {
+  color: var(--fgColor-disabled);
 }
