@@ -68,7 +68,9 @@ export default function ReleaseDetailPage({
       </header>
 
       <div className="mx-auto max-w-4xl px-6 py-12">
-        <p className="text-sm font-medium uppercase tracking-wider text-cyan-400">YOUR WORKSPACE</p>
+        <p className="text-sm font-medium uppercase tracking-wider text-cyan-400">
+          YOUR WORKSPACE
+        </p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight">Release details</h1>
 
         {loading ? (
