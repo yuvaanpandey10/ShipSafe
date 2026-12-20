@@ -52,7 +52,6 @@
   }
 }
 
-
 .request-progress {
   position: fixed;
   inset: 0 auto auto 0;
@@ -70,18 +69,41 @@
   width: 100%;
   opacity: 0;
   animation: none;
-  transition: width 180ms ease-out, opacity 180ms ease-out 100ms;
+  transition:
+    width 180ms ease-out,
+    opacity 180ms ease-out 100ms;
 }
 
 @keyframes shipsafe-request-progress {
-  0% { width: 0; opacity: 0; }
-  8% { width: 22%; opacity: 1; }
-  45% { width: 58%; }
-  78% { width: 78%; }
-  100% { width: 82%; }
+  0% {
+    width: 0;
+    opacity: 0;
+  }
+
+  8% {
+    width: 22%;
+    opacity: 1;
+  }
+
+  45% {
+    width: 58%;
+  }
+
+  78% {
+    width: 78%;
+  }
+
+  100% {
+    width: 82%;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .request-progress { animation-duration: 1ms; }
-  .request-progress-complete { transition-duration: 1ms; }
+  .request-progress {
+    animation-duration: 1ms;
+  }
+
+  .request-progress-complete {
+    transition-duration: 1ms;
+  }
 }
