@@ -101,3 +101,16 @@
     scroll-behavior: auto !important;
   }
 }
+
+
+/* Prevent accidental horizontal page scrolling on narrow screens. */
+html,
+body,
+#root {
+  min-width: 0;
+  max-width: 100%;
+}
+
+html {
+  overflow-x: clip;
+}
