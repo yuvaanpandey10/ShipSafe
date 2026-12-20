@@ -74,6 +74,10 @@ jobs:
       - run: pnpm build
       - name: Validate Prisma schema
         run: pnpm -C apps/api db:validate
+      - name: Apply migrations to the CI database
+        run: pnpm -C apps/api db:migrate:deploy
+      - name: Verify migration status
+        run: pnpm -C apps/api db:status
       - name: Run tests
         run: pnpm test
       - name: Enforce core-domain coverage

@@ -16,6 +16,7 @@ Reverse proxy / ingress
   |-- /api/*                 -> ShipSafe API
   |-- /auth/*                -> ShipSafe API
   |-- /health                -> ShipSafe API
+  |-- /ready                 -> ShipSafe API
   |-- /docs, /openapi.json   -> ShipSafe API
   |
   v
@@ -28,7 +29,7 @@ Use one API instance. The authentication rate limiter and GitHub repository read
 
 Use one public HTTPS origin for the web application and API routes. The application does not configure cross-origin resource sharing (CORS). Do not put the web app and API on unrelated origins and then work around browser restrictions with permissive CORS headers.
 
-The API currently exposes a process-level `/health` endpoint. It does not prove that PostgreSQL or GitHub is reachable. There is no separate database-readiness endpoint.
+The API exposes a process-level `/health` endpoint and a database readiness endpoint at `/ready`. `/health` confirms that the process can answer requests; `/ready` executes `SELECT 1` through Prisma and returns `503` if PostgreSQL is unavailable. Neither endpoint proves GitHub OAuth or publishing availability.
 
 ## 2. Prerequisites
 
@@ -158,6 +159,7 @@ Configure the reverse proxy to serve the static web application for `/` and asse
 - `/api/`
 - `/auth/`
 - `/health`
+- `/ready`
 - `/docs`
 - `/openapi.json`
 
@@ -201,7 +203,7 @@ Do not run reset, seed, or development migration commands against the demo datab
 
 This is a public demonstration deployment, not a production reliability claim. Free compute may sleep when idle and cold-start on the next request. The service has one API process, process-local rate limiting/cache/session cleanup, and no horizontal scaling. The filesystem must be treated as ephemeral; do not store user data or release records there.
 
-A successful Render health check proves only that the process responds to `/health`. It does not prove database connectivity, GitHub OAuth, publishing, backups, monitoring, alert delivery, restore capability, or rollback readiness.
+A successful Render `/ready` check proves that the process can respond and query PostgreSQL. It does not prove GitHub OAuth, publishing, backups, monitoring, alert delivery, restore capability, or rollback readiness.
 
 **Current demo backup/restore evidence (2026-12-19):** In the `shipsafe-demo` Neon project, the operator created a manual snapshot of the `production` branch (`production at 2026-12-19 06:40:38 UTC (manual)`, no expiry) and completed Neon's multi-step restore into a separate `branch_from_snapshot_...` branch. Neon explicitly confirmed that the existing `production` branch would remain unchanged. Read-only checks on the restored branch verified the expected five tables (`Release`, `Repository`, `Session`, `User`, `_prisma_migrations`), enum `ReleaseStatus`, four relations, and three Prisma migration records; an aggregate migration check returned 3 total, 3 successful, and 0 unfinished. This verifies a manual snapshot restore and schema/migration-history recovery into a separate branch. It does not verify application connectivity against the restored branch, every data record, automated/scheduled backups, or production-grade recovery objectives. The free-tier snapshot allowance and lack of a schedule remain limitations; reassess backup coverage if usage or data criticality grows and budget permits it.
 
@@ -222,6 +224,7 @@ Verify all of the following:
 - The web application loads over HTTPS.
 - Static assets load without mixed-content warnings.
 - `GET /health` returns `200` and `{"status":"ok"}`.
+- `GET /ready` returns `200` and `{"status":"ready"}`.
 - `GET /docs` and `GET /openapi.json` are reachable if API documentation is intended to be public.
 - The configured GitHub OAuth App callback matches the actual callback URL.
 - Sign-in completes and the browser receives an HTTP-only, Secure, SameSite=Lax session cookie.

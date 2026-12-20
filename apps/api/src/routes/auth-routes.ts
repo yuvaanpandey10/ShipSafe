@@ -53,7 +53,7 @@ export function createAuthRouter(deps: AuthRouterDeps): Router {
       ...stateCookieOptions(deps.secureCookies),
       maxAge: STATE_COOKIE_MAX_AGE_MS,
     });
-    res.redirect(authorizeUrl);
+    res.redirect(authorizeUrl.toString());
   });
 
   router.get("/github/callback", async (req, res) => {

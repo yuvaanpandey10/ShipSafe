@@ -10,9 +10,10 @@ The authentication limiter is per IP, and selected expensive authenticated API o
 
 Do not scale the API horizontally without first replacing or coordinating the process-local authentication and authenticated API rate limiters and GitHub read cache. Session records are in PostgreSQL, but that does not make every other process-local facility distributed.
 
+The application includes a process health check (`GET /health`) and a database readiness check (`GET /ready`). The readiness check executes `SELECT 1` through Prisma and returns `503` if PostgreSQL is unavailable.
+
 The application does not currently include:
 
-- A database readiness endpoint.
 - Built-in metrics, tracing, or an alert manager.
 - A durable background job queue.
 - A distributed rate-limit store.
@@ -66,6 +67,22 @@ Expected response:
 ```
 
 This confirms that the API process answered the request. It does not check database connectivity, GitHub availability, migrations, or the ability to publish.
+
+### Database readiness
+
+Request:
+
+```powershell
+Invoke-WebRequest -Uri "https://YOUR_PUBLIC_HOST/ready"
+```
+
+Expected response:
+
+```json
+{ "status": "ready" }
+```
+
+A `503` response with `not_ready` means PostgreSQL was unavailable or the readiness check was not configured. The readiness probe does not check GitHub OAuth or publishing availability.
 
 ### First-response checklist
 
@@ -126,6 +143,13 @@ In addition, operators may create a logical PostgreSQL backup using PostgreSQL c
 
 ```powershell
 pg_dump --format=custom --no-owner --no-acl --file="shipsafe-backup.dump" "$env:DATABASE_URL"
+```
+
+The repository also provides [scripts/backup-postgres.ps1](../scripts/backup-postgres.ps1), which checks the exit code and confirms that the output file is non-empty:
+
+```powershell
+$env:DATABASE_URL = "postgresql://..."
+pnpm exec pwsh -NoProfile -File scripts/backup-postgres.ps1 -OutputFile shipsafe-backup.dump
 ```
 
 Check the exit code and confirm that the backup file exists and is non-empty. Store backups encrypted, restrict access, and keep them separate from application secrets.
