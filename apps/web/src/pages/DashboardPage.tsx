@@ -130,6 +130,32 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   const [currentPage, setCurrentPage] = useState<DashboardView>(() =>
     readDashboardView(window.location.pathname),
   );
+
+  useEffect(() => {
+    const titles: Record<DashboardView, string> = {
+      home: "Dashboard",
+      contact: "Contact",
+      repositories: "Repositories",
+      release: "Release workspace",
+      history: "Published history",
+      "manage-history": "Manage history",
+      drafts: "Release drafts",
+      archived: "Archived releases",
+    };
+    const descriptions: Record<DashboardView, string> = {
+      home: "Manage GitHub repositories and prepare safer software releases with ShipSafe.",
+      contact: "Get help, report an issue, or suggest an improvement for ShipSafe.",
+      repositories: "Search and select GitHub repositories for safe release preparation.",
+      release: "Analyze commits, review release readiness, and publish with human confirmation.",
+      history: "Browse published GitHub releases tracked by ShipSafe.",
+      "manage-history": "Manage saved ShipSafe release records.",
+      drafts: "Resume saved release drafts in ShipSafe.",
+      archived: "Browse and restore archived ShipSafe release records.",
+    };
+    document.title = `${titles[currentPage]} | ShipSafe`;
+    const description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
+    if (description) description.content = descriptions[currentPage];
+  }, [currentPage]);
   function navigateTo(nextPage: DashboardView, replace = false) {
     if (nextPage === currentPage) return;
     if (replace) {
@@ -1318,16 +1344,33 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                 </p>
               </div>
 
-              <label className="w-full sm:max-w-xs">
-                <span className="sr-only">Search repositories</span>
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Search repositories..."
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm text-slate-100 outline-none placeholder:text-slate-600 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
-                />
-              </label>
+              <form
+                role="search"
+                className="flex w-full gap-2 sm:max-w-md"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  setQuery((current) => current.trim());
+                  setRepositoryRetryKey((value) => value + 1);
+                }}
+              >
+                <label className="min-w-0 flex-1">
+                  <span className="sr-only">Search repositories</span>
+                  <input
+                    type="search"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder="Search repositories..."
+                    autoComplete="off"
+                    className="w-full min-w-0 rounded-lg border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm text-slate-100 outline-none placeholder:text-slate-600 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
+                  />
+                </label>
+                <button
+                  type="submit"
+                  className="shrink-0 rounded-lg bg-cyan-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-cyan-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400"
+                >
+                  Search
+                </button>
+              </form>
             </div>
 
             {error && (
@@ -1447,7 +1490,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-6 py-6 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between">
           <span>© {new Date().getFullYear()} ShipSafe</span>
           <span>Safer releases, with you in control.</span>
-          {currentPage === "contact" && (
+          <nav aria-label="Footer links" className="flex flex-wrap gap-x-4 gap-y-2">
             <a
               href="https://github.com/yuvaanpandey10/ShipSafe"
               target="_blank"
@@ -1456,7 +1499,15 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
             >
               GitHub project
             </a>
-          )}
+            <a
+              href="https://github.com/yuvaanpandey10/ShipSafe/blob/main/docs/user-guide.md"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-cyan-300"
+            >
+              User guide
+            </a>
+          </nav>
         </div>
       </footer>
     </main>

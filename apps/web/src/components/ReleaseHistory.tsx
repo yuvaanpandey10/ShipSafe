@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type ReleaseHistoryItem } from "../api/client";
 
 function formatDate(value: string | null): string {
@@ -77,7 +77,7 @@ export default function ReleaseHistory({
     };
   }, [repositoryId, refreshKey, reloadKey, showArchived]);
 
-  async function loadMore() {
+  const loadMore = useCallback(async () => {
     if (!cursor || loadingMore) return;
     setLoadingMore(true);
     setError(null);
@@ -97,7 +97,7 @@ export default function ReleaseHistory({
     } finally {
       setLoadingMore(false);
     }
-  }
+  }, [cursor, loadingMore, repositoryId, showArchived]);
 
   async function deleteDraft(item: ReleaseHistoryItem) {
     if (item.status !== "REVIEW" || deletingId !== null) return;
@@ -215,6 +215,24 @@ export default function ReleaseHistory({
       setDeletingHistory(false);
     }
   }
+
+  const loadMoreSentinel = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const sentinel = loadMoreSentinel.current;
+    if (!sentinel || !hasMore || loading || loadingMore) return;
+    if (typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          void loadMore();
+        }
+      },
+      { rootMargin: "240px" },
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [hasMore, loading, loadingMore, loadMore]);
 
   const displayedItems = items.filter((item) => {
     if (view === "drafts") return item.status === "REVIEW";
@@ -461,14 +479,17 @@ export default function ReleaseHistory({
               ))}
             </ul>
             {hasMore && (
-              <button
-                type="button"
-                onClick={() => void loadMore()}
-                disabled={loadingMore}
-                className="mt-3 w-full rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-300 hover:border-slate-500 disabled:opacity-50"
-              >
-                {loadingMore ? "Loading..." : "Load more releases"}
-              </button>
+              <>
+                <div ref={loadMoreSentinel} aria-hidden="true" className="h-1" />
+                <button
+                  type="button"
+                  onClick={() => void loadMore()}
+                  disabled={loadingMore}
+                  className="mt-3 w-full rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-300 hover:border-slate-500 disabled:opacity-50"
+                >
+                  {loadingMore ? "Loading..." : "Load more releases"}
+                </button>
+              </>
             )}
           </div>
         </div>

@@ -127,6 +127,25 @@ export function createApp(deps: AppDeps): Express {
     );
   }
 
+  if (deps.webDistPath) {
+    // Unknown browser routes should reach the React 404 page, not Express's
+    // JSON API not-found response. Keep API/auth/health/docs and asset misses
+    // on the normal server-side 404 path.
+    app.get(/.*/, (req, res, next) => {
+      if (
+        /^\/(?:api|auth|health|docs)(?:\/|$)/.test(req.path) ||
+        /\.[^/]+$/.test(req.path) ||
+        !req.accepts("html")
+      ) {
+        next();
+        return;
+      }
+      res.sendFile("index.html", { root: deps.webDistPath }, (error) => {
+        if (error) next(error);
+      });
+    });
+  }
+
   app.use(notFoundHandler);
   app.use(errorHandler);
 
