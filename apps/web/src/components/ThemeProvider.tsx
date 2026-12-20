@@ -16,16 +16,21 @@ export function useTheme() {
 }
 
 export default function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>(() => {
+  // Keep the first render deterministic so server HTML and hydration match.
+  const [theme, setTheme] = useState<Theme>("dark");
+
+  useEffect(() => {
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY);
-      if (saved === "light" || saved === "dark") return saved;
+      if (saved === "light" || saved === "dark") {
+        setTheme(saved);
+        return;
+      }
     } catch {
-      // Use the system preference when storage is unavailable.
+      // Fall back to the system preference when storage is unavailable.
     }
-
-    return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
-  });
+    setTheme(window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+  }, []);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
