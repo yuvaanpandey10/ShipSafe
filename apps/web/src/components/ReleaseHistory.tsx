@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, type ReleaseHistoryItem } from "../api/client";
 
 function formatDate(value: string | null): string {
@@ -216,6 +216,23 @@ export default function ReleaseHistory({
     }
   }
 
+  const loadMoreSentinel = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const sentinel = loadMoreSentinel.current;
+    if (!sentinel || !hasMore || loading || loadingMore) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          void loadMore();
+        }
+      },
+      { rootMargin: "240px" },
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [hasMore, loading, loadingMore, cursor]);
+
   const displayedItems = items.filter((item) => {
     if (view === "drafts") return item.status === "REVIEW";
     if (view === "archived") return item.archivedAt !== null;
@@ -305,7 +322,8 @@ export default function ReleaseHistory({
                 className="rounded-lg border border-red-500/40 px-3 py-2 text-sm text-red-200 hover:border-red-400 disabled:opacity-50"
               >
                 {deletingAll ? "Deleting drafts..." : "Delete all drafts"}
-              </button>
+                </button>
+              </>
             )}
           </div>
         </div>
@@ -461,7 +479,9 @@ export default function ReleaseHistory({
               ))}
             </ul>
             {hasMore && (
-              <button
+              <>
+                <div ref={loadMoreSentinel} aria-hidden="true" className="h-1" />
+                <button
                 type="button"
                 onClick={() => void loadMore()}
                 disabled={loadingMore}
