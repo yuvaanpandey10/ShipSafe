@@ -1504,18 +1504,38 @@ export default function DashboardPage({
                       </p>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => void handleSelect(repository)}
-                      disabled={repository.selected || selectingId !== null || releasePublishing}
-                      className="shrink-0 rounded-lg border border-cyan-400/30 px-4 py-2 text-sm font-medium text-cyan-300 transition hover:bg-cyan-400/10 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      {selectingId === repository.githubRepoId
-                        ? "Selecting..."
-                        : repository.selected
-                          ? "Currently selected"
-                          : "Select repository"}
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {repository.selected && (
+                        <button
+                          type="button"
+                          disabled
+                          className="rounded-lg border border-cyan-400/20 bg-cyan-400/10 px-4 py-2 text-sm font-medium text-cyan-300"
+                        >
+                          Currently selected
+                        </button>
+                      )}
+                      {repository.selected ? (
+                        <button
+                          type="button"
+                          onClick={handleUnselectRepository}
+                          disabled={analysisLoading || releasePublishing}
+                          className="rounded-lg border border-red-400/30 px-4 py-2 text-sm font-medium text-red-300 transition hover:bg-red-400/10 disabled:opacity-50"
+                        >
+                          Unselect repository
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => void handleSelect(repository)}
+                          disabled={selectingId !== null || releasePublishing}
+                          className="rounded-lg border border-cyan-400/30 px-4 py-2 text-sm font-medium text-cyan-300 transition hover:bg-cyan-400/10 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          {selectingId === repository.githubRepoId
+                            ? "Selecting..."
+                            : "Select repository"}
+                        </button>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>
