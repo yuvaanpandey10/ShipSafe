@@ -132,7 +132,7 @@ describe("DashboardPage GitHub repository connection", () => {
 
     render(<DashboardPage user={user} onLogout={vi.fn()} />);
     fireEvent.click(await screen.findByRole("button", { name: "Select repository" }));
-    fireEvent.click(screen.getAllByRole("link", { name: "Repositories" })[0]);
+    fireEvent.click(screen.getAllByRole("link", { name: "Repositories" })[0]!);
     fireEvent.click(await screen.findByRole("button", { name: "Unselect repository" }));
 
     expect(screen.queryByText("Selected repository")).not.toBeInTheDocument();
@@ -322,3 +322,4 @@ describe("DashboardPage GitHub repository connection", () => {
     );
   });
 });
+
