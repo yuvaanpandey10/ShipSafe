@@ -50,8 +50,6 @@
 /* Shared motion and loading primitives. */
 .loading-spinner {
   display: inline-block;
-  width: 1rem;
-  height: 1rem;
   flex: 0 0 auto;
   border: 2px solid rgb(148 163 184 / 35%);
   border-top-color: currentColor;
