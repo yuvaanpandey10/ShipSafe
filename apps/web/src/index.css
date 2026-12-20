@@ -255,3 +255,41 @@ html {
     animation: none;
   }
 }
+
+
+/* GitHub Primer-inspired design tokens and system typography. */
+:root {
+  color-scheme: dark;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  --color-slate-950: #0d1117; --color-slate-900: #161b22; --color-slate-800: #21262d;
+  --color-slate-700: #30363d; --color-slate-600: #484f58; --color-slate-500: #6e7681;
+  --color-slate-400: #8b949e; --color-slate-300: #c9d1d9; --color-slate-200: #e6edf3; --color-slate-100: #f0f6fc;
+  --color-cyan-50: #ddf4ff; --color-cyan-100: #b6e3ff; --color-cyan-200: #80ccff;
+  --color-cyan-300: #58a6ff; --color-cyan-400: #388bfd; --color-cyan-500: #2f81f7;
+  --color-cyan-600: #1f6feb; --color-cyan-700: #1158c7; --color-cyan-800: #0d419d; --color-cyan-900: #0c2d6b; --color-cyan-950: #051d4d;
+  --color-green-400: #3fb950; --color-green-500: #238636; --color-green-600: #2ea043;
+  --color-emerald-300: #3fb950; --color-emerald-400: #3fb950; --color-emerald-500: #238636;
+  --color-rose-300: #ff7b72; --color-rose-500: #da3633; --color-red-200: #ffa198; --color-red-500: #da3633;
+  --color-amber-100: #e3b341; --color-amber-500: #9e6a03;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --color-slate-950: #ffffff; --color-slate-900: #f6f8fa; --color-slate-800: #eaeef2;
+  --color-slate-700: #d1d9e0; --color-slate-600: #afb8c1; --color-slate-500: #8c959f;
+  --color-slate-400: #656d76; --color-slate-300: #424a53; --color-slate-200: #32383f; --color-slate-100: #1f2328;
+  --color-cyan-50: #ddf4ff; --color-cyan-100: #b6e3ff; --color-cyan-200: #80ccff;
+  --color-cyan-300: #0969da; --color-cyan-400: #0969da; --color-cyan-500: #0969da;
+  --color-cyan-600: #0550ae; --color-cyan-700: #033d8b; --color-cyan-800: #0a3069; --color-cyan-900: #0c2d6b; --color-cyan-950: #051d4d;
+  --color-green-400: #1a7f37; --color-green-500: #1f883d; --color-green-600: #116329;
+  --color-emerald-300: #1a7f37; --color-emerald-400: #1a7f37; --color-emerald-500: #1f883d;
+  --color-rose-300: #cf222e; --color-rose-500: #cf222e; --color-red-200: #a40e26; --color-red-500: #cf222e;
+  --color-amber-100: #7d4e00; --color-amber-500: #9a6700;
+}
+html, body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; }
+:root[data-theme="light"] body { background: #ffffff; color: #1f2328; }
+:root[data-theme="light"] .dashboard-navigation-progress,
+:root[data-theme="light"] .request-progress { background: #1f883d; box-shadow: 0 0 12px rgb(31 136 61 / 25%); }
