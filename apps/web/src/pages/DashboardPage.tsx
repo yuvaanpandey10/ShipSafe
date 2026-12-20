@@ -1506,6 +1506,9 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
           <span>© {new Date().getFullYear()} ShipSafe</span>
           <span>Safer releases, with you in control.</span>
           <nav aria-label="Footer links" className="flex flex-wrap gap-x-4 gap-y-2">
+            <a href="/privacy" className="hover:text-cyan-300">
+              Privacy policy
+            </a>
             <a
               href="https://github.com/yuvaanpandey10/ShipSafe"
               target="_blank"
