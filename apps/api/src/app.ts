@@ -189,7 +189,14 @@ export function createApp(deps: AppDeps): Express {
         }
         const rawError = typeof req.query.error === "string" ? req.query.error : null;
         const signInError = rawError && /^[a-z_]{1,64}$/.test(rawError) ? rawError : null;
-        const rendered = (await getRenderer()).render(req.originalUrl, user, signInError, repositories, release, releaseError);
+        const rendered = (await getRenderer()).render(
+          req.originalUrl,
+          user,
+          signInError,
+          repositories,
+          release,
+          releaseError,
+        );
         const template = await readFile(join(deps.webDistPath!, "index.html"), "utf8");
         const serialized = JSON.stringify(rendered.initialData)
           .replace(/</g, "\\u003c")
