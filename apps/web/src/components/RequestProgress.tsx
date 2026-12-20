@@ -54,7 +54,7 @@ export default function RequestProgress() {
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={state === "complete" ? 100 : undefined}
-      className={`request-progress${state === "complete" ? " request-progress-complete" : ""}`}
+      className={`navigation-progress request-progress${state === "complete" ? " request-progress-complete" : ""}`}
     />
   );
 }
