@@ -681,7 +681,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                       "block w-full rounded-lg px-3 py-2 text-left text-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400 " +
                       (currentPage === page
                         ? "bg-cyan-400/10 text-cyan-300"
-                        : "text-slate-300 hover:bg-slate-800 hover:text-white")
+                        : "text-slate-300 hover:bg-slate-800 hover:text-slate-100")
                     }
                   >
                     {label}
@@ -724,7 +724,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                       "block rounded-lg px-3 py-2.5 text-sm font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400 " +
                       (currentPage === page
                         ? "bg-cyan-400/10 text-cyan-300"
-                        : "text-slate-300 hover:bg-slate-800 hover:text-white")
+                        : "text-slate-300 hover:bg-slate-800 hover:text-slate-100")
                     }
                   >
                     {label}
@@ -757,7 +757,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                           "block rounded-lg px-3 py-2.5 text-sm font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400 " +
                           (currentPage === page
                             ? "bg-cyan-400/10 text-cyan-300"
-                            : "text-slate-300 hover:bg-slate-800 hover:text-white")
+                            : "text-slate-300 hover:bg-slate-800 hover:text-slate-100")
                         }
                       >
                         {label}
@@ -793,13 +793,13 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                   href={`https://github.com/${encodeURIComponent(user.username)}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="mt-2 block rounded-lg px-3 py-2 text-sm text-slate-300 transition hover:bg-slate-800 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400"
+                  className="mt-2 block rounded-lg px-3 py-2 text-sm text-slate-300 transition hover:bg-slate-800 hover:text-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400"
                 >
                   View GitHub profile
                 </a>
                 <a
                   href={dashboardRoutes.repositories}
-                  className="block rounded-lg px-3 py-2 text-sm text-slate-300 transition hover:bg-slate-800 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400"
+                  className="block rounded-lg px-3 py-2 text-sm text-slate-300 transition hover:bg-slate-800 hover:text-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400"
                 >
                   My repositories
                 </a>
