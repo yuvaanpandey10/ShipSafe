@@ -1,20 +1,24 @@
 import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
-import App from "./App";
+import { hydrateRoot } from "react-dom/client";
+import App, { type AppInitialData } from "./App";
 import ExperienceProviders from "./components/ExperienceProviders";
 import RequestProgress from "./components/RequestProgress";
 import "./index.css";
 
 const container = document.getElementById("root");
-if (!container) {
-  throw new Error("Root element not found");
-}
+if (!container) throw new Error("Root element not found");
 
-createRoot(container).render(
+const dataElement = document.getElementById("__SHIPSAFE_DATA__");
+if (!dataElement?.textContent) throw new Error("Server-rendered ShipSafe state was not found");
+
+const initialData = JSON.parse(dataElement.textContent) as AppInitialData;
+
+hydrateRoot(
+  container,
   <StrictMode>
     <ExperienceProviders>
       <RequestProgress />
-      <App />
+      <App initialData={initialData} />
     </ExperienceProviders>
   </StrictMode>,
 );
