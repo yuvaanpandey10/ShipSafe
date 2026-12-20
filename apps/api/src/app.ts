@@ -175,7 +175,7 @@ export function createApp(deps: AppDeps): Express {
         }
         let release: unknown;
         let releaseError: string | null | undefined;
-        const releaseMatch = req.path.match(/^\\/releases\\/([^/]+)\\/?$/);
+        const releaseMatch = req.path.match(/^\/releases\/([^/]+)\/?$/);
         if (session && releaseMatch && deps.releaseService) {
           try {
             const releaseRecord = await deps.releaseService.get(
