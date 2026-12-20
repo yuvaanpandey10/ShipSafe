@@ -134,7 +134,9 @@ export default function DashboardPage({
   initialPathname = typeof window === "undefined" ? "/" : window.location.pathname,
   initialRepositories,
 }: DashboardPageProps) {
-  const [repositories, setRepositories] = useState<Repository[]>(initialRepositories ?? []);
+  const [repositories, setRepositories] = useState<Repository[]>(
+    (initialRepositories ?? []).map((repository) => ({ ...repository, selected: false })),
+  );
   const activeRepositoryStorageKey = `shipsafe.activeRepositoryId:${user.id}`;
   const [currentPage, setCurrentPage] = useState<DashboardView>(() =>
     readDashboardView(initialPathname),
@@ -281,21 +283,7 @@ export default function DashboardPage({
     };
   }, []);
 
-  const [activeRepositoryId, setActiveRepositoryId] = useState<string | null>(
-    initialRepositories?.find((repository) => repository.selected)?.githubRepoId ?? null,
-  );
-
-  // Browser-only preferences are restored after hydration, never during SSR.
-  useEffect(() => {
-    try {
-      const savedRepositoryId = window.localStorage.getItem(activeRepositoryStorageKey);
-      if (savedRepositoryId && !initialRepositories?.some((repository) => repository.selected)) {
-        setActiveRepositoryId(savedRepositoryId);
-      }
-    } catch {
-      // Repository preference is optional; the server-rendered workspace remains usable.
-    }
-  }, [activeRepositoryStorageKey, initialRepositories]);
+  const [activeRepositoryId, setActiveRepositoryId] = useState<string | null>(null);
   const [publishedRelease, setPublishedRelease] = useState<{
     fullName: string;
     tag: string;
@@ -392,7 +380,7 @@ export default function DashboardPage({
       setPublishedRelease(null);
       setActiveRepositoryId(selected.githubRepoId);
       setWorkspaceHydratedFor(null);
-      window.localStorage.setItem(activeRepositoryStorageKey, selected.githubRepoId);
+
       if (previouslySelectedId !== selected.githubRepoId) {
         setAnalysis(null);
         setAnalysisError(null);
