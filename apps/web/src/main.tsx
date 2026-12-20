@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
+import ExperienceProviders from "./components/ExperienceProviders";
 import RequestProgress from "./components/RequestProgress";
 import "./index.css";
 
@@ -11,9 +12,9 @@ if (!container) {
 
 createRoot(container).render(
   <StrictMode>
-    <>
+    <ExperienceProviders>
       <RequestProgress />
       <App />
-    </>
+    </ExperienceProviders>
   </StrictMode>,
 );
