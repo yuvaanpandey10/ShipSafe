@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from "react";
+import ThemeProvider from "./ThemeProvider";
 import { MotionConfig, motion, useReducedMotion } from "motion/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import Lenis from "lenis";
@@ -63,13 +64,15 @@ function AppEntrance({ children }: { children: ReactNode }) {
 
 export default function ExperienceProviders({ children }: { children: ReactNode }) {
   return (
-    <StrictMotion>
-      <QueryClientProvider client={queryClient}>
-        <SmoothScroll>
-          <AppEntrance>{children}</AppEntrance>
-        </SmoothScroll>
-      </QueryClientProvider>
-    </StrictMotion>
+    <ThemeProvider>
+      <StrictMotion>
+        <QueryClientProvider client={queryClient}>
+          <SmoothScroll>
+            <AppEntrance>{children}</AppEntrance>
+          </SmoothScroll>
+        </QueryClientProvider>
+      </StrictMotion>
+    </ThemeProvider>
   );
 }
 

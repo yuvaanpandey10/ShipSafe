@@ -1,3 +1,5 @@
+import ThemeToggle from "../components/ThemeToggle";
+
 interface SignInPageProps {
   error?: string | null;
 }
@@ -34,18 +36,15 @@ export default function SignInPage({ error }: SignInPageProps) {
     : null;
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#070d1b] px-5 py-12 text-slate-100 sm:px-8">
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-slate-950 px-5 py-12 text-slate-100 sm:px-8">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,_rgba(8,145,178,0.17),_transparent_48%)]"
       />
       <div className="relative mx-auto w-full max-w-5xl">
-        <header className="mb-10 flex items-center justify-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-cyan-300/25 bg-cyan-300/10 text-xl font-bold text-cyan-200 shadow-lg shadow-cyan-950/30">
-            S
-          </div>
-          <span className="text-xl font-semibold tracking-tight text-white">ShipSafe</span>
-        </header>
+        <div className="fixed right-5 top-5 z-20 sm:right-8 sm:top-8">
+          <ThemeToggle />
+        </div>
 
         <section className="mx-auto w-full max-w-xl rounded-3xl border border-slate-800 bg-slate-900/85 p-7 shadow-2xl shadow-black/35 sm:p-10">
           <div className="mx-auto mb-7 flex h-14 w-14 items-center justify-center rounded-2xl border border-cyan-300/20 bg-cyan-300/10 text-cyan-200">

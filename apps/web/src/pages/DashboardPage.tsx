@@ -10,6 +10,7 @@ import {
 } from "../api/client";
 import ReleaseHistory, { type ReleaseHistoryView } from "../components/ReleaseHistory";
 import GuidedReleaseReview from "../components/GuidedReleaseReview";
+import ThemeToggle from "../components/ThemeToggle";
 
 type DashboardView =
   | "home"
@@ -630,13 +631,6 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
       )}
       <header className="border-b border-slate-800 bg-slate-900/70">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:gap-4 sm:px-6 sm:py-4">
-          <a href="/" className="flex shrink-0 items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-cyan-400/10 font-bold text-cyan-300">
-              S
-            </span>
-            <span className="text-lg font-bold tracking-tight">ShipSafe</span>
-          </a>
-
           <nav
             aria-label="Main navigation"
             className="hidden w-auto flex-wrap items-center justify-center gap-1 rounded-xl border border-slate-800 bg-slate-950/70 p-1 sm:flex"
@@ -698,6 +692,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
           </nav>
 
           <div className="flex shrink-0 items-center gap-3">
+            <ThemeToggle />
             <details className="relative sm:hidden" data-mobile-menu>
               <summary
                 aria-label="Open navigation menu"

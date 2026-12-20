@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, type ReleaseDetail, type ReleaseHistoryItem } from "../api/client";
+import ThemeToggle from "../components/ThemeToggle";
 
 function formatDate(value: string | null): string {
   if (value === null) return "Not recorded";
@@ -48,9 +49,7 @@ export default function ReleaseDetailPage({ releaseId }: { releaseId: string }) 
     <main className="min-h-screen bg-slate-950 text-slate-100">
       <header className="border-b border-slate-800 bg-slate-900/70">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-6 py-4">
-          <a href="/" className="text-lg font-bold tracking-tight">
-            ShipSafe
-          </a>
+          <ThemeToggle />
           <a href="/" className="text-sm text-cyan-300 hover:text-cyan-200">
             Back to dashboard
           </a>
