@@ -1348,9 +1348,17 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
             )}
 
             {loading ? (
-              <div className="py-16 text-center" role="status">
-                <span className="loading-spinner h-7 w-7 border-2 border-slate-700 border-t-cyan-400 text-cyan-400" aria-hidden="true" />
-                <p className="mt-4 text-sm text-slate-400">Loading your repositories...</p>
+              <div role="status" aria-label="Loading repositories" className="space-y-4">
+                <span className="sr-only">Loading your repositories...</span>
+                {Array.from({ length: 5 }, (_, index) => (
+                  <div key={index} className="flex flex-col gap-4 border-b border-slate-800 py-5 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0 flex-1">
+                      <div className="loading-skeleton h-4 w-48 max-w-full" />
+                      <div className="loading-skeleton mt-3 h-3 w-32" />
+                    </div>
+                    <div className="loading-skeleton h-9 w-36 rounded-lg" />
+                  </div>
+                ))}
               </div>
             ) : error ? null : repositories.length === 0 ? (
               <div className="rounded-xl border border-dashed border-slate-800 px-6 py-14 text-center">
