@@ -150,7 +150,6 @@ html {
   }
 }
 
-
 /* App-wide micro-interactions: subtle feedback on every common control and surface. */
 @media (prefers-reduced-motion: no-preference) {
   button:not(:disabled),
@@ -225,7 +224,6 @@ html {
   }
 }
 
-
 /* Brief feedback for client-side dashboard navigation. */
 .dashboard-navigation-progress {
   position: fixed;
@@ -241,10 +239,19 @@ html {
 }
 
 @keyframes shipsafe-navigation-progress {
-  from { transform: scaleX(0.12); opacity: 0.7; }
-  to { transform: scaleX(1); opacity: 1; }
+  from {
+    transform: scaleX(0.12);
+    opacity: 0.7;
+  }
+
+  to {
+    transform: scaleX(1);
+    opacity: 1;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dashboard-navigation-progress { animation: none; }
+  .dashboard-navigation-progress {
+    animation: none;
+  }
 }
