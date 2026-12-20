@@ -992,7 +992,9 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                 aria-busy={analysisLoading}
                 className="inline-flex items-center gap-2 rounded-lg bg-cyan-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {analysisLoading && <span className="loading-spinner h-4 w-4 text-slate-950" aria-hidden="true" />}
+                {analysisLoading && (
+                  <span className="loading-spinner h-4 w-4 text-slate-950" aria-hidden="true" />
+                )}
                 {analysisLoading
                   ? versionLoading
                     ? "Preparing version..."
@@ -1357,7 +1359,10 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
               <div role="status" aria-label="Loading repositories" className="space-y-4">
                 <span className="sr-only">Loading your repositories...</span>
                 {Array.from({ length: 5 }, (_, index) => (
-                  <div key={index} className="flex flex-col gap-4 border-b border-slate-800 py-5 sm:flex-row sm:items-center sm:justify-between">
+                  <div
+                    key={index}
+                    className="flex flex-col gap-4 border-b border-slate-800 py-5 sm:flex-row sm:items-center sm:justify-between"
+                  >
                     <div className="min-w-0 flex-1">
                       <div className="loading-skeleton h-4 w-48 max-w-full" />
                       <div className="loading-skeleton mt-3 h-3 w-32" />

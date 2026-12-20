@@ -41,8 +41,13 @@ export default function App() {
     return (
       <main className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-300">
         <div className="text-center">
-          <span className="loading-spinner mx-auto h-8 w-8 border-2 border-slate-700 border-t-cyan-400 text-cyan-400" aria-hidden="true" />
-          <p className="mt-4 text-sm" role="status" aria-live="polite">Preparing your ShipSafe workspace...</p>
+          <span
+            className="loading-spinner mx-auto h-8 w-8 border-2 border-slate-700 border-t-cyan-400 text-cyan-400"
+            aria-hidden="true"
+          />
+          <p className="mt-4 text-sm" role="status" aria-live="polite">
+            Preparing your ShipSafe workspace...
+          </p>
         </div>
       </main>
     );

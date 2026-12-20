@@ -46,7 +46,6 @@
   }
 }
 
-
 /* Shared motion and loading primitives. */
 .loading-spinner {
   display: inline-block;
@@ -58,7 +57,9 @@
 }
 
 @keyframes shipsafe-spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .loading-skeleton {
@@ -78,7 +79,9 @@
 }
 
 @keyframes shipsafe-shimmer {
-  100% { transform: translateX(100%); }
+  100% {
+    transform: translateX(100%);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
