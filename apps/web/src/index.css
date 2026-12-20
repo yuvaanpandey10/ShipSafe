@@ -354,9 +354,6 @@ body {
   box-shadow: 0 0 12px rgb(31 136 61 / 25%);
 }
 
-:root[data-theme="light"] .text-white {
-  color: #1f2328;
-}
 
 /*
  * Primer typography foundation.
@@ -518,3 +515,43 @@ h6 {
     font-size: 2.5rem;
   }
 }
+
+
+/* Primer functional foreground tokens: semantic contrast stays correct in both modes. */
+:root {
+  --fgColor-default: #e6edf3;
+  --fgColor-muted: #8b949e;
+  --fgColor-subtle: #6e7681;
+  --fgColor-disabled: #484f58;
+  --fgColor-link: #58a6ff;
+  --bgColor-default: #0d1117;
+  --bgColor-muted: #161b22;
+  --borderColor-default: #30363d;
+}
+
+:root[data-theme="light"] {
+  --fgColor-default: #1f2328;
+  --fgColor-muted: #59636e;
+  --fgColor-subtle: #59636e;
+  --fgColor-disabled: #818b98;
+  --fgColor-link: #0969da;
+  --bgColor-default: #ffffff;
+  --bgColor-muted: #f6f8fa;
+  --borderColor-default: #d1d9e0;
+
+  /* Primer's neutral text scale: muted text remains legible, not washed out. */
+  --color-slate-600: #818b98;
+  --color-slate-500: #59636e;
+  --color-slate-400: #59636e;
+  --color-slate-300: #424a53;
+  --color-slate-200: #32383f;
+  --color-slate-100: #1f2328;
+  --color-cyan-300: #0969da;
+  --color-cyan-400: #0969da;
+  --color-cyan-500: #0969da;
+}
+
+/* Keep text color semantic; never globally recolor white text on emphasized controls. */
+.text-slate-100 { color: var(--fgColor-default); }
+.text-slate-400, .text-slate-500 { color: var(--fgColor-muted); }
+.text-slate-600 { color: var(--fgColor-disabled); }
