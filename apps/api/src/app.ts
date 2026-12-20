@@ -160,10 +160,24 @@ export function createApp(deps: AppDeps): Express {
               avatarUrl: session.user.avatarUrl,
             }
           : null;
-        let repositories: Array<{ githubRepoId: string; fullName: string; defaultBranch: string; selected: boolean }> | undefined;
-        if (session && /^\/(?:|home|contact|repositories|release|history|manage-history|drafts|archived)\/?$/.test(req.path)) {
+        let repositories:
+          | Array<{
+              githubRepoId: string;
+              fullName: string;
+              defaultBranch: string;
+              selected: boolean;
+            }>
+          | undefined;
+        if (
+          session &&
+          /^\/(?:|home|contact|repositories|release|history|manage-history|drafts|archived)\/?$/.test(
+            req.path,
+          )
+        ) {
           try {
-            repositories = (await deps.repositoryService.list(session.user, undefined)).map((item) => ({
+            repositories = (
+              await deps.repositoryService.list(session.user, undefined)
+            ).map((item) => ({
               githubRepoId: item.githubRepoId.toString(),
               fullName: item.fullName,
               defaultBranch: item.defaultBranch,
