@@ -264,22 +264,23 @@ export function createApiRouter(deps: ApiRouterDeps): Router {
 
   router.post("/changelog", (req, res) => {
     const commitSchema = z.object({
-      sha: z.string(),
-      url: z.string(),
-      header: z.string(),
-      message: z.string(),
-      type: z.string().nullable(),
-      description: z.string().nullable(),
-      compliance: z.string(),
+      sha: z.string().max(40),
+      url: z.string().max(300),
+      header: z.string().max(200),
+      type: z.string().max(32).nullable(),
+      description: z.string().max(300).nullable(),
+      compliance: z.enum(["conventional", "non_conventional"]),
       isBreaking: z.boolean(),
-      breakingChangeDescriptions: z.array(z.string()),
+      breakingChangeDescriptions: z.array(z.string().max(300)).max(3),
     });
-    const body = z.object({ commits: z.array(commitSchema) }).safeParse(req.body);
+    const body = z.object({ commits: z.array(commitSchema).max(1000) }).safeParse(req.body);
     if (!body.success) {
       sendError(res, 400, "invalid_body", "Provide a valid commit list.");
       return;
     }
-    res.json({ markdown: buildChangelog(body.data.commits) });
+    res.json({
+      markdown: buildChangelog(body.data.commits.map((commit) => ({ ...commit, message: "" }))),
+    });
   });
 
   router.post("/version-proposal", (req, res) => {

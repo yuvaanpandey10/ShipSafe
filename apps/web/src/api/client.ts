@@ -220,7 +220,31 @@ export const api = {
   generateChangelog: (commits: CommitAnalysis["commits"]) =>
     request<ChangelogDraft>("/api/changelog", {
       method: "POST",
-      body: JSON.stringify({ commits }),
+      body: JSON.stringify({
+        commits: commits.map(
+          ({
+            sha,
+            url,
+            header,
+            type,
+            description,
+            compliance,
+            isBreaking,
+            breakingChangeDescriptions,
+          }) => ({
+            sha,
+            url: url.slice(0, 300),
+            header: header.slice(0, 200),
+            type,
+            description: description?.slice(0, 300) ?? null,
+            compliance,
+            isBreaking,
+            breakingChangeDescriptions: breakingChangeDescriptions
+              .slice(0, 3)
+              .map((item) => item.slice(0, 300)),
+          }),
+        ),
+      }),
     }),
 
   getRepositories: (query = "") => {

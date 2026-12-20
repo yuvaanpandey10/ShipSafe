@@ -136,6 +136,34 @@ describe("CSRF origin validation", () => {
   });
 });
 
+describe("POST /api/changelog", () => {
+  it("generates a changelog from a large compact commit batch", async () => {
+    const base = await start(goodSessions());
+    const commits = Array.from({ length: 500 }, (_, index) => ({
+      sha: index.toString(16).padStart(40, "0"),
+      url: "",
+      header: `feat: add capability ${index}`,
+      type: "feat",
+      description: `add capability ${index} ${"details ".repeat(20)}`,
+      compliance: "conventional",
+      isBreaking: false,
+      breakingChangeDescriptions: [],
+    }));
+
+    const res = await fetch(`${base}/api/changelog`, {
+      method: "POST",
+      headers: { ...signedIn, "content-type": "application/json" },
+      body: JSON.stringify({ commits }),
+    });
+    const body = (await res.json()) as { markdown?: string };
+
+    expect(res.status).toBe(200);
+    expect(body.markdown).toContain("## Features");
+    expect(body.markdown).toContain("add capability 499");
+    expect(body.markdown).not.toContain("No changes to include.");
+  });
+});
+
 describe("GET /api/me", () => {
   it("returns 401 without a session cookie", async () => {
     const base = await start(goodSessions());

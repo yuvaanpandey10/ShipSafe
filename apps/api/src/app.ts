@@ -54,7 +54,7 @@ export function createApp(deps: AppDeps): Express {
       },
     }),
   );
-  app.use(express.json());
+  app.use(express.json({ limit: "2mb" }));
   if (deps.drainController) app.use(deps.drainController.middleware);
 
   app.get("/health", (_req, res) => {
