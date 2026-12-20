@@ -36,7 +36,7 @@ export default function SignInPage({ error }: SignInPageProps) {
     : null;
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#070d1b] px-5 py-12 text-slate-100 sm:px-8">
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-slate-950 px-5 py-12 text-slate-100 sm:px-8">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,_rgba(8,145,178,0.17),_transparent_48%)]"
