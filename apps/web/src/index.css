@@ -293,3 +293,7 @@ html, body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto S
 :root[data-theme="light"] body { background: #ffffff; color: #1f2328; }
 :root[data-theme="light"] .dashboard-navigation-progress,
 :root[data-theme="light"] .request-progress { background: #1f883d; box-shadow: 0 0 12px rgb(31 136 61 / 25%); }
+
+:root[data-theme="light"] .text-white {
+  color: #1f2328;
+}
