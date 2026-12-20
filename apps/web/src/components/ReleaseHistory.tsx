@@ -328,9 +328,19 @@ export default function ReleaseHistory({
       )}
 
       {loading ? (
-        <p role="status" className="py-8 text-sm text-slate-400">
-          Loading release history...
-        </p>
+        <div role="status" aria-label="Loading release history" className="mt-5 space-y-3">
+          <span className="sr-only">Loading release history...</span>
+          {Array.from({ length: 4 }, (_, index) => (
+            <div key={index} className="rounded-xl border border-slate-800 bg-slate-950/40 p-4">
+              <div className="flex items-center justify-between gap-4">
+                <div className="loading-skeleton h-4 w-28" />
+                <div className="loading-skeleton h-3 w-16" />
+              </div>
+              <div className="loading-skeleton mt-3 h-3 w-2/5" />
+              <div className="loading-skeleton mt-2 h-3 w-1/4" />
+            </div>
+          ))}
+        </div>
       ) : error && items.length === 0 ? (
         <div
           role="alert"
