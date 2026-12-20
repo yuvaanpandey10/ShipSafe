@@ -6,7 +6,7 @@
   z-index: 9999;
   width: 82%;
   height: 3px;
-  background: #22c55e;
+  background: #1f883d;
   box-shadow: 0 0 12px rgb(34 197 94 / 45%);
   pointer-events: none;
   transform-origin: left center;
@@ -231,7 +231,7 @@ html {
   z-index: 10000;
   width: 100%;
   height: 3px;
-  background: #22c55e;
+  background: #1f883d;
   box-shadow: 0 0 12px rgb(34 197 94 / 45%);
   pointer-events: none;
   transform-origin: left center;
