@@ -255,7 +255,12 @@ export default function App({ initialData }: { initialData?: AppInitialData } = 
           >
             <section className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-7 text-center shadow-2xl">
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-cyan-300/10 text-cyan-200">
-                <svg viewBox="0 0 24 24" aria-hidden="true" className="h-6 w-6 fill-none stroke-current" strokeWidth="1.7">
+                <svg
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  className="h-6 w-6 fill-none stroke-current"
+                  strokeWidth="1.7"
+                >
                   <path d="M12 3 19 6v5c0 4.5-2.8 7.8-7 10-4.2-2.2-7-5.5-7-10V6l7-3Z" />
                   <path d="M12 8v4m0 4h.01" />
                 </svg>
@@ -263,8 +268,13 @@ export default function App({ initialData }: { initialData?: AppInitialData } = 
               <h1 id="github-reconnect-title" className="mt-4 text-xl font-bold text-slate-100">
                 Reconnect your GitHub account
               </h1>
-              <p id="github-reconnect-description" className="mt-3 text-sm leading-6 text-slate-300">
-                Your ShipSafe session is still active, but your GitHub authorization has expired or been revoked. Reconnect GitHub to continue using repository and release features. Your ShipSafe account and saved release history are preserved.
+              <p
+                id="github-reconnect-description"
+                className="mt-3 text-sm leading-6 text-slate-300"
+              >
+                Your ShipSafe session is still active, but your GitHub authorization has expired or
+                been revoked. Reconnect GitHub to continue using repository and release features.
+                Your ShipSafe account and saved release history are preserved.
               </p>
               <a
                 href="/auth/github"
