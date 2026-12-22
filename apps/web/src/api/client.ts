@@ -180,6 +180,10 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
         // The server did not return a JSON error body.
       }
 
+      if (error.error?.code === "token_revoked" && typeof window !== "undefined") {
+        window.dispatchEvent(new Event("shipsafe:github-reconnect-required"));
+      }
+
       throw new ApiError(
         error.error?.message ?? "Something went wrong. Please try again.",
         response.status,
