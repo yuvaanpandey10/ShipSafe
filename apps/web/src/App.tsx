@@ -35,6 +35,7 @@ export default function App({ initialData }: { initialData?: AppInitialData } = 
   const [user, setUser] = useState<User | null>(initialData?.user ?? null);
   const [loading, setLoading] = useState(initialData === undefined);
   const [error, setError] = useState<string | null>(null);
+  const [githubReconnectRequired, setGithubReconnectRequired] = useState(false);
 
   const loadUser = useCallback(async () => {
     setLoading(true);
@@ -57,6 +58,16 @@ export default function App({ initialData }: { initialData?: AppInitialData } = 
   useEffect(() => {
     if (initialData === undefined) void loadUser();
   }, [loadUser, initialData]);
+
+  useEffect(() => {
+    const handleGitHubReconnectRequired = () => setGithubReconnectRequired(true);
+    window.addEventListener("shipsafe:github-reconnect-required", handleGitHubReconnectRequired);
+    return () =>
+      window.removeEventListener(
+        "shipsafe:github-reconnect-required",
+        handleGitHubReconnectRequired,
+      );
+  }, []);
 
   async function handleLogout() {
     await api.logout();
@@ -218,21 +229,60 @@ export default function App({ initialData }: { initialData?: AppInitialData } = 
 
   if (dashboardPaths.has(path)) {
     return (
-      <Suspense fallback={<WorkspaceLoading />}>
-        <motion.div
-          key={path}
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-        >
-          <DashboardPage
-            user={user}
-            onLogout={handleLogout}
-            initialPathname={path}
-            initialRepositories={initialData?.repositories}
-          />
-        </motion.div>
-      </Suspense>
+      <>
+        <Suspense fallback={<WorkspaceLoading />}>
+          <motion.div
+            key={path}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <DashboardPage
+              user={user}
+              onLogout={handleLogout}
+              initialPathname={path}
+              initialRepositories={initialData?.repositories}
+            />
+          </motion.div>
+        </Suspense>
+        {githubReconnectRequired && (
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/80 px-5 py-8 backdrop-blur-sm"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="github-reconnect-title"
+            aria-describedby="github-reconnect-description"
+          >
+            <section className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-7 text-center shadow-2xl">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-cyan-300/10 text-cyan-200">
+                <svg viewBox="0 0 24 24" aria-hidden="true" className="h-6 w-6 fill-none stroke-current" strokeWidth="1.7">
+                  <path d="M12 3 19 6v5c0 4.5-2.8 7.8-7 10-4.2-2.2-7-5.5-7-10V6l7-3Z" />
+                  <path d="M12 8v4m0 4h.01" />
+                </svg>
+              </div>
+              <h1 id="github-reconnect-title" className="mt-4 text-xl font-bold text-slate-100">
+                Reconnect your GitHub account
+              </h1>
+              <p id="github-reconnect-description" className="mt-3 text-sm leading-6 text-slate-300">
+                Your ShipSafe session is still active, but your GitHub authorization has expired or been revoked. Reconnect GitHub to continue using repository and release features. Your ShipSafe account and saved release history are preserved.
+              </p>
+              <a
+                href="/auth/github"
+                className="mt-6 flex w-full items-center justify-center rounded-xl bg-cyan-400 px-5 py-3 font-semibold text-slate-950 transition hover:bg-cyan-300 focus:outline-none focus:ring-2 focus:ring-cyan-300 focus:ring-offset-2 focus:ring-offset-slate-900"
+              >
+                Reconnect GitHub
+              </a>
+              <button
+                type="button"
+                onClick={() => void handleLogout()}
+                className="mt-3 w-full rounded-xl border border-slate-600 px-5 py-3 font-semibold text-slate-200 transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-cyan-300"
+              >
+                Log out of ShipSafe
+              </button>
+            </section>
+          </div>
+        )}
+      </>
     );
   }
 
